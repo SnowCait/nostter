@@ -20,6 +20,7 @@ workflows:
         - 'marocchino/sticky-pull-request-comment@v3.0.5'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -36,6 +37,11 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'marocchino/sticky-pull-request-comment@v3.0.5':
         ref: 'v3.0.5'
         commit: 'sha1-5770ad5eb8f42dd2c4f34da00c94c5381e49af88'
