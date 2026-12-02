@@ -21,5 +21,13 @@
 		"prettier": "^3.9.10",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.71.2"
+	},
+	"allowScripts": {
+		"core-js": false,
+		"esbuild": false,
+		"es5-ext": false,
+		"workerd": false,
+		"unrs-resolver": false,
+		"fsevents": false
 	}
 }
