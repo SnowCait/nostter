@@ -65,7 +65,7 @@ jobs:
             echo "No merged pull request found for this commit"
             exit 0
           fi
-          echo "pr=$(jq -c '.[0] | {title, url: .html_url}' <<< "$matches")" >> "$GITHUB_OUTPUT"
+          echo "pr=$(jq -c '.[0] | {title, html_url}' <<< "$matches")" >> "$GITHUB_OUTPUT"
       - name: Wait for production deployment
         if: ${{ steps.pr.outputs.pr != '' }}
         env:
@@ -112,10 +112,10 @@ jobs:
           private-key: ${{ secrets.NOSTR_PRIVATE_KEY }}
           content: |
             PR merged: ${{ fromJSON(needs.deployment.outputs.pr).title }}
-            ${{ fromJSON(needs.deployment.outputs.pr).url }} #nostter
+            ${{ fromJSON(needs.deployment.outputs.pr).html_url }} #nostter
           tags: |
             - ["t", "nostter"]
-            - ["proxy", "${{ fromJSON(needs.deployment.outputs.pr).url }}", "web"]
+            - ["proxy", "${{ fromJSON(needs.deployment.outputs.pr).html_url }}", "web"]
       - name: Post published event to proxy
         run: |
           curl -X PUT \
