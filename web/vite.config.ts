@@ -13,6 +13,11 @@ const esbuildCssMinifier = {
 
 export default defineConfig({
 	build: {
+		rolldownOptions: {
+			experimental: {
+				lazyBarrel: true
+			}
+		},
 		minify: 'esbuild',
 		sourcemap: true
 	},
