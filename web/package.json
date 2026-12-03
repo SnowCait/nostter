@@ -34,10 +34,10 @@
 		"nostr-typedef": "^0.13.0",
 		"prettier-plugin-svelte": "^4.1.1",
 		"rollup-plugin-visualizer": "^7.1.1",
-		"svelte": "^5.57.2",
-		"svelte-check": "^4.7.7",
+		"svelte": "^5.58.0",
+		"svelte-check": "^4.7.8",
 		"typescript": "^6.0.3",
-		"vite": "^8.3.4",
+		"vite": "^8.3.8",
 		"vitest": "^5.0.5",
 		"wrangler": "^4.151.1"
 	},
