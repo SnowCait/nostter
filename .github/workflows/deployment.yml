@@ -25,6 +25,7 @@ jobs:
           CHECK_URL: ${{ github.event.check_run.details_url }}
           CHECK_BRANCH: ${{ github.event.check_run.check_suite.head_branch }}
           CHECK_SUMMARY: ${{ github.event.check_run.output.summary }}
+          REPOSITORY_HOMEPAGE: ${{ github.event.repository.homepage }}
         run: |
           if [ "$CHECK_CONCLUSION" = success ]; then
             state=success
@@ -35,14 +36,14 @@ jobs:
           status_options=()
           if [ "$CHECK_BRANCH" = main ]; then
             environment=production
-            status_options=(-f environment_url=https://nostter.app/)
+            environment_url=$REPOSITORY_HOMEPAGE
           else
             environment=preview
             deployment_options=(-F transient_environment=true)
-            preview_url=$(sed -n 's/^Preview Alias URL: //p' <<< "$CHECK_SUMMARY")
-            if [ -n "$preview_url" ]; then
-              status_options=(-f "environment_url=$preview_url")
-            fi
+            environment_url=$(sed -n 's/^Preview Alias URL: //p' <<< "$CHECK_SUMMARY")
+          fi
+          if [ -n "$environment_url" ]; then
+            status_options=(-f "environment_url=$environment_url")
           fi
           deployment_id=$(gh api "repos/$GITHUB_REPOSITORY/deployments" \
             -f ref="$CHECK_SHA" -f environment="$environment" \
