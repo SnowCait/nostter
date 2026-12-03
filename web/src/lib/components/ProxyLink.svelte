@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { IconLink } from '@tabler/icons-svelte-runes';
+	import IconLink from '@tabler/icons-svelte-runes/icons/link';
+	import IconRSS from '@tabler/icons-svelte-runes/icons/rss';
 	import { resolveProxyUrl } from '$lib/nostr/nip48/proxy';
 	import { isHttpUrl } from '$lib/url';
 
@@ -9,17 +10,18 @@
 
 	let { tag }: Props = $props();
 
+	let Icon = $derived(tag[2] === 'rss' ? IconRSS : IconLink);
 	let url = $derived(resolveProxyUrl(tag[1], tag[2]));
 </script>
 
 {#if url !== undefined && isHttpUrl(url)}
 	<a href={url.href} target="_blank" rel="noopener noreferrer">
-		<IconLink size="20" color="gray" />
+		<Icon size="20" color="gray" />
 		<span>{url.hostname}</span>
 	</a>
 {:else}
 	<span class="fallback">
-		<IconLink size="20" color="gray" />
+		<Icon size="20" color="gray" />
 		<span>{tag.at(1) ?? '-'}</span>
 	</span>
 {/if}
