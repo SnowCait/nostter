@@ -43,6 +43,7 @@
 	dialog {
 		border: var(--default-border);
 		border-radius: var(--radius);
+		overflow-y: auto;
 	}
 
 	.dialog-content {
