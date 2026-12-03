@@ -3,6 +3,7 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/deployment.yml': []
     '.github/workflows/notify.yml':
         - 'snow-actions/nostr@v2.0.0'
     '.github/workflows/stats.yml':
