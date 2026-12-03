@@ -6,9 +6,8 @@ on:
   issues:
     types:
       opened
-  push:
-    branches:
-      - main
+  check_run:
+    types: [completed]
 
 jobs:
   notify-issue:
@@ -35,12 +34,16 @@ jobs:
         env:
           event: ${{ steps.publish.outputs.event }}
           PROXY_URL: ${{ vars.NOSTR_PUBLISH_URL }}
-  deployment:
-    if: ${{ github.event_name == 'push' }}
+  find-pr:
+    if: >-
+      github.event_name == 'check_run' &&
+      github.event.check_run.app.id == 85455 &&
+      github.event.check_run.name == 'Workers Builds: nostter' &&
+      github.event.check_run.check_suite.head_branch == 'main' &&
+      github.event.check_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
-      checks: read
       pull-requests: read
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
@@ -49,9 +52,10 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECK_SHA: ${{ github.event.check_run.head_sha }}
         run: |
-          prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")
-          matches=$(jq -c --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+          prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$CHECK_SHA/pulls")
+          matches=$(jq -c --arg sha "$CHECK_SHA" --arg repo "$GITHUB_REPOSITORY" '
             [ .[] | select(.merged_at != null and .merge_commit_sha == $sha
               and .base.ref == "main" and .base.repo.full_name == $repo) ]
           ' <<< "$prs")
@@ -65,43 +69,9 @@ jobs:
             exit 0
           fi
           echo "pr=$(jq -c '.[0] | {title, html_url}' <<< "$matches")" >> "$GITHUB_OUTPUT"
-      - name: Wait for production deployment
-        if: ${{ steps.pr.outputs.pr != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          while true; do
-            runs=$(gh api --method GET --paginate --slurp \
-              "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
-              -f 'check_name=Workers Builds: nostter' -f app_id=85455 -f per_page=100)
-            production=''
-            while IFS= read -r run; do
-              suite_id=$(jq -r '.check_suite.id' <<< "$run")
-              branch=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$suite_id" \
-                --jq '.head_branch')
-              if [ "$branch" = main ]; then
-                if [ -n "$production" ]; then
-                  echo "Multiple production deployment checks found" >&2
-                  exit 1
-                fi
-                production=$run
-              fi
-            done < <(jq -c '.[].check_runs[]' <<< "$runs")
-            if [ -n "$production" ] && [ "$(jq -r '.status' <<< "$production")" = completed ]; then
-              conclusion=$(jq -r '.conclusion' <<< "$production")
-              if [ "$conclusion" = success ]; then
-                echo "Production deployment succeeded"
-                exit 0
-              fi
-              echo "Production deployment completed with conclusion: $conclusion" >&2
-              exit 1
-            fi
-            echo "Waiting for the production deployment check"
-            sleep 30
-          done
   notify-pr:
-    needs: deployment
-    if: ${{ needs.deployment.outputs.pr != '' }}
+    needs: find-pr
+    if: ${{ needs.find-pr.outputs.pr != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -111,11 +81,11 @@ jobs:
           relays: ${{ vars.NOSTR_RELAYS }}
           private-key: ${{ secrets.NOSTR_PRIVATE_KEY }}
           content: |
-            PR merged: ${{ fromJSON(needs.deployment.outputs.pr).title }}
-            ${{ fromJSON(needs.deployment.outputs.pr).html_url }} #nostter
+            PR merged: ${{ fromJSON(needs.find-pr.outputs.pr).title }}
+            ${{ fromJSON(needs.find-pr.outputs.pr).html_url }} #nostter
           tags: |
             - ["t", "nostter"]
-            - ["proxy", "${{ fromJSON(needs.deployment.outputs.pr).html_url }}", "web"]
+            - ["proxy", "${{ fromJSON(needs.find-pr.outputs.pr).html_url }}", "web"]
       - name: Post published event to proxy
         run: |
           curl -X PUT \
@@ -126,8 +96,8 @@ jobs:
           event: ${{ steps.publish.outputs.event }}
           PROXY_URL: ${{ vars.NOSTR_PUBLISH_URL }}
   user-status:
-    needs: deployment
-    if: ${{ needs.deployment.outputs.pr != '' }}
+    needs: find-pr
+    if: ${{ needs.find-pr.outputs.pr != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -139,7 +109,7 @@ jobs:
           private-key: ${{ secrets.NOSTR_PRIVATE_KEY }}
           kind: 30315
           content: |
-            #nostter ${{ fromJSON(needs.deployment.outputs.pr).title }}
+            #nostter ${{ fromJSON(needs.find-pr.outputs.pr).title }}
           tags: |
             - ["d", "general"]
             - ["t", "nostter"]
