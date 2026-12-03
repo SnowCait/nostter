@@ -25,6 +25,7 @@ jobs:
           CHECK_URL: ${{ github.event.check_run.details_url }}
           CHECK_BRANCH: ${{ github.event.check_run.check_suite.head_branch }}
           CHECK_SUMMARY: ${{ github.event.check_run.output.summary }}
+          REPOSITORY_HOMEPAGE: ${{ github.event.repository.homepage }}
         run: |
           if [ "$CHECK_CONCLUSION" = success ]; then
             state=success
@@ -35,7 +36,9 @@ jobs:
           status_options=()
           if [ "$CHECK_BRANCH" = main ]; then
             environment=production
-            status_options=(-f environment_url=https://nostter.app/)
+            if [ -n "$REPOSITORY_HOMEPAGE" ]; then
+              status_options=(-f "environment_url=$REPOSITORY_HOMEPAGE")
+            fi
           else
             environment=preview
             deployment_options=(-F transient_environment=true)
