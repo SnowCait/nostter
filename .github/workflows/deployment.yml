@@ -36,16 +36,14 @@ jobs:
           status_options=()
           if [ "$CHECK_BRANCH" = main ]; then
             environment=production
-            if [ -n "$REPOSITORY_HOMEPAGE" ]; then
-              status_options=(-f "environment_url=$REPOSITORY_HOMEPAGE")
-            fi
+            environment_url=$REPOSITORY_HOMEPAGE
           else
             environment=preview
             deployment_options=(-F transient_environment=true)
-            preview_url=$(sed -n 's/^Preview Alias URL: //p' <<< "$CHECK_SUMMARY")
-            if [ -n "$preview_url" ]; then
-              status_options=(-f "environment_url=$preview_url")
-            fi
+            environment_url=$(sed -n 's/^Preview Alias URL: //p' <<< "$CHECK_SUMMARY")
+          fi
+          if [ -n "$environment_url" ]; then
+            status_options=(-f "environment_url=$environment_url")
           fi
           deployment_id=$(gh api "repos/$GITHUB_REPOSITORY/deployments" \
             -f ref="$CHECK_SHA" -f environment="$environment" \
