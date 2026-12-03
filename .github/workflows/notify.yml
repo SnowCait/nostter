@@ -77,8 +77,9 @@ jobs:
             production=''
             while IFS= read -r run; do
               suite_id=$(jq -r '.check_suite.id' <<< "$run")
-              suite=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$suite_id")
-              if jq -e '.head_branch == "main"' <<< "$suite" > /dev/null; then
+              branch=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$suite_id" \
+                --jq '.head_branch')
+              if [ "$branch" = main ]; then
                 if [ -n "$production" ]; then
                   echo "Multiple production deployment checks found" >&2
                   exit 1
