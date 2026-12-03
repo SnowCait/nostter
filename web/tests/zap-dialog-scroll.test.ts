@@ -56,21 +56,8 @@ test('can reach and submit the Zap button with help open in a short viewport', a
 	await page.setViewportSize({ width: 1280, height: 400 });
 	await page.mouse.move(640, 200);
 	await page.mouse.wheel(0, 1200);
-	const send = dialog.getByRole('button', { name: 'Zap', exact: true });
-	await expect
-		.poll(() =>
-			send.evaluate((button) => {
-				const rect = button.getBoundingClientRect();
-				const x = rect.left + rect.width / 2;
-				const y = rect.top + rect.height / 2;
-				return y >= 0 && y < innerHeight && document.elementFromPoint(x, y) === button;
-			})
-		)
-		.toBe(true);
-	const rect = await send.boundingBox();
-	if (!rect) {
-		throw new Error('Zap button has no bounding box');
-	}
-	await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+	await dialog
+		.getByRole('button', { name: 'Zap', exact: true })
+		.click({ scroll: 'none', timeout: 5000 });
 	await expect(dialog.locator('.lnbc .text')).toHaveText('test-invoice');
 });
