@@ -1,0 +1,47 @@
+name: Record production deployment
+
+on:
+  check_run:
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  record:
+    if: >-
+      github.event.check_run.app.id == 85455 &&
+      github.event.check_run.name == 'Workers Builds: nostter' &&
+      contains(fromJSON('["success", "failure", "timed_out"]'), github.event.check_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      deployments: write
+    steps:
+      - name: Check production branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE_ID: ${{ github.event.check_run.check_suite.id }}
+        run: |
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$SUITE_ID" --jq '.head_branch')
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Record deployment
+        if: ${{ steps.branch.outputs.branch == 'main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_SHA: ${{ github.event.check_run.head_sha }}
+          CHECK_CONCLUSION: ${{ github.event.check_run.conclusion }}
+          CHECK_URL: ${{ github.event.check_run.details_url }}
+        run: |
+          if [ "$CHECK_CONCLUSION" = success ]; then
+            state=success
+          else
+            state=failure
+          fi
+          deployment_id=$(jq -n --arg ref "$CHECK_SHA" \
+            '{ref: $ref, environment: "production", auto_merge: false, required_contexts: []}' |
+            gh api "repos/$GITHUB_REPOSITORY/deployments" --method POST --input - --jq '.id')
+          jq -n --arg state "$state" --arg log_url "$CHECK_URL" \
+            '{state: $state, environment_url: "https://nostter.app/", log_url: $log_url}' |
+            gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --method POST --input -
