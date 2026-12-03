@@ -11,23 +11,14 @@ jobs:
     if: >-
       github.event.check_run.app.id == 85455 &&
       github.event.check_run.name == 'Workers Builds: nostter' &&
+      github.event.check_run.check_suite.head_branch == 'main' &&
       contains(fromJSON('["success", "failure", "timed_out"]'), github.event.check_run.conclusion)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      checks: read
       deployments: write
     steps:
-      - name: Check production branch
-        id: branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SUITE_ID: ${{ github.event.check_run.check_suite.id }}
-        run: |
-          branch=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$SUITE_ID" --jq '.head_branch')
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Record deployment
-        if: ${{ steps.branch.outputs.branch == 'main' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CHECK_SHA: ${{ github.event.check_run.head_sha }}
