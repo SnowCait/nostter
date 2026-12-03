@@ -74,22 +74,21 @@ jobs:
           while true; do
             runs=$(gh api --method GET --paginate --slurp \
               "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
-              -f 'check_name=Workers Builds: nostter' -f per_page=100)
-            candidates=$(jq -c --arg sha "$GITHUB_SHA" '
-              [ .[].check_runs[] | select(.name == "Workers Builds: nostter"
-                and .app.slug == "cloudflare-workers-and-pages" and .head_sha == $sha) ]
-            ' <<< "$runs")
-            production='[]'
+              -f 'check_name=Workers Builds: nostter' -f app_id=85455 -f per_page=100)
+            production=''
             while IFS= read -r run; do
               suite_id=$(jq -r '.check_suite.id' <<< "$run")
               suite=$(gh api "repos/$GITHUB_REPOSITORY/check-suites/$suite_id")
-              if jq -e --arg sha "$GITHUB_SHA" '.head_branch == "main" and .head_sha == $sha' <<< "$suite" > /dev/null; then
-                production=$(jq -c --argjson run "$run" '. + [$run]' <<< "$production")
+              if jq -e '.head_branch == "main"' <<< "$suite" > /dev/null; then
+                if [ -n "$production" ]; then
+                  echo "Multiple production deployment checks found" >&2
+                  exit 1
+                fi
+                production=$run
               fi
-            done < <(jq -c '.[]' <<< "$candidates")
-            latest=$(jq -c 'max_by(.id) // empty' <<< "$production")
-            if [ -n "$latest" ] && [ "$(jq -r '.status' <<< "$latest")" = completed ]; then
-              conclusion=$(jq -r '.conclusion' <<< "$latest")
+            done < <(jq -c '.[].check_runs[]' <<< "$runs")
+            if [ -n "$production" ] && [ "$(jq -r '.status' <<< "$production")" = completed ]; then
+              conclusion=$(jq -r '.conclusion' <<< "$production")
               if [ "$conclusion" = success ]; then
                 echo "Production deployment succeeded"
                 exit 0
