@@ -17,6 +17,14 @@ Use the native rx-nostr API without introducing a transport abstraction or v3 co
 
 The choice of rx-nostr v4 is based on its dynamic relay management (`RxRelays`), publication lifecycle management (`Publication.waitFor()` and `Publication.cancel()`), and asynchronous event verification interface.
 
+## Runtime requirements
+
+The package inherits the [runtime requirements of rx-nostr v4](https://github.com/penpenpng/rx-nostr/blob/00495db/packages/rx-nostr/README.md#quickstart).
+
+The caller must load any necessary polyfills before importing the package, as `DisposableStack` is required during module evaluation.
+
+The package does not install global polyfills.
+
 ## Public API
 
 The lifecycle methods and their options are implemented. The pairing and session types, options, and methods below describe the planned API.
@@ -82,7 +90,7 @@ The communication signer supplies the public key for the request subscription an
 
 The user signer handles `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, and `nip44_decrypt`.
 
-The caller generates, stores, and restores the communication key. Retaining existing client connections across restarts requires using the same communication key. When integrating with nostter, supply a dedicated communication signer.
+The caller generates, stores, and restores the communication key. Retaining existing client connections across restarts requires using the same communication key.
 
 The signer contract is based on NIP-07. NIP-44 is required; NIP-04 is optional. Direct access to private keys is not required.
 
