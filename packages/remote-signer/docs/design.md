@@ -19,6 +19,8 @@ The choice of rx-nostr v4 is based on its dynamic relay management (`RxRelays`),
 
 ## Public API
 
+The following API is a provisional design proposal, not a finalized contract. Its details will be determined during implementation.
+
 ```ts
 import type { Event, EventTemplate } from 'nostr-tools/pure';
 import type { RxNostr } from 'rx-nostr';
@@ -88,8 +90,6 @@ Support both NIP-46 connection flows:
 - `createBunkerUrl()` issues an independent pairing invitation.
 - `connect(url)` explicitly authorizes the client identified by a `nostrconnect://` URL and publishes the required connection response.
 
-`connect()` resolves when at least one destination relay accepts the response.
-
 ### Pairing secrets
 
 Generate cryptographically secure secrets and retain outstanding secrets in memory.
@@ -101,21 +101,15 @@ Generate cryptographically secure secrets and retain outstanding secrets in memo
 - Consumed secrets are not retained or persisted.
 - Already authorized clients can reconnect without consuming another secret.
 
-Commit authorization before publishing the connection response. Publication failure does not restore consumed secrets or roll back authorization, because relay acknowledgement does not establish client receipt.
-
 ## Sessions
 
 Identify sessions by client public key.
 
-Restore trusted, account-specific session data through `sessions`. Return detached snapshots from `getSessions()` and notify the caller of committed changes through `onSessionsChange`.
-
-The notification callback is synchronous. The caller is responsible for persistence, including asynchronous storage failures.
-
-If the callback throws, terminate the server without rolling back the committed change. Persisted state must be reconciled before restarting.
+Restore trusted, account-specific session data and notify the caller of session changes. Return detached session snapshots. The caller is responsible for persistence.
 
 `revoke(pubkey)` returns whether a session was removed. Revocation affects only the specified client and requires a new pairing.
 
-For `logout`, reject further protected requests, attempt to publish the acknowledgement, and remove the session regardless of publication success.
+Support session termination through `logout`.
 
 ## Relays
 
@@ -127,10 +121,6 @@ Subscribe to the union of preferred relays and relays required by authorized ses
 
 For `switch_relays`, advertise the preferred relays when a change is required. Subscribe to destination relays before responding through the existing relays.
 
-Retain previously used session relays until revocation, since the server cannot assume the client applied the new configuration.
-
-Changing preferred relays requires a new instance with restored sessions.
-
 The caller determines whether externally supplied relay URLs are acceptable.
 
 ## Lifecycle
@@ -138,8 +128,7 @@ The caller determines whether externally supplied relay URLs are acceptable.
 The lifecycle is `created → starting → running → disposed`.
 
 - Construction does not initiate communication or cryptographic operations.
-- `start()` resolves after subscription initialization, not relay connection. Concurrent calls share initialization; repeated calls while running have no effect.
-- Initialization failure disposes the instance.
+- Concurrent calls to `start()` share initialization; repeated calls while running have no effect.
 - Pairing and session operations require a running instance.
 - `dispose()` is terminal and idempotent. It cancels server-owned operations and clears outstanding secrets without revoking persisted sessions.
 
@@ -155,17 +144,27 @@ Verify incoming events and their destinations before deduplication, decryption, 
 
 Deduplicate by event ID throughout the instance's lifetime.
 
-Check authorization before invoking protected operations. Suppress pending results after revocation, reauthorization, or disposal. Operations already delegated to the signer cannot necessarily be canceled.
+Check authorization before invoking protected operations. Suppress pending results after disposal. Operations already delegated to the signer cannot necessarily be canceled.
 
 ## Errors
-
-Synchronous API failures throw; asynchronous failures reject their promises.
 
 Return NIP-46 errors for identifiable requests when possible. Discard unverified or unidentifiable requests.
 
 Individual request failures must not terminate the subscription. Fatal subscription failures terminate the server.
 
-Report background failures through `onError`. Do not expose secrets, private keys, decrypted payloads, or sensitive exception details. Do not write directly to application logs.
+Do not expose secrets, private keys, decrypted payloads, or sensitive exception details. Do not write directly to application logs.
+
+## Details for implementation
+
+The following details will be determined during implementation:
+
+- How `Signer` and `RxNostr` work together.
+- Startup completion conditions and handling of startup failures.
+- Handling of connection response publication failures.
+- Session change notification and handling notification failures.
+- The effect of authorization revocation on in-flight requests.
+- Session updates and release of old relays during relay switching, and how preferred relays are changed.
+- Error reporting for API and background operations.
 
 ## References
 
