@@ -80,19 +80,29 @@
 
 	//#region Scroll to top
 
+	let scrollingToTop = false;
+
 	async function scrollToTop(): Promise<void> {
-		timeline.scrollToTop();
-		await tick();
-		window.scrollTo({
-			top: 0,
-			behavior: 'smooth'
-		});
-		// The reflection is not complete immediately after the tick
-		await sleep(500);
-		window.scrollTo({
-			top: 0,
-			behavior: 'smooth'
-		});
+		if (scrollingToTop) {
+			return;
+		}
+		scrollingToTop = true;
+		try {
+			timeline.scrollToTop();
+			await tick();
+			window.scrollTo({
+				top: 0,
+				behavior: 'smooth'
+			});
+			// The reflection is not complete immediately after the tick
+			await sleep(500);
+			window.scrollTo({
+				top: 0,
+				behavior: 'smooth'
+			});
+		} finally {
+			scrollingToTop = false;
+		}
 	}
 
 	//#endregion
