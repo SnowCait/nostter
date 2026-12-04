@@ -57,6 +57,29 @@ describe('RemoteSigner', () => {
 		rxNostr.dispose();
 	});
 
+	it('subscribes using the separate communication signer', async () => {
+		const signer = createSigner();
+		const communicationSigner = createSigner();
+		const communicationKey = 'b'.repeat(64);
+		communicationSigner.getPublicKey.mockResolvedValue(communicationKey);
+		const rxNostr = new RxNostr();
+		const packets = new Subject<never>();
+		const forward = vi.spyOn(rxNostr, 'forward').mockReturnValue(packets);
+		const server = new RemoteSigner({ signer, communicationSigner, relays, rxNostr });
+
+		await server.start();
+
+		expect(communicationSigner.getPublicKey).toHaveBeenCalledOnce();
+		expect(signer.getPublicKey).not.toHaveBeenCalled();
+		expect(forward).toHaveBeenCalledExactlyOnceWith(
+			relays,
+			{ kinds: [24133], '#p': [communicationKey] },
+			expect.objectContaining({ skipValidateFilterMatching: false })
+		);
+		server.dispose();
+		rxNostr.dispose();
+	});
+
 	it('requires a nonempty relay list', () => {
 		expect(() => new RemoteSigner({ signer: createSigner(), relays: [] })).toThrow(
 			'at least one relay'

@@ -17,6 +17,7 @@ export interface Signer {
 
 export interface RemoteSignerOptions {
 	signer: Signer;
+	communicationSigner?: Signer;
 	relays: readonly string[];
 	/** A shared client configured to verify event signatures. */
 	rxNostr?: RxNostr;
@@ -26,6 +27,7 @@ export interface RemoteSignerOptions {
 
 export class RemoteSigner {
 	readonly #options: RemoteSignerOptions;
+	readonly #communicationSigner: Signer;
 	#startup?: Promise<void>;
 	#subscription?: Subscription;
 	#ownedRxNostr?: RxNostr;
@@ -36,6 +38,7 @@ export class RemoteSigner {
 			throw new Error('Remote signer requires at least one relay.');
 		}
 		this.#options = { ...options, relays: [...options.relays] };
+		this.#communicationSigner = options.communicationSigner ?? options.signer;
 	}
 
 	start(): Promise<void> {
@@ -63,7 +66,7 @@ export class RemoteSigner {
 			if (this.#disposed) {
 				throw new Error();
 			}
-			const pubkey = await this.#options.signer.getPublicKey();
+			const pubkey = await this.#communicationSigner.getPublicKey();
 			if (this.#disposed) {
 				throw new Error();
 			}
