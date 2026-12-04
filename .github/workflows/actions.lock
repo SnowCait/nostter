@@ -3,7 +3,8 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/deployment.yml': []
+    '.github/workflows/deployment.yml':
+        - 'snow-actions/cloudflare-workers-builds-deployment-sync@v1.0.0'
     '.github/workflows/notify.yml':
         - 'snow-actions/nostr@v2.0.0'
     '.github/workflows/stats.yml':
@@ -48,6 +49,11 @@ dependencies:
         commit: 'sha1-5770ad5eb8f42dd2c4f34da00c94c5381e49af88'
         owner_id: 128431
         repo_id: 223043916
+    'snow-actions/cloudflare-workers-builds-deployment-sync@v1.0.0':
+        ref: 'v1.0.0'
+        commit: 'sha1-911675e534eebccef5df6a0ba4c3b1eb3c6339cd'
+        owner_id: 55940572
+        repo_id: 1482724588
     'snow-actions/nostr@v2.0.0':
         ref: 'v2.0.0'
         commit: 'sha1-b19cca880d568f17d602894c3e9de020e2bacde4'
