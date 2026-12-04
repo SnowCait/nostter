@@ -64,6 +64,8 @@
 	class:hidden={event.kind === EncryptedDirectMessage}
 	class:reposted
 	use:melt={$trigger}
+	title={$_(event.kind === ShortTextNote ? 'actions.repost.menu' : 'actions.quote.button')}
+	aria-label={$_(event.kind === ShortTextNote ? 'actions.repost.menu' : 'actions.quote.button')}
 >
 	<IconRepeat size={iconSize} />
 </button>

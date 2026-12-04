@@ -225,7 +225,7 @@
 	}
 </script>
 
-<button class="clear" use:melt={$trigger}>
+<button class="clear" use:melt={$trigger} title={$_('menu.title')} aria-label={$_('menu.title')}>
 	<IconDots size={iconSize} />
 </button>
 <div use:melt={$overlay} class="overlay"></div>

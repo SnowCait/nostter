@@ -314,6 +314,7 @@
 			"button": "Unpin from your profile"
 		},
 		"repost": {
+			"menu": "Repost / Quote",
 			"button": "Repost",
 			"again": "Repost again",
 			"undo": "Undo repost"
@@ -328,6 +329,7 @@
 			"button": "Reply"
 		},
 		"reaction": {
+			"button": "Like",
 			"again": "Again",
 			"undo": "Undo",
 			"same": "React with the same emoji"
@@ -488,6 +490,7 @@
 		}
 	},
 	"menu": {
+		"title": "Menu",
 		"developer": "Developer",
 		"caution": "Caution"
 	},
