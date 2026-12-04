@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { _ } from 'svelte-i18n';
 	import type { EventItem } from '$lib/Items';
 	import { nip19 } from 'nostr-tools';
 	import MenuButton from '../MenuButton.svelte';
@@ -104,7 +105,12 @@
 
 <div class="action-menu">
 	{#if canSign}
-		<button class:hidden={!notesKinds.includes(item.event.kind)} onclick={reply}>
+		<button
+			class:hidden={!notesKinds.includes(item.event.kind)}
+			onclick={reply}
+			title={$_('actions.reply.button')}
+			aria-label={$_('actions.reply.button')}
+		>
 			<IconMessageCircle size={iconSize} />
 		</button>
 		<RepostButton event={item.event} {iconSize} {signEvent} />
@@ -117,6 +123,8 @@
 			class:zapped
 			class:hidden={!metadata?.canZap}
 			onclick={() => zapDialogComponent?.openZapDialog()}
+			title={$_('zap.title')}
+			aria-label={$_('zap.title')}
 		>
 			<IconBolt size={iconSize} />
 		</button>

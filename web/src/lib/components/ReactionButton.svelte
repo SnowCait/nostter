@@ -54,6 +54,8 @@
 		class:hidden={event.kind === Kind.EncryptedDirectMessage}
 		class:display-none={!reactioned}
 		use:melt={$trigger}
+		title={$_('actions.reaction.button')}
+		aria-label={$_('actions.reaction.button')}
 	>
 		<ReactionIcon
 			defaultReaction={$preferencesStore.reactionEmoji.content}
@@ -70,6 +72,8 @@
 		class:hidden={event.kind === Kind.EncryptedDirectMessage}
 		class:display-none={reactioned}
 		onclick={onReaction}
+		title={$_('actions.reaction.button')}
+		aria-label={$_('actions.reaction.button')}
 	>
 		<ReactionIcon
 			defaultReaction={$preferencesStore.reactionEmoji.content}
