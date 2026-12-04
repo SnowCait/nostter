@@ -22,13 +22,16 @@
 	],
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
-		"lint": "prettier --check package.json tsconfig.json src && eslint src"
+		"lint": "prettier --check package.json tsconfig.json src && eslint src",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"nostr-tools": "^2.25.2",
-		"rx-nostr": "4.0.0-beta.2"
+		"rx-nostr": "4.0.0-beta.2",
+		"rxjs": "^7.8.2"
 	},
 	"devDependencies": {
-		"typescript": "^6.0.3"
+		"typescript": "^6.0.3",
+		"vitest": "^5.0.5"
 	}
 }

@@ -17,9 +17,17 @@ Use the native rx-nostr API without introducing a transport abstraction or v3 co
 
 The choice of rx-nostr v4 is based on its dynamic relay management (`RxRelays`), publication lifecycle management (`Publication.waitFor()` and `Publication.cancel()`), and asynchronous event verification interface.
 
+## Runtime requirements
+
+The package inherits the [runtime requirements of rx-nostr v4](https://github.com/penpenpng/rx-nostr/blob/00495db/packages/rx-nostr/README.md#quickstart).
+
+The caller must load any necessary polyfills before importing the package, as `DisposableStack` is required during module evaluation.
+
+The package does not install global polyfills.
+
 ## Public API
 
-The following API is a provisional design proposal, not a finalized contract. Its details will be determined during implementation.
+The lifecycle methods and their options are implemented. The pairing and session types, options, and methods below describe the planned API.
 
 ```ts
 import type { Event, EventTemplate } from 'nostr-tools/pure';
@@ -51,6 +59,7 @@ export interface ClientSession {
 
 export interface RemoteSignerOptions {
     signer: Signer;
+    communicationSigner?: Signer;
     relays: readonly string[];
     rxNostr?: RxNostr;
     sessions?: readonly ClientSession[];
@@ -75,9 +84,17 @@ export declare class RemoteSigner {
 
 ## Identity and authorization
 
-Each instance represents one user identity, using the same key for protocol communication and user event signing.
+Each instance represents one user identity. The caller can supply a separate `communicationSigner` for NIP-46 communication. When omitted, `signer` is used for both roles.
+
+The communication signer supplies the public key for the request subscription and `bunker://` URL, and for checking the destination of a `connect` request. It decrypts request events and encrypts and signs response events.
+
+The user signer handles `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, and `nip44_decrypt`.
+
+The caller generates, stores, and restores the communication key. Retaining existing client connections across restarts requires using the same communication key.
 
 The signer contract is based on NIP-07. NIP-44 is required; NIP-04 is optional. Direct access to private keys is not required.
+
+The server delegates signing, encryption, and decryption directly to the appropriate supplied signer. RxNostr handles transport and incoming signature verification. When response sending is implemented, the server will sign each response through the communication signer and pass the signed event to RxNostr’s `publish()` with a per-operation `NoopSigner`.
 
 Authorization is granted per verified client public key and permits all supported methods. Requested permissions and client metadata do not affect authorization.
 
@@ -113,7 +130,9 @@ Support session termination through `logout`.
 
 ## Relays
 
-Require a non-empty caller-supplied preferred relay list.
+Require a non-empty caller-supplied preferred relay list. Use it for a forward subscription to kind 24133 events whose `p` tag matches the communication signer’s public key. Enable RxNostr’s local filter matching for this subscription.
+
+RxNostr owns connection and reconnection behavior. Relay connectivity and server lifecycle are independent, and loss of all connections does not terminate the server. Add an API for relay or client connection state when callers need it.
 
 Signer-initiated connections use the preferred relays. Client-initiated connections initially use the supplied client relays.
 
@@ -128,13 +147,15 @@ The caller determines whether externally supplied relay URLs are acceptable.
 The lifecycle is `created → starting → running → disposed`.
 
 - Construction does not initiate communication or cryptographic operations.
-- Concurrent calls to `start()` share initialization; repeated calls while running have no effect.
+- Concurrent calls to `start()` share initialization. Startup completes after obtaining the communication signer’s public key and starting the subscription, without waiting for a relay connection. Calls while running have no effect.
+- Startup failure releases server-owned resources, transitions to `disposed`, and rejects `start()`. A disposed instance cannot restart.
+- Disposal during startup prevents pending work from starting a subscription or transitioning to running. An already pending signer call may finish, at which point the pending `start()` rejects.
 - Pairing and session operations require a running instance.
 - `dispose()` is terminal and idempotent. It cancels server-owned operations and clears outstanding secrets without revoking persisted sessions.
 
 Create an RxNostr instance with actual signature verification when one is not supplied. Externally supplied instances must also verify signatures.
 
-Dispose only internally owned resources. Do not dispose the supplied signer or RxNostr instance, or modify process-wide configuration.
+Disposal releases the server’s subscription and any internally created RxNostr. Both supplied signers and any supplied RxNostr stay under caller ownership and are not disposed by the server. Subscription options apply only to the server’s operation.
 
 ## Request processing
 
@@ -142,7 +163,7 @@ Support all NIP-46 request methods, subject to the signer's available capabiliti
 
 Verify incoming events and their destinations before deduplication, decryption, validation, authorization, and execution.
 
-Deduplicate by event ID throughout the instance's lifetime.
+When request handling is added, use RxNostr’s `uniq()` to deduplicate by event ID throughout the instance’s lifetime.
 
 Check authorization before invoking protected operations. Suppress pending results after disposal. Operations already delegated to the signer cannot necessarily be canceled.
 
@@ -152,19 +173,19 @@ Return NIP-46 errors for identifiable requests when possible. Discard unverified
 
 Individual request failures must not terminate the subscription. Fatal subscription failures terminate the server.
 
+Public API failures are thrown or returned as promise rejections. After startup, a fatal subscription error or unexpected completion disposes the server and reports a sanitized error through the provisional `onError` callback. API errors, temporary relay connection failures, and normal disposal do not invoke `onError`.
+
 Do not expose secrets, private keys, decrypted payloads, or sensitive exception details. Do not write directly to application logs.
 
 ## Details for implementation
 
 The following details will be determined during implementation:
 
-- How `Signer` and `RxNostr` work together.
-- Startup completion conditions and handling of startup failures.
 - Handling of connection response publication failures.
 - Session change notification and handling notification failures.
 - The effect of authorization revocation on in-flight requests.
 - Session updates and release of old relays during relay switching, and how preferred relays are changed.
-- Error reporting for API and background operations.
+- Reporting failures from future request and response operations.
 
 ## References
 
