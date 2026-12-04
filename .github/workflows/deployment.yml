@@ -17,36 +17,4 @@ jobs:
     permissions:
       deployments: write
     steps:
-      - name: Record deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHECK_SHA: ${{ github.event.check_run.head_sha }}
-          CHECK_CONCLUSION: ${{ github.event.check_run.conclusion }}
-          CHECK_URL: ${{ github.event.check_run.details_url }}
-          CHECK_BRANCH: ${{ github.event.check_run.check_suite.head_branch }}
-          CHECK_SUMMARY: ${{ github.event.check_run.output.summary }}
-          REPOSITORY_HOMEPAGE: ${{ github.event.repository.homepage }}
-        run: |
-          if [ "$CHECK_CONCLUSION" = success ]; then
-            state=success
-          else
-            state=failure
-          fi
-          deployment_options=()
-          status_options=()
-          if [ "$CHECK_BRANCH" = main ]; then
-            environment=production
-            environment_url=$REPOSITORY_HOMEPAGE
-          else
-            environment=preview
-            deployment_options=(-F transient_environment=true)
-            environment_url=$(sed -n 's/^Preview Alias URL: //p' <<< "$CHECK_SUMMARY")
-          fi
-          if [ -n "$environment_url" ]; then
-            status_options=(-f "environment_url=$environment_url")
-          fi
-          deployment_id=$(gh api "repos/$GITHUB_REPOSITORY/deployments" \
-            -f ref="$CHECK_SHA" -f environment="$environment" \
-            -F auto_merge=false -F 'required_contexts[]' "${deployment_options[@]}" --jq '.id')
-          gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" \
-            -f state="$state" -f log_url="$CHECK_URL" "${status_options[@]}"
+      - uses: snow-actions/cloudflare-workers-builds-deployment-sync@v1.0.0
