@@ -1,0 +1,34 @@
+{
+	"name": "@nostter/remote-signer",
+	"version": "0.1.0",
+	"description": "Application-independent NIP-46 remote signer server",
+	"type": "module",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/SnowCait/nostter.git",
+		"directory": "packages/remote-signer"
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"lint": "prettier --check package.json tsconfig.json src && eslint src"
+	},
+	"dependencies": {
+		"nostr-tools": "^2.25.2",
+		"rx-nostr": "4.0.0-beta.2"
+	},
+	"devDependencies": {
+		"typescript": "^6.0.3"
+	}
+}

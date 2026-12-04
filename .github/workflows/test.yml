@@ -37,6 +37,18 @@ jobs:
       - run: npm run lint -w @nostter/nostr-protocol
       - run: npm pack -w @nostter/nostr-protocol --dry-run
 
+  remote-signer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24.x"
+      - run: npm ci
+      - run: npm run build -w @nostter/remote-signer
+      - run: npm run lint -w @nostter/remote-signer
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
