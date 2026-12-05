@@ -29,16 +29,30 @@ function setup(sessions?: ClientSession[], relays = [preferred]) {
 	const rxNostr = new RxNostr({ defaultOptions: { publish: { weak: true } } });
 	const requests = new Subject<EventPacket>();
 	const forward = vi.spyOn(rxNostr, 'forward').mockReturnValue(requests);
-	const accept = vi.fn(async () => {});
+	const publicationOutcome = vi.fn<
+		() => 'all-accepted' | 'all-failed' | 'partially-accepted' | 'operation-error'
+	>(() => 'all-accepted');
 	const publications: ReturnType<typeof createPublication>[] = [];
 	function createPublication(event: Event) {
 		const packets = new Subject<OkPacket>();
+		const outcome = publicationOutcome();
 		return {
 			event: Promise.resolve(event),
-			waitFor: vi.fn<Publication['waitFor']>(accept),
+			waitFor: vi.fn<Publication['waitFor']>(async () => {
+				if (outcome === 'operation-error') {
+					const error = new Error('Publication failed');
+					packets.error(error);
+					throw error;
+				}
+				if (outcome !== 'partially-accepted') {
+					packets.complete();
+				}
+				if (outcome === 'all-failed') {
+					throw new Error('All relay sends failed');
+				}
+			}),
 			cancel: vi.fn(() => packets.complete()),
-			subscribe: packets.subscribe.bind(packets),
-			packets
+			subscribe: packets.subscribe.bind(packets)
 		};
 	}
 	const publish = vi.spyOn(rxNostr, 'publish').mockImplementation((_relays, event) => {
@@ -113,7 +127,7 @@ function setup(sessions?: ClientSession[], relays = [preferred]) {
 		forward,
 		publish,
 		publications,
-		accept,
+		publicationOutcome,
 		pubkey,
 		communicationSigner,
 		signer,
@@ -263,11 +277,11 @@ it('deduplicates across relay changes and responds only to identifiable requests
 });
 
 it('keeps sessions when notification and publication fail', async () => {
-	const { server, accept, onError, onSessionsChange } = setup();
+	const { server, publicationOutcome, onError, onSessionsChange } = setup();
 	onSessionsChange.mockImplementation(() => {
 		throw new Error('private persistence error');
 	});
-	accept.mockRejectedValue(new Error('private relay error'));
+	publicationOutcome.mockReturnValueOnce('all-failed');
 	await server.start();
 	await expect(server.connect(invitation(alice))).rejects.toThrow(
 		/^Remote signer failed to send the connection response\.$/
@@ -279,8 +293,8 @@ it('keeps sessions when notification and publication fail', async () => {
 });
 
 it('keeps a bunker session and its consumed secret when the response fails', async () => {
-	const { server, pubkey, emit, response, accept, onError } = setup();
-	accept.mockRejectedValueOnce(new Error('private relay error'));
+	const { server, pubkey, emit, response, publicationOutcome, onError } = setup();
+	publicationOutcome.mockReturnValueOnce('all-failed');
 	await server.start();
 	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
 	emit(alice, { id: 'failed', method: 'connect', params: [pubkey, secret] });
@@ -415,31 +429,26 @@ it('replies through the communication signer and the authorized relays after rev
 });
 
 it('cancels only publications whose relay sends are still active on disposal', async () => {
-	const { server, publications, accept, publish } = setup();
+	const { server, publications, publicationOutcome } = setup();
 	await server.start();
 
+	publicationOutcome
+		.mockReturnValueOnce('partially-accepted')
+		.mockReturnValueOnce('partially-accepted');
 	await server.connect(invitation(alice, extra, backup));
-	const active = publications[0];
-	expect(active.waitFor).toHaveBeenCalledWith('any');
+	await server.connect(invitation(bob, extra, backup));
 
-	await server.connect(invitation(bob));
-	const completed = publications[1];
-	completed.packets.complete();
+	await server.connect(invitation(alice));
 
-	const pending = Promise.withResolvers<void>();
-	accept.mockReturnValueOnce(pending.promise);
-	const failedConnect = expect(server.connect(invitation(bob))).rejects.toThrow(
+	publicationOutcome.mockReturnValueOnce('operation-error');
+	await expect(server.connect(invitation(bob))).rejects.toThrow(
 		'failed to send the connection response'
 	);
-	await vi.waitFor(() => expect(publish).toHaveBeenCalledTimes(3));
-	const failed = publications[2];
-	const error = new Error('publication failed');
-	failed.packets.error(error);
-	pending.reject(error);
-	await failedConnect;
 
+	const [activeAlice, activeBob, completed, failed] = publications;
 	server.dispose();
-	expect(active.cancel).toHaveBeenCalledOnce();
+	expect(activeAlice.cancel).toHaveBeenCalledOnce();
+	expect(activeBob.cancel).toHaveBeenCalledOnce();
 	expect(completed.cancel).not.toHaveBeenCalled();
 	expect(failed.cancel).not.toHaveBeenCalled();
 });
