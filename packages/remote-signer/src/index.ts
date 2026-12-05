@@ -198,6 +198,8 @@ export class RemoteSigner {
 			return;
 		}
 		const { id } = request;
+		const session = this.#sessions.get(event.pubkey);
+		let relays = session?.relays;
 		let error: string | undefined;
 		if (
 			!('method' in request) ||
@@ -209,13 +211,18 @@ export class RemoteSigner {
 		) {
 			error = 'Invalid request.';
 		} else if (request.method !== 'connect') {
-			error = this.#sessions.has(event.pubkey) ? 'Unsupported method.' : 'Unauthorized.';
+			error = session ? 'Unsupported method.' : 'Unauthorized.';
 		} else {
-			error = this.#authorizeConnection(event.pubkey, pubkey, request.params);
+			const authorization = this.#authorizeConnection(event.pubkey, pubkey, request.params);
+			if (typeof authorization === 'string') {
+				error = authorization;
+			} else {
+				relays = authorization.relays;
+			}
 		}
 		if (!this.#disposed) {
 			await this.#respond(
-				[from],
+				relays ?? [from],
 				event.pubkey,
 				error ? { id, error } : { id, result: 'ack' }
 			);
@@ -226,23 +233,26 @@ export class RemoteSigner {
 		clientPubkey: string,
 		communicationPubkey: string,
 		[destination, secret, , metadata]: string[]
-	): string | undefined {
+	): ClientSession | string {
 		if (destination !== communicationPubkey) {
 			return 'Invalid connect destination.';
 		}
-		if (this.#sessions.has(clientPubkey)) {
-			return;
+		const existing = this.#sessions.get(clientPubkey);
+		if (existing) {
+			return existing;
 		}
 		if (!secret || !this.#secrets.delete(secret)) {
 			return 'Unauthorized.';
 		}
 		const client = clientMetadata(metadata ? parseJson(metadata) : undefined);
-		this.#sessions.set(clientPubkey, {
+		const session = {
 			pubkey: clientPubkey,
 			relays: [...this.#options.relays],
 			...(client && { metadata: client })
-		});
+		};
+		this.#sessions.set(clientPubkey, session);
 		this.#sessionsChanged();
+		return session;
 	}
 
 	async #respond(
@@ -261,7 +271,11 @@ export class RemoteSigner {
 			content
 		});
 		this.#runningConnection();
-		const publication = rxNostr.publish(relays, event, { signer: new NoopSigner(), linger: 0 });
+		const publication = rxNostr.publish(relays, event, {
+			signer: new NoopSigner(),
+			linger: 0,
+			weak: false
+		});
 		this.#publications.add(publication);
 		const release = () => this.#publications.delete(publication);
 		publication.subscribe({ complete: release, error: release });

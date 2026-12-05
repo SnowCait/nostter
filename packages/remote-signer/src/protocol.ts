@@ -39,16 +39,14 @@ export function parseJson(value: string): unknown {
 }
 
 export function clientMetadata(value: unknown): ClientMetadata | undefined {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+	if (!value || typeof value !== 'object') {
 		return;
 	}
 	const metadata: ClientMetadata = {};
 	for (const key of ['name', 'url', 'image'] as const) {
-		if (key in value) {
-			const field: unknown = (value as Record<string, unknown>)[key];
-			if (typeof field === 'string') {
-				metadata[key] = field;
-			}
+		const field: unknown = (value as Record<string, unknown>)[key];
+		if (typeof field === 'string') {
+			metadata[key] = field;
 		}
 	}
 	return Object.keys(metadata).length ? metadata : undefined;

@@ -25,6 +25,8 @@ The caller must load any necessary polyfills before importing the package, as `D
 
 The package does not install global polyfills.
 
+The package additionally requires `URL.parse()` and `crypto.getRandomValues()`.
+
 ## Public API
 
 The lifecycle, pairing, and session APIs below are implemented. Incoming protocol handling supports `connect`. Other request methods, including `logout` and `switch_relays`, and changes to the preferred relays are planned.
@@ -172,7 +174,14 @@ Check authorization before invoking protected operations. Suppress pending resul
 
 ## Response delivery
 
-Encrypt and sign responses with the communication signer. Publish with an operation-specific `NoopSigner` and use `waitFor('any')` to determine success. Continue tracking a publication after the first acceptance until its remaining relay efforts finish, so disposal can cancel them.
+Encrypt and sign responses with the communication signer. Publish with an operation-specific `NoopSigner` and `weak: false` so the publication holds the connections it needs. Use `waitFor('any')` to determine success. Continue tracking a publication after the first acceptance until its remaining relay efforts finish, so disposal can cancel them.
+
+- New `bunker://` connections receive responses on all relays in the newly registered session.
+- `nostrconnect://` connection responses go to every relay specified in the URL.
+- Responses to authorized clients use all session relays captured at authorization, even if the session is revoked before the response is sent.
+- Errors for unauthorized clients go to the relay that delivered the request.
+
+Disposal suppresses pending responses.
 
 A failed pairing response leaves the session registered and any consumed secret spent. The server does not retry responses on its own.
 
