@@ -1,12 +1,9 @@
-import { startVerificationServiceHost, type EventVerifier } from '@rx-nostr/crypto';
-import { Event as EventWrapper, loadWasmSync } from '@rust-nostr/nostr-sdk';
-import type * as Nostr from 'nostr-typedef';
+import { startVerificationServiceHost } from '@rx-nostr/crypto';
+import { initSync, verify } from '@nostter/nostr-verify';
+import wasmDataUrl from '@nostter/nostr-verify/nostr_verify_bg.wasm?url&inline';
 
-loadWasmSync();
+const wasmBytes = Uint8Array.from(atob(wasmDataUrl.split(',')[1]), (char) => char.charCodeAt(0));
 
-const verifier: EventVerifier = async (event: Nostr.Event) => {
-	const json = JSON.stringify(event);
-	return EventWrapper.fromJson(json).verify();
-};
+initSync({ module: wasmBytes });
 
-startVerificationServiceHost(verifier);
+startVerificationServiceHost(async (event) => verify(event));
