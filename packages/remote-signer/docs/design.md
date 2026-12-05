@@ -27,7 +27,7 @@ The package does not install global polyfills.
 
 ## Public API
 
-The lifecycle methods and their options are implemented. The pairing and session types, options, and methods below describe the planned API.
+The lifecycle, pairing, and session APIs below are implemented. Incoming protocol handling supports `connect`. Other request methods, including `logout` and `switch_relays`, and changes to the preferred relays are planned.
 
 ```ts
 import type { Event, EventTemplate } from 'nostr-tools/pure';
@@ -94,7 +94,7 @@ The caller generates, stores, and restores the communication key. Retaining exis
 
 The signer contract is based on NIP-07. NIP-44 is required; NIP-04 is optional. Direct access to private keys is not required.
 
-The server delegates signing, encryption, and decryption directly to the appropriate supplied signer. RxNostr handles transport and incoming signature verification. When response sending is implemented, the server will sign each response through the communication signer and pass the signed event to RxNostr’s `publish()` with a per-operation `NoopSigner`.
+The server delegates signing, encryption, and decryption directly to the appropriate supplied signer. RxNostr handles transport and incoming signature verification. The server signs each protocol response through the communication signer and passes the signed event to RxNostr’s `publish()` with a per-operation `NoopSigner`.
 
 Authorization is granted per verified client public key and permits all supported methods. Requested permissions and client metadata do not affect authorization.
 
@@ -105,7 +105,8 @@ Separate authorization decisions from method execution without introducing specu
 Support both NIP-46 connection flows:
 
 - `createBunkerUrl()` issues an independent pairing invitation.
-- `connect(url)` explicitly authorizes the client identified by a `nostrconnect://` URL and publishes the required connection response.
+- `connect(url)` explicitly authorizes the client identified by a valid `nostrconnect://` URL, adds the requested relays to the subscription, and sends the URL secret as the response result.
+- Incoming `connect` requests must specify the communication public key. Return `ack` after authorizing a new client or accepting a reconnect from an authorized client.
 
 ### Pairing secrets
 
@@ -122,11 +123,13 @@ Generate cryptographically secure secrets and retain outstanding secrets in memo
 
 Identify sessions by client public key.
 
-Restore trusted, account-specific session data and notify the caller of session changes. Return detached session snapshots. The caller is responsible for persistence.
+Restore trusted, account-specific session data. Session input and snapshots are detached, including relay arrays and metadata. Internal session state is authoritative.
+
+Notify the caller synchronously through `onSessionsChange` after a change. The caller owns persistence and asynchronous persistence error handling. The server does not wait for persistence. A synchronous callback failure is reported through `onError` and does not roll back the change or interrupt processing.
 
 `revoke(pubkey)` returns whether a session was removed. Revocation affects only the specified client and requires a new pairing.
 
-Support session termination through `logout`.
+Revocation applies to subsequent authorization checks. Work that already passed authorization may finish and send its response unless the server is disposed. Session termination through `logout` is planned.
 
 ## Relays
 
@@ -136,7 +139,7 @@ RxNostr owns connection and reconnection behavior. Relay connectivity and server
 
 Signer-initiated connections use the preferred relays. Client-initiated connections initially use the supplied client relays.
 
-Subscribe to the union of preferred relays and relays required by authorized sessions.
+Subscribe to the union of preferred relays and relays required by authorized sessions. Update this set through `RxRelays` while keeping one forward subscription and its deduplication state.
 
 For `switch_relays`, advertise the preferred relays when a change is required. Subscribe to destination relays before responding through the existing relays.
 
@@ -155,17 +158,23 @@ The lifecycle is `created → starting → running → disposed`.
 
 Create an RxNostr instance with actual signature verification when one is not supplied. Externally supplied instances must also verify signatures.
 
-Disposal releases the server’s subscription and any internally created RxNostr. Both supplied signers and any supplied RxNostr stay under caller ownership and are not disposed by the server. Subscription options apply only to the server’s operation.
+Disposal releases the server’s subscription, dynamic relay set, outstanding publications, and any internally created RxNostr. Both supplied signers and any supplied RxNostr stay under caller ownership and are not disposed by the server. Subscription options apply only to the server’s operation.
 
 ## Request processing
 
-Support all NIP-46 request methods, subject to the signer's available capabilities.
+Process incoming `connect` requests. Return an error for identifiable requests with unsupported methods. Future methods will depend on the user signer’s available capabilities.
 
 Verify incoming events and their destinations before deduplication, decryption, validation, authorization, and execution.
 
-When request handling is added, use RxNostr’s `uniq()` to deduplicate by event ID throughout the instance’s lifetime.
+Use RxNostr’s `uniq()` to deduplicate by event ID throughout the subscription’s lifetime. Decrypt requests with the communication signer’s NIP-44 implementation.
 
 Check authorization before invoking protected operations. Suppress pending results after disposal. Operations already delegated to the signer cannot necessarily be canceled.
+
+## Response delivery
+
+Encrypt and sign responses with the communication signer. Publish with an operation-specific `NoopSigner` and use `waitFor('any')` to determine success. Continue tracking a publication after the first acceptance until its remaining relay efforts finish, so disposal can cancel them.
+
+A failed pairing response leaves the session registered and any consumed secret spent. The server does not retry responses on its own.
 
 ## Errors
 
@@ -173,7 +182,7 @@ Return NIP-46 errors for identifiable requests when possible. Discard unverified
 
 Individual request failures must not terminate the subscription. Fatal subscription failures terminate the server.
 
-Public API failures are thrown or returned as promise rejections. After startup, a fatal subscription error or unexpected completion disposes the server and reports a sanitized error through the provisional `onError` callback. API errors, temporary relay connection failures, and normal disposal do not invoke `onError`.
+Public API failures are thrown or returned as promise rejections. After startup, background failures are reported as sanitized errors through the provisional `onError` callback. A fatal subscription error or unexpected completion also disposes the server. API errors, temporary relay connection failures, and normal disposal do not invoke `onError`.
 
 Do not expose secrets, private keys, decrypted payloads, or sensitive exception details. Do not write directly to application logs.
 
@@ -181,11 +190,7 @@ Do not expose secrets, private keys, decrypted payloads, or sensitive exception 
 
 The following details will be determined during implementation:
 
-- Handling of connection response publication failures.
-- Session change notification and handling notification failures.
-- The effect of authorization revocation on in-flight requests.
 - Session updates and release of old relays during relay switching, and how preferred relays are changed.
-- Reporting failures from future request and response operations.
 
 ## References
 

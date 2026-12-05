@@ -1,4 +1,4 @@
-import { RxNostr } from 'rx-nostr';
+import { RxNostr, RxRelays } from 'rx-nostr';
 import { Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteSigner } from './index.js';
@@ -48,7 +48,7 @@ describe('RemoteSigner', () => {
 
 		expect(signer.getPublicKey).toHaveBeenCalledTimes(1);
 		expect(forward).toHaveBeenCalledExactlyOnceWith(
-			relays,
+			expect.any(RxRelays),
 			{ kinds: [24133], '#p': [pubkey] },
 			expect.objectContaining({ skipValidateFilterMatching: false })
 		);
@@ -72,7 +72,7 @@ describe('RemoteSigner', () => {
 		expect(communicationSigner.getPublicKey).toHaveBeenCalledOnce();
 		expect(signer.getPublicKey).not.toHaveBeenCalled();
 		expect(forward).toHaveBeenCalledExactlyOnceWith(
-			relays,
+			expect.any(RxRelays),
 			{ kinds: [24133], '#p': [communicationKey] },
 			expect.objectContaining({ skipValidateFilterMatching: false })
 		);
