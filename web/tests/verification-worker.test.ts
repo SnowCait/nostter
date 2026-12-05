@@ -16,15 +16,13 @@ test('production verification worker accepts valid events and rejects invalid on
 			const worker = new Worker(url, { type: 'module' });
 			const verify = (event: object, reqId: number) =>
 				new Promise<boolean>((resolve, reject) => {
-					worker.addEventListener('error', reject, { once: true });
-					worker.addEventListener('message', (message) => resolve(message.data.ok), {
-						once: true
-					});
+					worker.onerror = reject;
+					worker.onmessage = (message) => resolve(message.data.ok);
 					worker.postMessage({ reqId, event });
 				});
 			const results = [
 				await verify(event, 1),
-				await verify({ ...event, id: '0'.repeat(64) }, 2),
+				await verify({ ...event, content: 'tampered' }, 2),
 				await verify({ ...event, sig: '0'.repeat(128) }, 3)
 			];
 			worker.terminate();
