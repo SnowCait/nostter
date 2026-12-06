@@ -35,6 +35,7 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 	const publicationOutcome = vi.fn<
 		() => 'all-accepted' | 'all-failed' | 'partially-accepted' | 'operation-error'
 	>(() => 'all-accepted');
+	const publicationDelay = vi.fn<() => Promise<void> | undefined>();
 	const publications: ReturnType<typeof createPublication>[] = [];
 	function createPublication(event: Event) {
 		const packets = new Subject<OkPacket>();
@@ -42,6 +43,10 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		return {
 			event: Promise.resolve(event),
 			waitFor: vi.fn<Publication['waitFor']>(async () => {
+				const delay = publicationDelay();
+				if (delay) {
+					await delay;
+				}
 				if (outcome === 'operation-error') {
 					const error = new Error('Publication failed');
 					packets.error(error);
@@ -134,6 +139,7 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		publish,
 		publications,
 		publicationOutcome,
+		publicationDelay,
 		pubkey,
 		userPubkey,
 		communicationSigner,
@@ -610,5 +616,133 @@ it.each(['revoke', 'dispose'] as const)(
 			expect(publish).not.toHaveBeenCalled();
 			expect(onError).not.toHaveBeenCalled();
 		}
+	}
+);
+
+it('switches after relay acceptance and retains relays needed by other sessions', async () => {
+	const destination = 'wss://Preferred.example/';
+	const metadata = { name: 'Alice' };
+	const {
+		server,
+		emit,
+		responseCall,
+		relayUrls,
+		onSessionsChange,
+		publicationDelay,
+		publications
+	} = setup(
+		[
+			{ pubkey: alice, relays: [extra, backup], metadata },
+			{ pubkey: bob, relays: [backup] }
+		],
+		[destination]
+	);
+	const acceptance = Promise.withResolvers<void>();
+	publicationDelay.mockReturnValueOnce(acceptance.promise);
+	await server.start();
+	emit(alice, { id: 'switch', method: 'switch_relays', params: [] });
+	const [relays, event] = await responseCall('switch');
+	expect(relays).toEqual([extra, backup]);
+	expect(JSON.parse(event.content!)).toEqual({
+		id: 'switch',
+		result: JSON.stringify([destination])
+	});
+	expect(publications[0].waitFor).toHaveBeenCalledExactlyOnceWith('any');
+	expect(server.getSessions()[0].relays).toEqual([extra, backup]);
+	expect(relayUrls()).toEqual([preferred, extra, backup]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+
+	acceptance.resolve();
+	await vi.waitFor(() =>
+		expect(onSessionsChange).toHaveBeenCalledExactlyOnceWith([
+			{ pubkey: alice, relays: [destination], metadata },
+			{ pubkey: bob, relays: [backup] }
+		])
+	);
+	expect(relayUrls()).toEqual([preferred, backup]);
+});
+
+it.each([
+	[preferred, backup],
+	[backup, 'wss://Preferred.example/', backup]
+])('leaves equivalent relay sets unchanged (%s, %s)', async (...relays) => {
+	const session = { pubkey: alice, relays };
+	const { server, emit, response, onSessionsChange } = setup([session], [preferred, backup]);
+	await server.start();
+	emit(alice, { id: 'same', method: 'switch_relays', params: [] });
+	expect(await response('same')).toEqual({ id: 'same', result: 'null' });
+	expect(server.getSessions()).toEqual([session]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+});
+
+it('keeps the old session when the switch response fails', async () => {
+	const session = { pubkey: alice, relays: [extra] };
+	const { server, emit, publicationOutcome, onError, onSessionsChange, relayUrls } = setup([
+		session
+	]);
+	publicationOutcome.mockReturnValueOnce('all-failed');
+	await server.start();
+	emit(alice, { id: 'failed-switch', method: 'switch_relays', params: [] });
+	await vi.waitFor(() =>
+		expect(onError).toHaveBeenCalledExactlyOnceWith(
+			new Error('Remote signer request processing failed.')
+		)
+	);
+	expect(server.getSessions()).toEqual([session]);
+	expect(relayUrls()).toEqual([preferred, extra]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+});
+
+it('rejects unauthorized clients and nonempty switch parameters', async () => {
+	const session = { pubkey: alice, relays: [extra] };
+	const { server, emit, response, onSessionsChange } = setup([session]);
+	await server.start();
+	emit(bob, { id: 'unauthorized-switch', method: 'switch_relays', params: [] });
+	expect(await response('unauthorized-switch')).toEqual({
+		id: 'unauthorized-switch',
+		error: 'Unauthorized.'
+	});
+	emit(alice, { id: 'invalid-switch', method: 'switch_relays', params: [preferred] });
+	expect(await response('invalid-switch')).toEqual({
+		id: 'invalid-switch',
+		error: 'Invalid params.'
+	});
+	expect(server.getSessions()).toEqual([session]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+});
+
+it.each(['revoke', 're-pair', 'dispose'] as const)(
+	'does not apply a pending relay switch after %s',
+	async (action) => {
+		const { server, emit, responseCall, publicationDelay, onSessionsChange, onError } = setup([
+			{ pubkey: alice, relays: [extra] }
+		]);
+		const acceptance = Promise.withResolvers<void>();
+		publicationDelay.mockReturnValueOnce(acceptance.promise);
+		await server.start();
+		emit(alice, { id: 'pending-switch', method: 'switch_relays', params: [] });
+		await responseCall('pending-switch');
+
+		if (action === 'dispose') {
+			server.dispose();
+		} else if (action === 'revoke') {
+			expect(server.revoke(alice)).toBe(true);
+		} else {
+			await server.connect(invitation(alice, backup));
+		}
+
+		onSessionsChange.mockClear();
+		acceptance.resolve();
+		await new Promise<void>((resolve) => setImmediate(resolve));
+
+		if (action !== 'dispose') {
+			expect(server.getSessions()).toEqual(
+				action === 'revoke'
+					? []
+					: [{ pubkey: alice, relays: [backup], metadata: { name: 'Client' } }]
+			);
+		}
+		expect(onSessionsChange).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
 	}
 );

@@ -8,6 +8,7 @@ import { toBunkerURL } from 'nostr-tools/nip46';
 import { verifyEvent } from 'nostr-tools/pure';
 import { type EventPacket, NoopSigner, type Publication, RxNostr, RxRelays } from 'rx-nostr';
 import { uniq } from 'rx-nostr/operators';
+import { RelaySet } from 'rx-nostr/utils';
 import type { Subscription } from 'rxjs';
 
 import { parseJson } from './parse-json.js';
@@ -218,7 +219,8 @@ export class RemoteSigner {
 			reply = { error: 'Unauthorized.' };
 		} else if (
 			!Array.isArray(params) ||
-			!params.every((param): param is string => typeof param === 'string')
+			!params.every((param): param is string => typeof param === 'string') ||
+			(method === 'switch_relays' && params.length !== 0)
 		) {
 			reply = { error: method === 'connect' ? 'Invalid request.' : 'Invalid params.' };
 		} else if (method === 'connect') {
@@ -229,6 +231,17 @@ export class RemoteSigner {
 				relays = authorization.relays;
 				reply = { result: 'ack' };
 			}
+		} else if (method === 'switch_relays' && session) {
+			const current = new RelaySet(session.relays);
+			const preferred = new RelaySet(this.#options.relays);
+			const changed = current.symmetricDifference(preferred).size !== 0;
+			const result = changed ? JSON.stringify(this.#options.relays) : 'null';
+			await this.#respond(session.relays, event.pubkey, { id, result });
+			if (changed && !this.#disposed && this.#sessions.get(event.pubkey) === session) {
+				this.#sessions.set(event.pubkey, { ...session, relays: [...this.#options.relays] });
+				this.#sessionsChanged();
+			}
+			return;
 		} else {
 			reply = await executeSignerMethod(this.#options.signer, method, params);
 		}
