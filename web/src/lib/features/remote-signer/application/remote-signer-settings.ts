@@ -26,6 +26,6 @@ export function removeLegacyRemoteSignerSettings(): void {
 			}
 		}
 	} catch {
-		// Restricted localStorage must not prevent application startup.
+		// Restricted localStorage must not prevent enabling the server.
 	}
 }

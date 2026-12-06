@@ -253,9 +253,7 @@ export const remoteSigner = {
 					});
 				}
 			});
-			if (isCurrent(owner)) {
-				removeLegacyRemoteSignerSettings();
-			}
+			removeLegacyRemoteSignerSettings();
 			if (isCurrent(owner) && status === 'error') {
 				this.retry();
 			}
