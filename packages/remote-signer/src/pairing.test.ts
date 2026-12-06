@@ -16,7 +16,7 @@ import {
 } from 'rx-nostr';
 import { Subject } from 'rxjs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { type ClientSession, RemoteSigner } from './index.js';
+import { type ClientSession, RemoteSigner, type Signer } from './index.js';
 
 const preferred = 'wss://preferred.example';
 const extra = 'wss://extra.example';
@@ -24,7 +24,7 @@ const backup = 'wss://backup.example';
 const alice = 'a'.repeat(64);
 const bob = 'b'.repeat(64);
 
-function setup(sessions?: ClientSession[], relays = [preferred]) {
+function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer['nip04']) {
 	const key = generateSecretKey();
 	const pubkey = getPublicKey(key);
 	const rxNostr = new RxNostr({ defaultOptions: { publish: { weak: true } } });
@@ -73,7 +73,8 @@ function setup(sessions?: ClientSession[], relays = [preferred]) {
 	};
 	const signer = {
 		getPublicKey: vi.fn(async () => bob),
-		signEvent: vi.fn(),
+		signEvent: vi.fn<Signer['signEvent']>(),
+		nip04,
 		nip44: { encrypt: vi.fn(), decrypt: vi.fn() }
 	};
 	const onSessionsChange = vi.fn<(snapshot: ClientSession[]) => void>();
@@ -272,7 +273,7 @@ it('deduplicates across relay changes and responds only to identifiable requests
 	emit(alice, connect, 'duplicate');
 	emit(alice, { method: 'connect' });
 	emit(alice, { id: 'invalid', method: 'connect', params: [123] });
-	emit(alice, { id: 'unsupported', method: 'ping', params: [] });
+	emit(alice, { id: 'unsupported', method: 'logout', params: [] });
 	expect(await response('invalid')).toMatchObject({ error: 'Invalid request.' });
 	expect(await response('unsupported')).toMatchObject({ error: 'Unsupported method.' });
 	expect(communicationSigner.nip44.decrypt).toHaveBeenCalledTimes(5);
@@ -455,3 +456,150 @@ it('cancels only publications whose relay sends are still active on disposal', a
 	expect(completed.cancel).not.toHaveBeenCalled();
 	expect(failed.cancel).not.toHaveBeenCalled();
 });
+
+it('handles authorized ping and public key requests using the user identity', async () => {
+	const { server, signer, emit, response } = setup([{ pubkey: alice, relays: [extra] }]);
+	await server.start();
+	emit(alice, { id: 'ping', method: 'ping', params: [] });
+	expect(await response('ping')).toEqual({ id: 'ping', result: 'pong' });
+	expect(signer.getPublicKey).not.toHaveBeenCalled();
+
+	emit(alice, { id: 'key', method: 'get_public_key', params: [] });
+	expect(await response('key')).toEqual({ id: 'key', result: bob });
+	expect(signer.getPublicKey).toHaveBeenCalledOnce();
+});
+
+const template = { kind: 1, content: 'message', tags: [['t', 'example']], created_at: 0 };
+
+it('passes only event template fields to the user signer and signs the reply with the communication key', async () => {
+	const { server, signer, pubkey, emit, responseCall } = setup([
+		{ pubkey: alice, relays: [extra] }
+	]);
+	const signed = finalizeEvent({ ...template }, generateSecretKey());
+	signer.signEvent.mockResolvedValueOnce(signed);
+	await server.start();
+	emit(alice, {
+		id: 'sign',
+		method: 'sign_event',
+		params: [JSON.stringify({ ...template, pubkey: alice, id: 'ignored', sig: 'ignored' })]
+	});
+	const [relays, reply] = await responseCall('sign');
+	expect(signer.signEvent).toHaveBeenCalledExactlyOnceWith(template);
+	expect(relays).toEqual([extra]);
+	expect(reply.pubkey).toBe(pubkey);
+	expect(JSON.parse(reply.content!)).toEqual({ id: 'sign', result: JSON.stringify(signed) });
+});
+
+it.each([
+	['nip04_encrypt', 'nip04', 'encrypt', ''],
+	['nip04_decrypt', 'nip04', 'decrypt', 'ciphertext'],
+	['nip44_encrypt', 'nip44', 'encrypt', ''],
+	['nip44_decrypt', 'nip44', 'decrypt', 'ciphertext']
+] as const)('delegates %s to the user signer', async (method, nip, operation, payload) => {
+	const nip04 = { encrypt: vi.fn(), decrypt: vi.fn() };
+	const { server, signer, emit, response } = setup(
+		[{ pubkey: alice, relays: [extra] }],
+		undefined,
+		nip04
+	);
+	const backend = nip === 'nip04' ? nip04 : signer.nip44;
+	backend[operation].mockResolvedValueOnce('backend result');
+	await server.start();
+	emit(alice, { id: 'crypto', method, params: [bob, payload] });
+	expect(await response('crypto')).toEqual({ id: 'crypto', result: 'backend result' });
+	expect(backend[operation]).toHaveBeenCalledExactlyOnceWith(bob, payload);
+});
+
+it.each([
+	['ping', ['extra']],
+	['get_public_key', ['extra']],
+	['sign_event', []],
+	['sign_event', ['{']],
+	['sign_event', ['{"kind":1}']],
+	['sign_event', [JSON.stringify(template), 'extra']],
+	['nip44_encrypt', [bob]],
+	['nip44_decrypt', [bob, 'ciphertext', 'extra']],
+	['nip44_decrypt', ['invalid key', 'ciphertext']],
+	['nip44_encrypt', [bob, 123]]
+])('rejects invalid params for %s (%j)', async (method, params) => {
+	const { server, signer, emit, response } = setup([{ pubkey: alice, relays: [extra] }]);
+	await server.start();
+	emit(alice, { id: 'invalid', method, params });
+	expect(await response('invalid')).toEqual({ id: 'invalid', error: 'Invalid params.' });
+	expect(signer.getPublicKey).not.toHaveBeenCalled();
+	expect(signer.signEvent).not.toHaveBeenCalled();
+	expect(signer.nip44.encrypt).not.toHaveBeenCalled();
+	expect(signer.nip44.decrypt).not.toHaveBeenCalled();
+});
+
+it('rejects unauthorized signing and encryption requests on the incoming relay', async () => {
+	const { server, signer, emit, response, responseCall } = setup();
+	await server.start();
+	emit(
+		alice,
+		{ id: 'sign', method: 'sign_event', params: [JSON.stringify(template)] },
+		undefined,
+		extra
+	);
+	emit(
+		alice,
+		{ id: 'encrypt', method: 'nip44_encrypt', params: [bob, 'secret'] },
+		undefined,
+		extra
+	);
+	expect(await response('sign')).toEqual({ id: 'sign', error: 'Unauthorized.' });
+	expect(await response('encrypt')).toEqual({ id: 'encrypt', error: 'Unauthorized.' });
+	expect((await responseCall('sign'))[0]).toEqual([extra]);
+	expect(signer.signEvent).not.toHaveBeenCalled();
+	expect(signer.nip44.encrypt).not.toHaveBeenCalled();
+});
+
+it.each(['nip04_encrypt', 'nip04_decrypt'])(
+	'rejects %s when the user signer lacks NIP-04',
+	async (method) => {
+		const { server, emit, response } = setup([{ pubkey: alice, relays: [extra] }]);
+		await server.start();
+		emit(alice, { id: 'nip04', method, params: [bob, 'message'] });
+		expect(await response('nip04')).toEqual({ id: 'nip04', error: 'Unsupported method.' });
+	}
+);
+
+it('returns a sanitized signer failure without reporting a background error', async () => {
+	const { server, signer, emit, response, onError } = setup([{ pubkey: alice, relays: [extra] }]);
+	signer.nip44.encrypt.mockRejectedValueOnce(new Error('sensitive plaintext'));
+	await server.start();
+	emit(alice, { id: 'failed', method: 'nip44_encrypt', params: [bob, 'sensitive plaintext'] });
+	expect(await response('failed')).toEqual({ id: 'failed', error: 'Signer operation failed.' });
+	expect(onError).not.toHaveBeenCalled();
+});
+
+it.each(['revoke', 'dispose'] as const)(
+	'handles %s while a user signer operation is pending',
+	async (action) => {
+		const { server, signer, emit, responseCall, publish, communicationSigner, onError } = setup(
+			[{ pubkey: alice, relays: [extra, backup] }]
+		);
+		const pending = Promise.withResolvers<string>();
+		signer.nip44.decrypt.mockReturnValueOnce(pending.promise);
+		await server.start();
+		emit(alice, { id: 'pending', method: 'nip44_decrypt', params: [bob, 'ciphertext'] });
+		await vi.waitFor(() =>
+			expect(signer.nip44.decrypt).toHaveBeenCalledWith(bob, 'ciphertext')
+		);
+
+		if (action === 'revoke') {
+			expect(server.revoke(alice)).toBe(true);
+			pending.resolve('plaintext');
+			const [destinations, reply] = await responseCall('pending');
+			expect(destinations).toEqual([extra, backup]);
+			expect(JSON.parse(reply.content!)).toEqual({ id: 'pending', result: 'plaintext' });
+		} else {
+			server.dispose();
+			pending.resolve('plaintext');
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			expect(communicationSigner.nip44.encrypt).not.toHaveBeenCalled();
+			expect(publish).not.toHaveBeenCalled();
+			expect(onError).not.toHaveBeenCalled();
+		}
+	}
+);

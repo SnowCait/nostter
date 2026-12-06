@@ -1,3 +1,4 @@
+export { validateEventTemplate } from './nip01/event-template.js';
 export { shouldReplaceCurrentEvent } from './nip01/event-replacement.js';
 export {
 	parseNip05Identifier,
