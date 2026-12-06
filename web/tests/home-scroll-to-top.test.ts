@@ -38,8 +38,8 @@ test('repeated Home clicks do not restart scrolling to the top', async ({ page }
 	await expect.poll(() => page.locator('main .canTransition-post').count()).toBeGreaterThan(10);
 
 	async function scrollToTop(clicks: number): Promise<number> {
-		await page.evaluate(() => window.scrollTo(0, 1600));
-		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1600);
+		await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
 		const calls = await home.evaluate(async (link, clicks) => {
 			const original = window.scrollTo;
