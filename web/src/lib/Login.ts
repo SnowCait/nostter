@@ -212,9 +212,10 @@ export async function logout(): Promise<void> {
 	await resetLoginState();
 	try {
 		await clearRemoteSignerSettings();
-	} finally {
-		new WebStorage(localStorage).clear();
+	} catch {
+		// Remote signer storage cleanup is best effort.
 	}
+	new WebStorage(localStorage).clear();
 	location.href = '/';
 }
 

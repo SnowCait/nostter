@@ -705,7 +705,7 @@ describe('session teardown', () => {
 		await resetting;
 	});
 
-	it('waits for remote signer storage to clear before navigating', async () => {
+	it.each(['succeeds', 'fails'])('logs out after signer storage cleanup %s', async (outcome) => {
 		const calls: string[] = [];
 		const cleanup = Promise.withResolvers<void>();
 		const deletion = Promise.withResolvers<void>();
@@ -738,7 +738,11 @@ describe('session teardown', () => {
 		expect(auth.loginMethod).toBeUndefined();
 		cleanup.resolve();
 		await vi.waitFor(() => expect(calls).toEqual(['dispose', 'clear signer settings']));
-		deletion.resolve();
+		if (outcome === 'fails') {
+			deletion.reject(new Error('IndexedDB deletion failed'));
+		} else {
+			deletion.resolve();
+		}
 		await loggingOut;
 
 		expect(calls).toEqual(['dispose', 'clear signer settings', 'clear storage', 'navigate:/']);

@@ -1,21 +1,11 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { logout as logoutSession } from '$lib/Login';
+	import { logout } from '$lib/Login';
 	import { WebStorage } from '$lib/WebStorage';
 	import { auth } from '$lib/auth.svelte';
 
 	let saved = $state(false);
 	let showNsec = $state(false);
-	let failed = $state(false);
-
-	async function logout() {
-		failed = false;
-		try {
-			await logoutSession();
-		} catch {
-			failed = true;
-		}
-	}
 </script>
 
 {#if auth.loginMethod === 'nsec'}
@@ -34,7 +24,6 @@
 <button onclick={logout} disabled={auth.loginMethod === 'nsec' && !saved}
 	>{$_('logout.logout')}</button
 >
-{#if failed}<p role="alert">{$_('logout.clear_failed')}</p>{/if}
 {#if auth.loginMethod === 'nsec'}
 	<label>
 		<input type="checkbox" bind:checked={saved} />
