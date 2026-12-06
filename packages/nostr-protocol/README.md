@@ -41,10 +41,15 @@ Grouping events by key is the caller's responsibility. The function does not val
 ### NIP-46 connection invitations and client metadata
 
 ```ts
-import { parseNip46ClientMetadata, parseNostrConnectURI } from '@nostter/nostr-protocol';
+import {
+	parseNip46ClientMetadata,
+	parseNostrConnectURI,
+	type ClientMetadata,
+	type NostrConnectParams
+} from '@nostter/nostr-protocol';
 
-const invitation = parseNostrConnectURI(connectionUri);
-const metadata = parseNip46ClientMetadata(connectParams[3]);
+const invitation: NostrConnectParams | undefined = parseNostrConnectURI(connectionUri);
+const metadata: ClientMetadata | undefined = parseNip46ClientMetadata(connectParams[3]);
 ```
 
 [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) defines `nostrconnect:` invitations with a client public key, one or more relays, and a secret. `parseNostrConnectURI(uri: string)` returns a `NostrConnectParams` object from `nostr-tools/nip46`, or `undefined` when validation fails. It checks for a 64-character lowercase hexadecimal public key and a non-empty secret.

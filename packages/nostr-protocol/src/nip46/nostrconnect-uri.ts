@@ -1,6 +1,8 @@
 import type { NostrConnectParams } from 'nostr-tools/nip46';
 import { isHex32 } from 'nostr-tools/utils';
 
+export type { NostrConnectParams } from 'nostr-tools/nip46';
+
 export function parseNostrConnectURI(uri: string): NostrConnectParams | undefined {
 	try {
 		const url = new URL(uri);

@@ -1,5 +1,7 @@
 import type { ClientMetadata } from 'nostr-tools/nip46';
 
+export type { ClientMetadata } from 'nostr-tools/nip46';
+
 export function parseNip46ClientMetadata(json: string): ClientMetadata | undefined {
 	let value: unknown;
 	try {
