@@ -33,7 +33,7 @@ let account: Account | undefined;
 let run: Run | undefined;
 
 function isCurrent(owner: Account): boolean {
-	return account === owner && auth.pubkey === owner.pubkey && auth.signer === owner.signer;
+	return account === owner;
 }
 
 function stopRun(): Promise<void> | undefined {
@@ -229,7 +229,6 @@ export const remoteSigner = {
 	},
 	stop,
 	restore(): void {
-		stop();
 		const { pubkey, signer } = auth;
 		if (pubkey) {
 			const owner = { pubkey, signer };
@@ -265,7 +264,7 @@ export const remoteSigner = {
 	},
 	async disable(): Promise<void> {
 		const owner = account;
-		if (!owner || !isCurrent(owner)) {
+		if (!owner) {
 			return;
 		}
 		try {
@@ -287,7 +286,7 @@ export const remoteSigner = {
 		}
 	},
 	createBunkerUrl(): string | undefined {
-		if (account && isCurrent(account) && status === 'running') {
+		if (account && status === 'running') {
 			return run?.server?.createBunkerUrl();
 		}
 	}

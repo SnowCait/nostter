@@ -36,7 +36,8 @@ const sessions: ClientSession[] = [{ pubkey: 'b'.repeat(64), relays: ['wss://rel
 const { accounts } = remoteSignerDb;
 const settings = { pubkey, secretKey: '01'.repeat(32), sessions };
 
-function login(pubkey: string, withSigner = true) {
+async function login(pubkey: string, withSigner = true) {
+	await remoteSigner.stop();
 	auth.establish({
 		pubkey,
 		followingPubkeys: [],
@@ -60,7 +61,7 @@ afterEach(async () => {
 
 it('preserves stored credentials on startup failure and retries with a new instance', async () => {
 	start.mockRejectedValueOnce(new Error('private startup failure'));
-	login(pubkey);
+	await login(pubkey);
 
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('error'));
 	expect(remoteSigner.enabled).toBe(true);
@@ -74,7 +75,7 @@ it('preserves stored credentials on startup failure and retries with a new insta
 });
 
 it('requires NIP-44 even when a record exists for the account', async () => {
-	login(pubkey, false);
+	await login(pubkey, false);
 	await vi.waitFor(() => expect(remoteSigner.enabled).toBe(true));
 	expect(remoteSigner.status).toBe('idle');
 	expect(constructed).not.toHaveBeenCalled();
@@ -84,13 +85,13 @@ it('requires NIP-44 even when a record exists for the account', async () => {
 it('ignores stale startup and callbacks after switching accounts', async () => {
 	const pending = Promise.withResolvers<void>();
 	start.mockReturnValueOnce(pending.promise);
-	login(pubkey);
+	await login(pubkey);
 	await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
 	const previous = constructed.mock.lastCall![0];
 
 	const nextAccount = 'f'.repeat(64);
 	await accounts.put({ ...settings, pubkey: nextAccount, sessions: [] });
-	login(nextAccount);
+	await login(nextAccount);
 	expect(dispose).toHaveBeenCalledOnce();
 	pending.resolve();
 	previous.onSessionsChange?.([]);
@@ -107,7 +108,7 @@ it('ignores stale startup and callbacks after switching accounts', async () => {
 });
 
 it('saves accepted snapshots in order before handing the running lock to a successor', async () => {
-	login(pubkey);
+	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	const { onSessionsChange } = constructed.mock.lastCall![0];
 	const release = Promise.withResolvers<void>();
@@ -133,7 +134,7 @@ it('saves accepted snapshots in order before handing the running lock to a succe
 });
 
 it('does not write a pending snapshot to a replacement communication key', async () => {
-	login(pubkey);
+	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	const replacement = { ...settings, secretKey: '02'.repeat(32), sessions: [] };
 	const replaced = remoteSignerDb.transaction('rw', accounts, async () => {
@@ -151,7 +152,7 @@ it('does not write a pending snapshot to a replacement communication key', async
 it.each([false, true])(
 	'stops and releases the lock after a failed save (deletion fails: %s)',
 	async (rejectDeletion) => {
-		login(pubkey);
+		await login(pubkey);
 		await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 		const onUpdate = vi.fn().mockImplementationOnce(() => {
 			throw new Error('private write failure');
@@ -185,7 +186,7 @@ it.each([false, true])(
 );
 
 it('keeps running after a request failure and stops after subscription termination', async () => {
-	login(pubkey);
+	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	const { onError } = constructed.mock.lastCall![0];
 
