@@ -11,7 +11,7 @@ The caller manages the signing backend, user accounts, persistence, application 
 ## Dependencies
 
 - `rx-nostr` v4 for relay communication, subscriptions, publication, and deduplication. Pin prerelease versions.
-- `@nostter/nostr-protocol` for pure parsing of NIP-46 client invitations and connect request metadata, and the `ClientMetadata` type. The remote signer owns session creation, authorization, and secret management.
+- `@nostter/nostr-protocol` for pure parsing of NIP-46 client invitations and connect request metadata, event template validation, and the `ClientMetadata` type. The remote signer owns session creation, authorization, and secret management.
 - `nostr-tools` for event types, signature verification (`verifyEvent()`), and bunker URL generation (`toBunkerURL()`).
 
 Use the native rx-nostr API without introducing a transport abstraction or v3 compatibility layer.
@@ -30,7 +30,7 @@ The package additionally requires `crypto.getRandomValues()`.
 
 ## Public API
 
-The lifecycle, pairing, and session APIs below are implemented. Incoming protocol handling supports `connect`. Other request methods, including `logout` and `switch_relays`, and changes to the preferred relays are planned.
+The lifecycle, pairing, and session APIs below are implemented. See [Request processing](#request-processing) for the supported NIP-46 methods.
 
 ```ts
 import type { ClientMetadata } from '@nostter/nostr-protocol';
@@ -162,7 +162,9 @@ Disposal releases the server’s subscription, dynamic relay set, outstanding pu
 
 ## Request processing
 
-Process incoming `connect` requests. Return an error for identifiable requests with unsupported methods. Future methods will depend on the user signer’s available capabilities.
+Support `connect`, `ping`, `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, and `nip44_decrypt`. The NIP-04 methods require a user signer with NIP-04 support. The `logout` and `switch_relays` methods and changes to preferred relays are planned.
+
+Require the exact parameter count for each non-pairing method. Validate encryption and decryption peer keys as 32-byte lowercase hexadecimal strings and delegate payload handling to the user signer. For `sign_event`, validate the JSON event template and pass only `kind`, `content`, `tags`, and `created_at` to the user signer. Return the signed event as a JSON string.
 
 Verify incoming events and their destinations before deduplication, decryption, validation, authorization, and execution.
 
@@ -186,6 +188,8 @@ A failed pairing response leaves the session registered and any consumed secret 
 ## Errors
 
 Return NIP-46 errors for identifiable requests when possible. Discard unverified or unidentifiable requests.
+
+Return a generic error when a user signer operation fails. Report request processing or delivery failures through `onError` when the server cannot handle or send the response.
 
 Individual request failures must not terminate the subscription. Fatal subscription failures terminate the server.
 

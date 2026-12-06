@@ -1,11 +1,13 @@
 import {
 	type ClientMetadata,
 	parseNip46ClientMetadata,
-	parseNostrConnectURI
+	parseNostrConnectURI,
+	validateEventTemplate
 } from '@nostter/nostr-protocol';
 import { NostrConnect } from 'nostr-tools/kinds';
 import { toBunkerURL } from 'nostr-tools/nip46';
 import { type Event, type EventTemplate, verifyEvent } from 'nostr-tools/pure';
+import { isHex32 } from 'nostr-tools/utils';
 import { type EventPacket, NoopSigner, type Publication, RxNostr, RxRelays } from 'rx-nostr';
 import { uniq } from 'rx-nostr/operators';
 import type { Subscription } from 'rxjs';
@@ -227,32 +229,75 @@ export class RemoteSigner {
 		const { id } = request;
 		const session = this.#sessions.get(event.pubkey);
 		let relays = session?.relays;
-		let error: string | undefined;
-		if (
-			!('method' in request) ||
-			typeof request.method !== 'string' ||
-			!request.method ||
-			!('params' in request) ||
-			!Array.isArray(request.params) ||
-			!request.params.every((param): param is string => typeof param === 'string')
+		let reply: { result: string } | { error: string };
+		const method = 'method' in request ? request.method : undefined;
+		const params = 'params' in request ? request.params : undefined;
+		if (typeof method !== 'string' || !method) {
+			reply = { error: 'Invalid request.' };
+		} else if (method !== 'connect' && !session) {
+			reply = { error: 'Unauthorized.' };
+		} else if (
+			!Array.isArray(params) ||
+			!params.every((param): param is string => typeof param === 'string')
 		) {
-			error = 'Invalid request.';
-		} else if (request.method !== 'connect') {
-			error = session ? 'Unsupported method.' : 'Unauthorized.';
-		} else {
-			const authorization = this.#authorizeConnection(event.pubkey, pubkey, request.params);
+			reply = { error: method === 'connect' ? 'Invalid request.' : 'Invalid params.' };
+		} else if (method === 'connect') {
+			const authorization = this.#authorizeConnection(event.pubkey, pubkey, params);
 			if (typeof authorization === 'string') {
-				error = authorization;
+				reply = { error: authorization };
 			} else {
 				relays = authorization.relays;
+				reply = { result: 'ack' };
 			}
+		} else {
+			reply = await this.#executeMethod(method, params);
 		}
 		if (!this.#disposed) {
-			await this.#respond(
-				relays ?? [from],
-				event.pubkey,
-				error ? { id, error } : { id, result: 'ack' }
-			);
+			await this.#respond(relays ?? [from], event.pubkey, { id, ...reply });
+		}
+	}
+
+	async #executeMethod(method: string, params: string[]) {
+		const { signer } = this.#options;
+		try {
+			switch (method) {
+				case 'ping':
+				case 'get_public_key':
+					if (params.length !== 0) {
+						return { error: 'Invalid params.' };
+					}
+					return { result: method === 'ping' ? 'pong' : await signer.getPublicKey() };
+				case 'sign_event': {
+					const template = params.length === 1 ? parseJson(params[0]) : undefined;
+					if (!validateEventTemplate(template)) {
+						return { error: 'Invalid params.' };
+					}
+					const { kind, content, tags, created_at } = template;
+					const event = await signer.signEvent({ kind, content, tags, created_at });
+					return { result: JSON.stringify(event) };
+				}
+				case 'nip04_encrypt':
+				case 'nip04_decrypt':
+				case 'nip44_encrypt':
+				case 'nip44_decrypt': {
+					const encryption = method.startsWith('nip04_') ? signer.nip04 : signer.nip44;
+					if (!encryption) {
+						return { error: 'Unsupported method.' };
+					}
+					const [peer, payload] = params;
+					if (params.length !== 2 || !isHex32(peer)) {
+						return { error: 'Invalid params.' };
+					}
+					const result = method.endsWith('_encrypt')
+						? await encryption.encrypt(peer, payload)
+						: await encryption.decrypt(peer, payload);
+					return { result };
+				}
+				default:
+					return { error: 'Unsupported method.' };
+			}
+		} catch {
+			return { error: 'Signer operation failed.' };
 		}
 	}
 

@@ -14,6 +14,19 @@ npm install @nostter/nostr-protocol
 
 ## Public API
 
+### Event templates
+
+`validateEventTemplate(event: unknown): event is EventTemplate` checks the structure of an unsigned event using the `EventTemplate` type from `nostr-tools/pure`. It requires numeric `kind` and `created_at` fields, a string `content` field, and a `tags` array of string arrays. It ignores additional fields.
+
+```ts
+import { validateEventTemplate } from '@nostter/nostr-protocol';
+
+if (validateEventTemplate(input)) {
+	const { kind, content, tags, created_at } = input;
+	await signer.signEvent({ kind, content, tags, created_at });
+}
+```
+
 ### Event replacement
 
 ```ts
