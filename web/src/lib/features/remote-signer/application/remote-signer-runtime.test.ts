@@ -60,18 +60,21 @@ afterEach(async () => {
 });
 
 it('preserves stored credentials on startup failure and retries with a new instance', async () => {
+	const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	start.mockRejectedValueOnce(new Error('private startup failure'));
 	await login(pubkey);
 
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('error'));
 	expect(remoteSigner.enabled).toBe(true);
 	expect(dispose).toHaveBeenCalledOnce();
+	expect(errorLog).toHaveBeenCalledWith('[remote signer] Failed to start server');
 	expect(await accounts.get(pubkey)).toEqual(settings);
 
 	remoteSigner.retry();
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	expect(constructed).toHaveBeenCalledTimes(2);
 	expect(constructed.mock.lastCall?.[0].sessions).toEqual(sessions);
+	errorLog.mockRestore();
 });
 
 it('requires NIP-44 even when a record exists for the account', async () => {
@@ -186,11 +189,13 @@ it.each([false, true])(
 );
 
 it('keeps running after a request failure and stops after subscription termination', async () => {
+	const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	const { onError } = constructed.mock.lastCall![0];
 
 	onError?.(new Error('request failed'));
+	expect(errorLog).toHaveBeenCalledWith('[remote signer] Server error:', 'request failed');
 	expect(remoteSigner.status).toBe('running');
 	expect(dispose).not.toHaveBeenCalled();
 
@@ -201,4 +206,5 @@ it('keeps running after a request failure and stops after subscription terminati
 	expect(remoteSigner.status).toBe('error');
 	expect(dispose).toHaveBeenCalledOnce();
 	expect(await accounts.get(pubkey)).toEqual(settings);
+	errorLog.mockRestore();
 });

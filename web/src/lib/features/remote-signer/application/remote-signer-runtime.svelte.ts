@@ -40,6 +40,9 @@ function stopRun(): Promise<void> | undefined {
 	const previous = run;
 	run = undefined;
 	try {
+		if (previous?.server) {
+			console.debug('[remote signer] Stopping server');
+		}
 		previous?.server?.dispose();
 	} finally {
 		previous?.controller.abort();
@@ -86,6 +89,7 @@ function observe(owner: Account): void {
 	const subscription = liveQuery(() => accounts.get(owner.pubkey)).subscribe({
 		next: (settings) => applySettings(owner, settings),
 		error: () => {
+			console.error('[remote signer] Failed to observe settings');
 			if (isCurrent(owner)) {
 				fail();
 			}
@@ -107,13 +111,14 @@ async function saveSessions(
 	try {
 		await credentials.modify({ sessions });
 	} catch {
+		console.error('[remote signer] Failed to save sessions');
 		if (run === attempt) {
 			fail();
 		}
 		try {
 			await credentials.delete();
 		} catch {
-			// Credential deletion is best effort when storage fails.
+			console.error('[remote signer] Failed to delete settings after session save failure');
 		}
 	}
 }
@@ -122,6 +127,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 	const attempt: Run = { controller: new AbortController() };
 	run = attempt;
 	status = 'waiting';
+	console.debug('[remote signer] Waiting for server lock');
 	const { signal } = attempt.controller;
 	const active = () => run === attempt;
 
@@ -143,13 +149,23 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 						return;
 					}
 					status = 'starting';
+					console.debug('[remote signer] Starting server');
 
 					await import('$lib/platform/browser/remote-signer-polyfills');
 					if (!active()) {
 						return;
 					}
 					const { RemoteSigner } = await import('@nostter/remote-signer');
-					const settings = await accounts.get(owner.pubkey);
+					let settings: RemoteSignerSettings | undefined;
+					try {
+						settings = await accounts.get(owner.pubkey);
+					} catch {
+						console.error('[remote signer] Failed to read settings');
+						if (active()) {
+							fail();
+						}
+						return;
+					}
 					if (!active()) {
 						return;
 					}
@@ -173,7 +189,8 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 								);
 							}
 						},
-						onError() {
+						onError(error) {
+							console.error('[remote signer] Server error:', error.message);
 							if (active()) {
 								try {
 									server.getSessions();
@@ -187,6 +204,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					await server.start();
 					if (active()) {
 						status = 'running';
+						console.debug('[remote signer] Server started');
 					}
 				}
 
@@ -196,6 +214,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					await stopped;
 				} catch {
 					if (active()) {
+						console.error('[remote signer] Failed to start server');
 						fail();
 					}
 				} finally {
@@ -205,6 +224,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 		);
 	} catch {
 		if (active()) {
+			console.error('[remote signer] Failed to acquire server lock');
 			fail();
 		}
 	}
@@ -257,6 +277,7 @@ export const remoteSigner = {
 				this.retry();
 			}
 		} catch {
+			console.error('[remote signer] Failed to save settings');
 			if (isCurrent(owner)) {
 				fail();
 			}
@@ -274,6 +295,7 @@ export const remoteSigner = {
 				}
 			});
 		} catch {
+			console.error('[remote signer] Failed to delete settings');
 			if (isCurrent(owner)) {
 				fail();
 			}

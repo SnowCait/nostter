@@ -213,7 +213,7 @@ export async function logout(): Promise<void> {
 	try {
 		await clearRemoteSignerSettings();
 	} catch {
-		// Remote signer storage cleanup is best effort.
+		console.error('[remote signer] Failed to clear settings on logout');
 	}
 	new WebStorage(localStorage).clear();
 	location.href = '/';
