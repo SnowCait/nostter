@@ -20,10 +20,11 @@ type Run = {
 	secretKey?: string;
 	server?: RemoteSigner;
 	saving?: Promise<void>;
+	recovery?: Promise<void>;
 };
 
 const { accounts } = remoteSignerDb;
-const rejectedKeys = new Map<string, string>();
+const recoveries = new Map<string, () => Promise<void>>();
 let enabled = $state(false);
 let status = $state<'idle' | 'waiting' | 'starting' | 'running' | 'error'>('idle');
 let account: Account | undefined;
@@ -55,12 +56,10 @@ function applySettings(owner: Account, settings: RemoteSignerSettings | undefine
 	}
 
 	enabled = settings !== undefined;
-	const rejectedKey = rejectedKeys.get(owner.pubkey);
-	if (rejectedKey && rejectedKey === settings?.secretKey) {
+	if (recoveries.has(owner.pubkey)) {
 		fail();
 		return;
 	}
-	rejectedKeys.delete(owner.pubkey);
 
 	const { signer } = owner;
 	const nip44 = signer?.nip44;
@@ -97,13 +96,50 @@ function observe(owner: Account): void {
 	owner.unsubscribe = () => subscription.unsubscribe();
 }
 
+function recoverFailedSave(pubkey: string, secretKey: string) {
+	const changed = Promise.withResolvers<RemoteSignerSettings | undefined>();
+	// Observe the record for as long as the lock is held, even after an account switch.
+	const subscription = liveQuery(() => accounts.get(pubkey)).subscribe({
+		next: (settings) => {
+			if (settings?.secretKey !== secretKey) {
+				changed.resolve(settings);
+			}
+		}
+	});
+	const recovered = changed.promise.then((settings) => {
+		subscription.unsubscribe();
+		recoveries.delete(pubkey);
+		const owner = account;
+		if (owner?.pubkey === pubkey && isCurrent(owner)) {
+			status = 'idle';
+			applySettings(owner, settings);
+		}
+	});
+	async function removeCredentials(): Promise<void> {
+		try {
+			const remaining = await remoteSignerDb.transaction('rw', accounts, async () => {
+				const saved = await accounts.get(pubkey);
+				if (saved?.secretKey !== secretKey) {
+					return saved;
+				}
+				await accounts.delete(pubkey);
+			});
+			changed.resolve(remaining);
+		} catch {
+			// Keep the lock until a retry or a change in another tab clears these credentials.
+		}
+	}
+	recoveries.set(pubkey, removeCredentials);
+	return { recovered, removeCredentials };
+}
+
 async function saveSessions(
 	owner: Account,
 	attempt: Run,
 	secretKey: string,
 	sessions: ClientSession[]
 ): Promise<void> {
-	if (rejectedKeys.get(owner.pubkey) === secretKey) {
+	if (attempt.recovery) {
 		return;
 	}
 	try {
@@ -114,21 +150,12 @@ async function saveSessions(
 			}
 		});
 	} catch {
-		rejectedKeys.set(owner.pubkey, secretKey);
+		const { recovered, removeCredentials } = recoverFailedSave(owner.pubkey, secretKey);
+		attempt.recovery = recovered;
 		if (run === attempt && isCurrent(owner)) {
 			fail();
 		}
-		try {
-			// Discard stale authorization before a waiting tab can take over.
-			await remoteSignerDb.transaction('rw', accounts, async () => {
-				const saved = await accounts.get(owner.pubkey);
-				if (saved?.secretKey === secretKey) {
-					await accounts.delete(owner.pubkey);
-				}
-			});
-		} catch {
-			// If the database cannot be changed, the rejected key can only be blocked in this tab.
-		}
+		await removeCredentials();
 	}
 }
 
@@ -225,6 +252,8 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					}
 				} finally {
 					await attempt.saving;
+					// Recovery can outlive an account switch or logout.
+					await attempt.recovery;
 				}
 			}
 		);
@@ -306,6 +335,11 @@ export const remoteSigner = {
 	},
 	retry(): void {
 		if (account) {
+			const recover = recoveries.get(account.pubkey);
+			if (recover) {
+				void recover();
+				return;
+			}
 			status = 'idle';
 			observe(account);
 		}
