@@ -484,6 +484,14 @@
 	},
 	"notifications": {
 		"followees_only": "followees only",
+		"tabs": {
+			"all": "All",
+			"mentions": "Mentions",
+			"reposts": "Reposts",
+			"reactions": "Reactions",
+			"zaps": "Zaps",
+			"others": "Others"
+		},
 		"toast": {
 			"title": "Toast notifications",
 			"enable": "On"

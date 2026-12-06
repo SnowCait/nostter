@@ -483,6 +483,14 @@
 	},
 	"notifications": {
 		"followees_only": "フォローのみ",
+		"tabs": {
+			"all": "すべて",
+			"mentions": "メンション",
+			"reposts": "リポスト",
+			"reactions": "リアクション",
+			"zaps": "Zap",
+			"others": "その他"
+		},
 		"toast": {
 			"title": "トースト通知",
 			"enable": "オン"
