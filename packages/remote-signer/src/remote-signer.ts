@@ -220,7 +220,7 @@ export class RemoteSigner {
 		} else if (
 			!Array.isArray(params) ||
 			!params.every((param): param is string => typeof param === 'string') ||
-			(method === 'switch_relays' && params.length !== 0)
+			((method === 'switch_relays' || method === 'logout') && params.length !== 0)
 		) {
 			reply = { error: method === 'connect' ? 'Invalid request.' : 'Invalid params.' };
 		} else if (method === 'connect') {
@@ -231,14 +231,29 @@ export class RemoteSigner {
 				relays = authorization.relays;
 				reply = { result: 'ack' };
 			}
+		} else if (method === 'logout' && session) {
+			try {
+				await this.#respond(session.relays, event.pubkey, { id, result: 'ack' });
+			} finally {
+				if (!this.#disposed && this.#sessions.get(event.pubkey) === session) {
+					this.revoke(event.pubkey);
+				}
+			}
+			return;
 		} else if (method === 'switch_relays' && session) {
-			const current = new RelaySet(session.relays);
+			const currentRelays = session.relays;
+			const current = new RelaySet(currentRelays);
 			const preferred = new RelaySet(this.#options.relays);
 			const changed = current.symmetricDifference(preferred).size !== 0;
 			const result = changed ? JSON.stringify(this.#options.relays) : 'null';
-			await this.#respond(session.relays, event.pubkey, { id, result });
-			if (changed && !this.#disposed && this.#sessions.get(event.pubkey) === session) {
-				this.#sessions.set(event.pubkey, { ...session, relays: [...this.#options.relays] });
+			await this.#respond(currentRelays, event.pubkey, { id, result });
+			if (
+				changed &&
+				!this.#disposed &&
+				this.#sessions.get(event.pubkey) === session &&
+				session.relays === currentRelays
+			) {
+				session.relays = [...this.#options.relays];
 				this.#sessionsChanged();
 			}
 			return;

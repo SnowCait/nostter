@@ -293,7 +293,7 @@ it('deduplicates across relay changes and responds only to identifiable requests
 	emit(alice, connect, 'duplicate');
 	emit(alice, { method: 'connect' });
 	emit(alice, { id: 'invalid', method: 'connect', params: [123] });
-	emit(alice, { id: 'unsupported', method: 'logout', params: [] });
+	emit(alice, { id: 'unsupported', method: 'unsupported', params: [] });
 	expect(await response('invalid')).toMatchObject({ error: 'Invalid request.' });
 	expect(await response('unsupported')).toMatchObject({ error: 'Unsupported method.' });
 	expect(communicationSigner.nip44.decrypt).toHaveBeenCalledTimes(5);
@@ -720,50 +720,167 @@ it('rejects unauthorized clients and nonempty switch parameters', async () => {
 	expect(onSessionsChange).not.toHaveBeenCalled();
 });
 
-it.each(['revoke', 're-pair', 'dispose'] as const)(
-	'does not apply a pending relay switch after %s',
-	async (action) => {
-		const {
-			server,
-			emit,
-			responseCall,
-			publicationDelay,
-			publications,
-			onSessionsChange,
-			onError
-		} = setup([{ pubkey: alice, relays: [extra] }]);
-		const acceptance = Promise.withResolvers<void>();
-		publicationDelay.mockReturnValueOnce(acceptance.promise);
-		await server.start();
-		emit(alice, { id: 'pending-switch', method: 'switch_relays', params: [] });
-		await responseCall('pending-switch');
+it.each(
+	(['switch_relays', 'logout'] as const).flatMap((method) =>
+		(['revoke', 're-pair', 'dispose'] as const).map((action) => [method, action] as const)
+	)
+)('does not apply a pending %s after %s', async (method, action) => {
+	const {
+		server,
+		emit,
+		responseCall,
+		publicationDelay,
+		publications,
+		onSessionsChange,
+		onError
+	} = setup([{ pubkey: alice, relays: [extra] }]);
+	const acceptance = Promise.withResolvers<void>();
+	publicationDelay.mockReturnValueOnce(acceptance.promise);
+	await server.start();
+	emit(alice, { id: 'pending', method, params: [] });
+	await responseCall('pending');
 
-		if (action === 'dispose') {
-			const publication = publications[0];
-			const pending = publication.waitFor.mock.results[0].value;
-			server.dispose();
-			expect(publication.cancel).toHaveBeenCalledOnce();
-			await expect(pending).rejects.toThrow('Publication cancelled');
-		} else if (action === 'revoke') {
-			expect(server.revoke(alice)).toBe(true);
-		} else {
-			await server.connect(invitation(alice, backup));
-		}
+	if (action === 'dispose') {
+		const publication = publications[0];
+		const pending = publication.waitFor.mock.results[0].value;
+		server.dispose();
+		expect(publication.cancel).toHaveBeenCalledOnce();
+		await expect(pending).rejects.toThrow('Publication cancelled');
+	} else if (action === 'revoke') {
+		expect(server.revoke(alice)).toBe(true);
+	} else {
+		await server.connect(invitation(alice, backup));
+	}
 
+	if (action !== 'dispose') {
 		onSessionsChange.mockClear();
-		if (action !== 'dispose') {
-			acceptance.resolve();
+		acceptance.resolve();
+	}
+	await new Promise<void>((resolve) => setImmediate(resolve));
+
+	if (action !== 'dispose') {
+		expect(server.getSessions()).toEqual(
+			action === 'revoke'
+				? []
+				: [{ pubkey: alice, relays: [backup], metadata: { name: 'Client' } }]
+		);
+	}
+	expect(onSessionsChange).not.toHaveBeenCalled();
+	expect(onError).not.toHaveBeenCalled();
+});
+
+it('logs out after the ack is accepted and keeps other sessions and unused invitations', async () => {
+	const session = { pubkey: alice, relays: [extra, backup] };
+	const other = { pubkey: bob, relays: [backup] };
+	const {
+		server,
+		pubkey,
+		emit,
+		response,
+		responseCall,
+		relayUrls,
+		publicationDelay,
+		onSessionsChange
+	} = setup([session, other]);
+	const acceptance = Promise.withResolvers<void>();
+	publicationDelay.mockReturnValueOnce(acceptance.promise);
+	await server.start();
+	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
+	emit(alice, { id: 'logout', method: 'logout', params: [] });
+	const [relays, event] = await responseCall('logout');
+	expect(relays).toEqual(session.relays);
+	expect(JSON.parse(event.content!)).toEqual({ id: 'logout', result: 'ack' });
+	expect(server.getSessions()).toEqual([session, other]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+
+	acceptance.resolve();
+	await vi.waitFor(() => expect(onSessionsChange).toHaveBeenCalledExactlyOnceWith([other]));
+	expect(server.getSessions()).toEqual([other]);
+	expect(relayUrls()).toEqual([preferred, backup]);
+	emit(alice, { id: 'ping', method: 'ping', params: [] });
+	expect(await response('ping')).toEqual({ id: 'ping', error: 'Unauthorized.' });
+
+	emit(alice, { id: 'reconnect', method: 'connect', params: [pubkey, secret] });
+	expect(await response('reconnect')).toEqual({ id: 'reconnect', result: 'ack' });
+});
+
+it('revokes the session and reports the error when logout delivery fails', async () => {
+	const { server, emit, publicationOutcome, onError, onSessionsChange, relayUrls } = setup([
+		{ pubkey: alice, relays: [extra] }
+	]);
+	publicationOutcome.mockReturnValueOnce('all-failed');
+	await server.start();
+	emit(alice, { id: 'logout', method: 'logout', params: [] });
+	await vi.waitFor(() =>
+		expect(onError).toHaveBeenCalledExactlyOnceWith(
+			new Error('Remote signer request processing failed.')
+		)
+	);
+	expect(server.getSessions()).toEqual([]);
+	expect(relayUrls()).toEqual([preferred]);
+	expect(onSessionsChange).toHaveBeenCalledExactlyOnceWith([]);
+});
+
+it('rejects unauthorized logout and logout with parameters', async () => {
+	const session = { pubkey: alice, relays: [extra] };
+	const { server, emit, response, onSessionsChange } = setup([session]);
+	await server.start();
+	emit(bob, { id: 'unauthorized', method: 'logout', params: [] });
+	expect(await response('unauthorized')).toEqual({ id: 'unauthorized', error: 'Unauthorized.' });
+	emit(alice, { id: 'invalid', method: 'logout', params: ['extra'] });
+	expect(await response('invalid')).toEqual({ id: 'invalid', error: 'Invalid params.' });
+	expect(server.getSessions()).toEqual([session]);
+	expect(onSessionsChange).not.toHaveBeenCalled();
+});
+
+it.each(['logout', 'switch_relays'] as const)(
+	'removes the session when %s finishes first',
+	async (first) => {
+		const session = { pubkey: alice, relays: [extra] };
+		const switched = { pubkey: alice, relays: [preferred] };
+		const { server, emit, responseCall, publicationDelay, onSessionsChange } = setup([session]);
+		const logout = Promise.withResolvers<void>();
+		const relaySwitch = Promise.withResolvers<void>();
+		publicationDelay
+			.mockReturnValueOnce(logout.promise)
+			.mockReturnValueOnce(relaySwitch.promise);
+		await server.start();
+		emit(alice, { id: 'logout', method: 'logout', params: [] });
+		expect((await responseCall('logout'))[0]).toEqual(session.relays);
+		emit(alice, { id: 'switch', method: 'switch_relays', params: [] });
+		expect((await responseCall('switch'))[0]).toEqual(session.relays);
+
+		if (first === 'logout') {
+			logout.resolve();
+			await vi.waitFor(() => expect(server.getSessions()).toEqual([]));
+			relaySwitch.resolve();
+		} else {
+			relaySwitch.resolve();
+			await vi.waitFor(() => expect(server.getSessions()).toEqual([switched]));
+			logout.resolve();
 		}
 		await new Promise<void>((resolve) => setImmediate(resolve));
-
-		if (action !== 'dispose') {
-			expect(server.getSessions()).toEqual(
-				action === 'revoke'
-					? []
-					: [{ pubkey: alice, relays: [backup], metadata: { name: 'Client' } }]
-			);
-		}
-		expect(onSessionsChange).not.toHaveBeenCalled();
-		expect(onError).not.toHaveBeenCalled();
+		expect(server.getSessions()).toEqual([]);
+		expect(onSessionsChange.mock.calls).toEqual(
+			first === 'logout' ? [[[]]] : [[[switched]], [[]]]
+		);
 	}
 );
+
+it('notifies only once when concurrent requests switch the same relay list', async () => {
+	const { server, emit, responseCall, publicationDelay, onSessionsChange } = setup([
+		{ pubkey: alice, relays: [extra] }
+	]);
+	const acceptance = Promise.withResolvers<void>();
+	publicationDelay.mockReturnValue(acceptance.promise);
+	await server.start();
+	for (const id of ['first', 'second']) {
+		emit(alice, { id, method: 'switch_relays', params: [] });
+		expect((await responseCall(id))[0]).toEqual([extra]);
+	}
+	acceptance.resolve();
+	await new Promise<void>((resolve) => setImmediate(resolve));
+	expect(onSessionsChange).toHaveBeenCalledExactlyOnceWith([
+		{ pubkey: alice, relays: [preferred] }
+	]);
+});

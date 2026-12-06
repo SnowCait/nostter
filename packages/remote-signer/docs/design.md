@@ -129,11 +129,15 @@ Notify the caller synchronously through `onSessionsChange` after a change. The c
 
 `revoke(pubkey)` returns whether a session was removed. Revocation affects only the specified client and requires a new pairing.
 
-Revocation applies to subsequent authorization checks. Work that already passed authorization may finish and send its response unless the server is disposed. Session termination through `logout` is planned.
+Revocation applies to subsequent authorization checks. Work that already passed authorization may finish and send its response unless the server is disposed.
+
+An authorized `logout` request takes no parameters and returns `ack` through the relays captured at authorization. After the response attempt finishes, revoke the session whether delivery succeeds or fails. Report delivery failures through `onError` while the server is running. The client must pair again for later requests. Other sessions and unused pairing secrets remain available.
+
+A pending logout applies only to the same registered session on a running server. Relay switching replaces the session's relay list while preserving its identity, so it does not invalidate a pending logout.
 
 ## Relays
 
-Require a non-empty caller-supplied preferred relay list. Use it for a forward subscription to kind 24133 events whose `p` tag matches the communication signer’s public key. Enable RxNostr’s local filter matching for this subscription.
+The caller supplies a non-empty preferred relay list when creating the instance. The list is fixed for the lifetime of the instance. Use it for a forward subscription to kind 24133 events whose `p` tag matches the communication signer’s public key. Enable RxNostr’s local filter matching for this subscription.
 
 RxNostr owns connection and reconnection behavior. Relay connectivity and server lifecycle are independent, and loss of all connections does not terminate the server. Add an API for relay or client connection state when callers need it.
 
@@ -143,7 +147,7 @@ Subscribe to the union of preferred relays and relays required by authorized ses
 
 For an authorized `switch_relays` request with no parameters, compare the session and preferred relays with RxNostr's `RelaySet`. The comparison ignores equivalent URL spellings, order, and duplicates. If the sets match, return the string `"null"` and leave the session and its notification state unchanged.
 
-When the sets differ, return the preferred relay list as a JSON string using its original URL strings. The server already subscribes to the preferred relays and sends the response through the session relays captured at authorization. After `waitFor('any')` succeeds, update the session to the original preferred relay list if the server is still running and the same session is still registered. Then update the subscription and notify the caller. Relays needed by other sessions remain subscribed. If delivery fails, keep the session and report the failure through `onError`.
+When the sets differ, return the preferred relay list as a JSON string using its original URL strings. The server already subscribes to the preferred relays and sends the response through the session relays captured at authorization. After `waitFor('any')` succeeds, update the session to the original preferred relay list if the server is still running and both the session and its captured relay list are still current. Then update the subscription and notify the caller. Relays needed by other sessions remain subscribed. If delivery fails, keep the session and report the failure through `onError`.
 
 The caller determines whether externally supplied relay URLs are acceptable.
 
@@ -164,7 +168,7 @@ Disposal releases the server’s subscription, dynamic relay set, outstanding pu
 
 ## Request processing
 
-Support `connect`, `ping`, `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, `nip44_decrypt`, and `switch_relays`. The NIP-04 methods require a user signer with NIP-04 support. The `logout` method and changes to preferred relays are planned.
+Support `connect`, `ping`, `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, `nip44_decrypt`, `switch_relays`, and `logout`. The NIP-04 methods require a user signer with NIP-04 support.
 
 Require the exact parameter count for each non-pairing method. Validate encryption and decryption peer keys as 32-byte lowercase hexadecimal strings and delegate payload handling to the user signer. For `sign_event`, validate the JSON event template and pass only `kind`, `content`, `tags`, and `created_at` to the user signer. Return the signed event as a JSON string.
 
@@ -198,12 +202,6 @@ Individual request failures must not terminate the subscription. Fatal subscript
 Public API failures are thrown or returned as promise rejections. After startup, background failures are reported as sanitized errors through the provisional `onError` callback. A fatal subscription error or unexpected completion also disposes the server. API errors, temporary relay connection failures, and normal disposal do not invoke `onError`.
 
 Do not expose secrets, private keys, decrypted payloads, or sensitive exception details. Do not write directly to application logs.
-
-## Details for implementation
-
-The following details will be determined during implementation:
-
-- How preferred relays are changed.
 
 ## References
 
