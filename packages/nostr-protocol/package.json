@@ -1,7 +1,7 @@
 {
 	"name": "@nostter/nostr-protocol",
 	"version": "0.1.0",
-	"description": "NIP-based protocol logic for Nostr clients",
+	"description": "NIP-based protocol logic for Nostr",
 	"keywords": [
 		"nostr"
 	],
