@@ -40,12 +40,18 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 	function createPublication(event: Event) {
 		const packets = new Subject<OkPacket>();
 		const outcome = publicationOutcome();
+		const cancellation = Promise.withResolvers<void>();
 		return {
 			event: Promise.resolve(event),
 			waitFor: vi.fn<Publication['waitFor']>(async () => {
 				const delay = publicationDelay();
 				if (delay) {
-					await delay;
+					await Promise.race([
+						delay,
+						cancellation.promise.then(() => {
+							throw new Error('Publication cancelled');
+						})
+					]);
 				}
 				if (outcome === 'operation-error') {
 					const error = new Error('Publication failed');
@@ -59,7 +65,10 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 					throw new Error('All relay sends failed');
 				}
 			}),
-			cancel: vi.fn(() => packets.complete()),
+			cancel: vi.fn(() => {
+				cancellation.resolve();
+				packets.complete();
+			}),
 			subscribe: packets.subscribe.bind(packets)
 		};
 	}
@@ -714,9 +723,15 @@ it('rejects unauthorized clients and nonempty switch parameters', async () => {
 it.each(['revoke', 're-pair', 'dispose'] as const)(
 	'does not apply a pending relay switch after %s',
 	async (action) => {
-		const { server, emit, responseCall, publicationDelay, onSessionsChange, onError } = setup([
-			{ pubkey: alice, relays: [extra] }
-		]);
+		const {
+			server,
+			emit,
+			responseCall,
+			publicationDelay,
+			publications,
+			onSessionsChange,
+			onError
+		} = setup([{ pubkey: alice, relays: [extra] }]);
 		const acceptance = Promise.withResolvers<void>();
 		publicationDelay.mockReturnValueOnce(acceptance.promise);
 		await server.start();
@@ -724,7 +739,11 @@ it.each(['revoke', 're-pair', 'dispose'] as const)(
 		await responseCall('pending-switch');
 
 		if (action === 'dispose') {
+			const publication = publications[0];
+			const pending = publication.waitFor.mock.results[0].value;
 			server.dispose();
+			expect(publication.cancel).toHaveBeenCalledOnce();
+			await expect(pending).rejects.toThrow('Publication cancelled');
 		} else if (action === 'revoke') {
 			expect(server.revoke(alice)).toBe(true);
 		} else {
@@ -732,7 +751,9 @@ it.each(['revoke', 're-pair', 'dispose'] as const)(
 		}
 
 		onSessionsChange.mockClear();
-		acceptance.resolve();
+		if (action !== 'dispose') {
+			acceptance.resolve();
+		}
 		await new Promise<void>((resolve) => setImmediate(resolve));
 
 		if (action !== 'dispose') {
