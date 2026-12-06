@@ -141,7 +141,9 @@ Signer-initiated connections use the preferred relays. Client-initiated connecti
 
 Subscribe to the union of preferred relays and relays required by authorized sessions. Update this set through `RxRelays` while keeping one forward subscription and its deduplication state.
 
-For `switch_relays`, advertise the preferred relays when a change is required. Subscribe to destination relays before responding through the existing relays.
+For an authorized `switch_relays` request with no parameters, compare the session and preferred relays with RxNostr's `RelaySet`. The comparison ignores equivalent URL spellings, order, and duplicates. If the sets match, return the string `"null"` and leave the session and its notification state unchanged.
+
+When the sets differ, return the preferred relay list as a JSON string using its original URL strings. The server already subscribes to the preferred relays and sends the response through the session relays captured at authorization. After `waitFor('any')` succeeds, update the session to the original preferred relay list if the server is still running and the same session is still registered. Then update the subscription and notify the caller. Relays needed by other sessions remain subscribed. If delivery fails, keep the session and report the failure through `onError`.
 
 The caller determines whether externally supplied relay URLs are acceptable.
 
@@ -162,7 +164,7 @@ Disposal releases the server’s subscription, dynamic relay set, outstanding pu
 
 ## Request processing
 
-Support `connect`, `ping`, `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, and `nip44_decrypt`. The NIP-04 methods require a user signer with NIP-04 support. The `logout` and `switch_relays` methods and changes to preferred relays are planned.
+Support `connect`, `ping`, `get_public_key`, `sign_event`, `nip04_encrypt`, `nip04_decrypt`, `nip44_encrypt`, `nip44_decrypt`, and `switch_relays`. The NIP-04 methods require a user signer with NIP-04 support. The `logout` method and changes to preferred relays are planned.
 
 Require the exact parameter count for each non-pairing method. Validate encryption and decryption peer keys as 32-byte lowercase hexadecimal strings and delegate payload handling to the user signer. For `sign_event`, validate the JSON event template and pass only `kind`, `content`, `tags`, and `created_at` to the user signer. Return the signed event as a JSON string.
 
@@ -201,7 +203,7 @@ Do not expose secrets, private keys, decrypted payloads, or sensitive exception 
 
 The following details will be determined during implementation:
 
-- Session updates and release of old relays during relay switching, and how preferred relays are changed.
+- How preferred relays are changed.
 
 ## References
 
