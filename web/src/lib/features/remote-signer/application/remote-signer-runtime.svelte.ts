@@ -96,24 +96,18 @@ async function saveSessions(
 	secretKey: string,
 	sessions: ClientSession[]
 ): Promise<void> {
+	const credentials = accounts
+		.where('pubkey')
+		.equals(owner.pubkey)
+		.filter((saved) => saved.secretKey === secretKey);
 	try {
-		await remoteSignerDb.transaction('rw', accounts, async () => {
-			const saved = await accounts.get(owner.pubkey);
-			if (saved?.secretKey === secretKey) {
-				await accounts.update(owner.pubkey, { sessions });
-			}
-		});
+		await credentials.modify({ sessions });
 	} catch {
 		if (run === attempt && isCurrent(owner)) {
 			fail();
 		}
 		try {
-			await remoteSignerDb.transaction('rw', accounts, async () => {
-				const saved = await accounts.get(owner.pubkey);
-				if (saved?.secretKey === secretKey) {
-					await accounts.delete(owner.pubkey);
-				}
-			});
+			await credentials.delete();
 		} catch {
 			// Credential deletion is best effort when storage fails.
 		}
@@ -144,6 +138,13 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					if (!browser) {
 						return;
 					}
+					status = 'starting';
+
+					await import('$lib/platform/browser/remote-signer-polyfills');
+					if (!active()) {
+						return;
+					}
+					const { RemoteSigner } = await import('@nostter/remote-signer');
 					const settings = await accounts.get(owner.pubkey);
 					if (!active()) {
 						return;
@@ -152,32 +153,14 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					if (!settings || !active()) {
 						return;
 					}
-					const { secretKey } = settings;
+					const { secretKey, sessions } = settings;
 					attempt.secretKey = secretKey;
-					status = 'starting';
-
-					await import('$lib/platform/browser/remote-signer-polyfills');
-					if (!active()) {
-						return;
-					}
-					const { RemoteSigner } = await import('@nostter/remote-signer');
-					if (!active()) {
-						return;
-					}
-					const current = await accounts.get(owner.pubkey);
-					if (!active()) {
-						return;
-					}
-					if (current?.secretKey !== secretKey) {
-						applySettings(owner, current);
-						return;
-					}
 
 					const server = new RemoteSigner({
 						signer,
 						communicationSigner: new PrivateKeySigner(hexToBytes(secretKey)),
 						relays: ['wss://ephemeral.snowflare.cc/'],
-						sessions: current.sessions,
+						sessions,
 						onSessionsChange(sessions) {
 							if (active()) {
 								// The library reports detached snapshots synchronously and does not await persistence.
