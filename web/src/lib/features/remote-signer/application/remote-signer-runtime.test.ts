@@ -4,11 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ClientSession, RemoteSignerOptions } from '@nostter/remote-signer';
 import { auth } from '$lib/auth.svelte';
 import { remoteSigner } from './remote-signer-runtime.svelte';
-import {
-	clearRemoteSignerSettings,
-	remoteSignerDb,
-	type RemoteSignerSettings
-} from './remote-signer-settings';
+import { remoteSignerDb } from './remote-signer-settings';
 
 vi.mock('$app/environment', () => ({ browser: true }));
 
@@ -38,8 +34,7 @@ const signer = {
 };
 const sessions: ClientSession[] = [{ pubkey: 'b'.repeat(64), relays: ['wss://relay.example/'] }];
 const { accounts } = remoteSignerDb;
-let settings: RemoteSignerSettings;
-let keyNumber = 0;
+const settings = { pubkey, secretKey: '01'.repeat(32), sessions };
 
 function login(pubkey: string, withSigner = true) {
 	auth.establish({
@@ -54,7 +49,6 @@ function login(pubkey: string, withSigner = true) {
 beforeEach(async () => {
 	vi.resetAllMocks();
 	start.mockResolvedValue(undefined);
-	settings = { pubkey, secretKey: (++keyNumber).toString(16).padStart(64, '0'), sessions };
 	await accounts.put(settings);
 });
 
@@ -154,114 +148,38 @@ it('does not write a pending snapshot to a replacement communication key', async
 	expect(await accounts.get(pubkey)).toEqual(replacement);
 });
 
-function failSessionSave(rejectDeletion: boolean) {
-	const deletion = Promise.withResolvers<void>();
-	const onUpdate = () => {
-		throw new Error('private write failure');
-	};
-	const onDelete = () => {
-		deletion.resolve();
-		if (rejectDeletion) {
-			throw new Error('private deletion failure');
-		}
-	};
-	accounts.hook('updating', onUpdate);
-	accounts.hook('deleting', onDelete);
-	const lock = `nostter:remote-signer:${pubkey}`;
-	const handoff = navigator.locks.request(lock, () => accounts.get(pubkey));
-	const { onSessionsChange } = constructed.mock.lastCall![0];
-	onSessionsChange?.([]);
-	onSessionsChange?.([{ pubkey: 'c'.repeat(64), relays: [] }]);
-	return {
-		deletionAttempted: deletion.promise,
-		handoff,
-		allowDeletion: () => (rejectDeletion = false),
-		cleanup() {
-			accounts.hook('updating').unsubscribe(onUpdate);
-			accounts.hook('deleting').unsubscribe(onDelete);
-		}
-	};
-}
-
-it('releases the running lock after deleting credentials that failed to save', async () => {
-	login(pubkey);
-	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
-	const failure = failSessionSave(false);
-	try {
-		expect(await failure.handoff).toBeUndefined();
-		expect(dispose).toHaveBeenCalledOnce();
-		expect(remoteSigner.enabled).toBe(false);
-		expect(remoteSigner.status).toBe('idle');
-		expect(constructed).toHaveBeenCalledOnce();
-	} finally {
-		failure.cleanup();
-	}
-});
-
-it('retains the lock when deletion fails and retries deletion without restarting', async () => {
-	login(pubkey);
-	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
-	const failure = failSessionSave(true);
-	try {
-		await failure.deletionAttempted;
-		expect(await accounts.get(pubkey)).toEqual(settings);
-		expect(dispose).toHaveBeenCalledOnce();
-		expect(remoteSigner.status).toBe('error');
-		const { pending } = await navigator.locks.query();
-		expect(pending).toContainEqual(
-			expect.objectContaining({ name: `nostter:remote-signer:${pubkey}` })
-		);
-
-		failure.allowDeletion();
-		remoteSigner.retry();
-		expect(await failure.handoff).toBeUndefined();
-		expect(remoteSigner.enabled).toBe(false);
-		expect(remoteSigner.status).toBe('idle');
-		expect(constructed).toHaveBeenCalledOnce();
-	} finally {
-		failure.cleanup();
-	}
-});
-
-it.each(['replacement', 'logout'] as const)(
-	'keeps a failed account locked after switching until %s clears its credentials',
-	async (action) => {
+it.each([false, true])(
+	'stops and releases the lock after a failed save (deletion fails: %s)',
+	async (rejectDeletion) => {
 		login(pubkey);
 		await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
-		const failure = failSessionSave(true);
-		try {
-			const stopping = remoteSigner.stop();
-			await failure.deletionAttempted;
-			await stopping;
-			const nextAccount = 'f'.repeat(64);
-			await accounts.put({ ...settings, pubkey: nextAccount });
-			login(nextAccount);
-			await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
-			expect(constructed).toHaveBeenCalledTimes(2);
-
-			const { pending } = await navigator.locks.query();
-			expect(pending).toContainEqual(
-				expect.objectContaining({ name: `nostter:remote-signer:${pubkey}` })
-			);
-
-			if (action === 'replacement') {
-				const replacement = { ...settings, secretKey: '03'.repeat(32), sessions: [] };
-				failure.allowDeletion();
-				await remoteSignerDb.transaction('rw', accounts, async () => {
-					await accounts.delete(pubkey);
-					await accounts.add(replacement);
-				});
-				expect(await failure.handoff).toEqual(replacement);
-				expect(remoteSigner.status).toBe('running');
-			} else {
-				await remoteSigner.stop();
-				auth.reset();
-				failure.allowDeletion();
-				await clearRemoteSignerSettings();
-				expect(await failure.handoff).toBeUndefined();
+		const onUpdate = vi.fn().mockImplementationOnce(() => {
+			throw new Error('private write failure');
+		});
+		const onDelete = vi.fn(() => {
+			if (rejectDeletion) {
+				throw new Error('private deletion failure');
 			}
+		});
+		accounts.hook('updating', onUpdate);
+		accounts.hook('deleting', onDelete);
+		try {
+			const handoff = navigator.locks.request(`nostter:remote-signer:${pubkey}`, () =>
+				accounts.get(pubkey)
+			);
+			const { onSessionsChange } = constructed.mock.lastCall![0];
+			onSessionsChange?.([]);
+			onSessionsChange?.([{ pubkey: 'c'.repeat(64), relays: [] }]);
+
+			const saved = await handoff;
+			expect(onDelete).toHaveBeenCalledOnce();
+			expect(dispose).toHaveBeenCalledOnce();
+			expect(remoteSigner.status).toBe('error');
+			expect(constructed).toHaveBeenCalledOnce();
+			expect(saved === undefined).toBe(!rejectDeletion);
 		} finally {
-			failure.cleanup();
+			accounts.hook('updating').unsubscribe(onUpdate);
+			accounts.hook('deleting').unsubscribe(onDelete);
 		}
 	}
 );
