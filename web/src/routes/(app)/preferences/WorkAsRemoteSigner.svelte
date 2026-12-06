@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { remoteSigner } from '$lib/RemoteSigner';
-	import { copy as copyToClipboard } from '$lib/platform/browser/clipboard';
+	import { onDestroy } from 'svelte';
+	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
 	import { IconCheck } from '@tabler/icons-svelte-runes';
 	import { page } from '$app/state';
 
@@ -11,49 +11,52 @@
 
 	let { canEnable }: Props = $props();
 
-	let enabled = $state(remoteSigner.enabled);
 	let copied = $state(false);
+	let copyFailed = $state(false);
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(copyTimer));
 
-	function enable(): void {
-		if (!canEnable) {
-			return;
+	async function copy(): Promise<void> {
+		copyFailed = false;
+		try {
+			const url = remoteSigner.createBunkerUrl();
+			if (!url) {
+				return;
+			}
+			await navigator.clipboard.writeText(url);
+			copied = true;
+			clearTimeout(copyTimer);
+			copyTimer = setTimeout(() => (copied = false), 3000);
+		} catch {
+			copyFailed = true;
 		}
-
-		remoteSigner.enable();
-		remoteSigner.subscribeIfEnabled();
-		enabled = true;
-	}
-
-	function disable(): void {
-		remoteSigner.disable();
-		enabled = false;
-	}
-
-	function copy(): void {
-		copyToClipboard(remoteSigner.bunkerUrl);
-		copied = true;
-		setTimeout(() => {
-			copied = false;
-		}, 3000);
 	}
 </script>
 
-{#if canEnable || enabled}
+{#if canEnable || remoteSigner.enabled}
 	<h3>{$_('remote-signer-service.title')} (experimental)</h3>
 	<p>
 		{$_('remote-signer-service.description').replace('%s', page.url.host)}
 		<br />
 		{$_('remote-signer-service.extension')}
 	</p>
-	{#if enabled}
-		{#if canEnable}
+	{#if remoteSigner.status === 'error'}
+		<p role="alert">{$_('remote-signer-service.error')}</p>
+		<button onclick={() => remoteSigner.retry()}>{$_('remote-signer-service.retry')}</button>
+	{:else if remoteSigner.enabled}
+		<p role="status">{$_('remote-signer-service.' + remoteSigner.status)}</p>
+	{/if}
+	{#if remoteSigner.enabled}
+		{#if remoteSigner.status === 'running'}
 			<button onclick={copy} disabled={copied}>
 				{$_('remote-signer-service.copy')}{#if copied}<IconCheck size={16} />{/if}
 			</button>
+			{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
 		{/if}
-		<button onclick={disable}>{$_('remote-signer-service.disable')}</button>
+		<button onclick={() => remoteSigner.disable()}>{$_('remote-signer-service.disable')}</button
+		>
 	{:else if canEnable}
-		<button onclick={enable}>{$_('remote-signer-service.enable')}</button>
+		<button onclick={() => remoteSigner.enable()}>{$_('remote-signer-service.enable')}</button>
 	{/if}
 {/if}
 
