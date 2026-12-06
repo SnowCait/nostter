@@ -39,7 +39,7 @@
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
 		"vitest": "^5.0.5",
-		"wrangler": "^4.151.1"
+		"wrangler": "^4.165.0"
 	},
 	"type": "module",
 	"dependencies": {
