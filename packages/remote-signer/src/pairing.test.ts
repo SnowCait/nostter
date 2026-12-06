@@ -27,6 +27,8 @@ const bob = 'b'.repeat(64);
 function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer['nip04']) {
 	const key = generateSecretKey();
 	const pubkey = getPublicKey(key);
+	const userKey = generateSecretKey();
+	const userPubkey = getPublicKey(userKey);
 	const rxNostr = new RxNostr({ defaultOptions: { publish: { weak: true } } });
 	const requests = new Subject<EventPacket>();
 	const forward = vi.spyOn(rxNostr, 'forward').mockReturnValue(requests);
@@ -72,8 +74,10 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		}
 	};
 	const signer = {
-		getPublicKey: vi.fn(async () => bob),
-		signEvent: vi.fn<Signer['signEvent']>(),
+		getPublicKey: vi.fn(async () => userPubkey),
+		signEvent: vi.fn<Signer['signEvent']>(async (event) =>
+			finalizeEvent({ ...event }, userKey)
+		),
 		nip04,
 		nip44: { encrypt: vi.fn(), decrypt: vi.fn() }
 	};
@@ -131,6 +135,7 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		publications,
 		publicationOutcome,
 		pubkey,
+		userPubkey,
 		communicationSigner,
 		signer,
 		onSessionsChange,
@@ -458,25 +463,25 @@ it('cancels only publications whose relay sends are still active on disposal', a
 });
 
 it('handles authorized ping and public key requests using the user identity', async () => {
-	const { server, signer, emit, response } = setup([{ pubkey: alice, relays: [extra] }]);
+	const { server, signer, userPubkey, emit, response } = setup([
+		{ pubkey: alice, relays: [extra] }
+	]);
 	await server.start();
 	emit(alice, { id: 'ping', method: 'ping', params: [] });
 	expect(await response('ping')).toEqual({ id: 'ping', result: 'pong' });
 	expect(signer.getPublicKey).not.toHaveBeenCalled();
 
 	emit(alice, { id: 'key', method: 'get_public_key', params: [] });
-	expect(await response('key')).toEqual({ id: 'key', result: bob });
+	expect(await response('key')).toEqual({ id: 'key', result: userPubkey });
 	expect(signer.getPublicKey).toHaveBeenCalledOnce();
 });
 
 const template = { kind: 1, content: 'message', tags: [['t', 'example']], created_at: 0 };
 
 it('passes only event template fields to the user signer and signs the reply with the communication key', async () => {
-	const { server, signer, pubkey, emit, responseCall } = setup([
+	const { server, signer, pubkey, userPubkey, emit, responseCall } = setup([
 		{ pubkey: alice, relays: [extra] }
 	]);
-	const signed = finalizeEvent({ ...template }, generateSecretKey());
-	signer.signEvent.mockResolvedValueOnce(signed);
 	await server.start();
 	emit(alice, {
 		id: 'sign',
@@ -487,7 +492,11 @@ it('passes only event template fields to the user signer and signs the reply wit
 	expect(signer.signEvent).toHaveBeenCalledExactlyOnceWith(template);
 	expect(relays).toEqual([extra]);
 	expect(reply.pubkey).toBe(pubkey);
-	expect(JSON.parse(reply.content!)).toEqual({ id: 'sign', result: JSON.stringify(signed) });
+	const response = JSON.parse(reply.content!);
+	expect(response.id).toBe('sign');
+	const signed = JSON.parse(response.result);
+	expect(signed.pubkey).toBe(userPubkey);
+	expect(verifyEvent(signed)).toBe(true);
 });
 
 it.each([
