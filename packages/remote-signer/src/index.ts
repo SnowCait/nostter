@@ -136,18 +136,15 @@ export class RemoteSigner {
 			throw new Error('Invalid nostrconnect URL.');
 		}
 		const { clientPubkey, relays, secret, name, url: website, image } = invitation;
+		const metadata: ClientMetadata = {
+			...(name !== undefined && { name }),
+			...(website !== undefined && { url: website }),
+			...(image !== undefined && { image })
+		};
 		const session: ClientSession = {
 			pubkey: clientPubkey,
 			relays,
-			...(name !== undefined || website !== undefined || image !== undefined
-				? {
-						metadata: {
-							...(name !== undefined && { name }),
-							...(website !== undefined && { url: website }),
-							...(image !== undefined && { image })
-						}
-					}
-				: {})
+			...(Object.keys(metadata).length > 0 && { metadata })
 		};
 		try {
 			this.#sessions.set(session.pubkey, session);

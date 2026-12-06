@@ -1,3 +1,4 @@
+import { createNostrConnectURI } from 'nostr-tools/nip46';
 import {
 	type Event,
 	finalizeEvent,
@@ -148,11 +149,12 @@ afterEach(() => {
 });
 
 function invitation(pubkey: string, ...relays: string[]) {
-	const params = new URLSearchParams({ secret: 'challenge', name: 'Client' });
-	for (const relay of relays.length ? relays : [extra]) {
-		params.append('relay', relay);
-	}
-	return `nostrconnect://${pubkey}?${params}`;
+	return createNostrConnectURI({
+		clientPubkey: pubkey,
+		relays: relays.length ? relays : [extra],
+		secret: 'challenge',
+		name: 'Client'
+	});
 }
 
 it('pairs clients independently and consumes each bunker secret at most once', async () => {

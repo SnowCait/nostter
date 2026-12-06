@@ -49,7 +49,7 @@ const metadata = parseNip46ClientMetadata(connectParams[3]);
 
 [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) defines `nostrconnect:` invitations with a client public key, one or more relays, and a secret. `parseNostrConnectURI(uri: string)` returns a `NostrConnectParams` object from `nostr-tools/nip46`, or `undefined` when validation fails. It checks for a 64-character lowercase hexadecimal public key and a non-empty secret.
 
-The parser accepts an empty invitation path or a single slash, and rejects credentials, ports, and fragments on the invitation URL. Relay URLs must use `ws:` or `wss:` and cannot contain credentials or fragments. The parser preserves relay order, duplicates, and the original relay strings. It reads optional `name`, `url`, and `image` values, splits optional `perms` on commas, and ignores unknown parameters.
+The parser accepts an empty invitation path or a single slash, and rejects credentials, ports, and non-empty fragments on the invitation URL. Relay URLs must use `ws:` or `wss:` and cannot contain credentials or non-empty fragments. The parser preserves relay order, duplicates, and the original relay strings. It reads optional `name`, `url`, and `image` values, splits optional `perms` on commas, and ignores unknown parameters.
 
 `parseNip46ClientMetadata(json: string)` reads the fourth argument of a NIP-46 `connect` request. It returns a `ClientMetadata` object from `nostr-tools/nip46` with the string-valued `name`, `url`, and `image` fields, or `undefined` for invalid JSON or when no recognized string field is present.
 
