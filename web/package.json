@@ -53,6 +53,7 @@
 		"async-lock": "^1.5.0",
 		"bits-ui": "^2.21.0",
 		"blossom-client-sdk": "^5.1.0",
+		"core-js": "^3.51.0",
 		"dexie": "^4.4.7",
 		"emoji-kitchen-mart": "^6.0.5",
 		"escape-string-regexp": "^5.0.0",
