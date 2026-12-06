@@ -33,7 +33,7 @@
 <span>{$_('preferences.emoji.like')}:</span>
 <EmojiPicker onPick={save}>
 	{#if $preferencesStore.reactionEmoji.content === '+'}
-		<IconHeart size={26} color="lightpink" />
+		<IconHeart size={26} color="var(--pink)" />
 	{:else if $preferencesStore.reactionEmoji.url !== undefined}
 		<CustomEmoji
 			url={$preferencesStore.reactionEmoji.url}

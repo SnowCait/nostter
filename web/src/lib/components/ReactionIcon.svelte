@@ -24,7 +24,7 @@
 	{/if}
 {:else if defaultReaction === '⭐'}
 	{#if reactioned}
-		<IconStarFilled {size} />
+		<IconStarFilled {size} class="selected-star" />
 	{:else}
 		<IconStar {size} />
 	{/if}

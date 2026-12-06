@@ -112,16 +112,16 @@
 		{#await nip05.queryProfile(normalizedNip05) then pointer}
 			{#if pointer === null}
 				<span class="status">
-					<IconAlertTriangle color="orange" />
+					<IconAlertTriangle color="var(--yellow)" />
 					<span class="label">{$_('profile.nip05.unknown')}</span>
 				</span>
 			{:else if pointer.pubkey === metadata.event.pubkey}
 				<span class="status">
-					<IconRosetteDiscountCheck color="skyblue" />
+					<IconRosetteDiscountCheck color="var(--blue)" />
 				</span>
 			{:else}
 				<span class="status">
-					<IconAlertTriangle color="red" />
+					<IconAlertTriangle color="var(--red)" />
 					<span class="label">{$_('profile.nip05.impersonation')}</span>
 				</span>
 			{/if}

@@ -325,14 +325,14 @@ progress {
 	--accent-gray: #797067;
 	--secondary-accent: #7a7673;
 	--ring: #0f0f0f;
-	--red: #fc6262;
-	--pink: lightcoral;
-	--blue: #54a0f8;
-	--purple: #cc81fe;
-	--green: #7ef795;
-	--yellow: #ffeb77;
+	--red: #ff4444;
+	--pink: #f91880;
+	--blue: #1d9bf0;
+	--purple: #7856ff;
+	--green: #00ba7c;
+	--yellow: #ffd400;
 	--gold: gold;
-	--orange: #ffa167;
+	--orange: #ff7a00;
 	--accent-surface: #e0ddd9;
 	--accent-surface-low: #f8f5f2;
 	--accent-surface-high: #ede8e4;
@@ -348,6 +348,12 @@ progress {
 	 * that nested content is scaled only once and media and controls are not scaled.
 	 */
 	--content-font-scale: 1;
+}
+
+:root:not(.dark) .selected-star {
+	stroke: var(--accent-gray);
+	stroke-width: 0.75;
+	stroke-linejoin: round;
 }
 
 :root[data-content-font-size='small'] {

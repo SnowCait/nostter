@@ -219,6 +219,6 @@
 	}
 
 	.zap.zapped {
-		color: #f59f00;
+		color: var(--orange);
 	}
 </style>
