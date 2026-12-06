@@ -752,8 +752,8 @@ it.each(
 		await server.connect(invitation(alice, backup));
 	}
 
-	onSessionsChange.mockClear();
 	if (action !== 'dispose') {
+		onSessionsChange.mockClear();
 		acceptance.resolve();
 	}
 	await new Promise<void>((resolve) => setImmediate(resolve));
@@ -787,9 +787,9 @@ it('logs out after the ack is accepted and keeps other sessions and unused invit
 	await server.start();
 	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
 	emit(alice, { id: 'logout', method: 'logout', params: [] });
-	const [relays] = await responseCall('logout');
+	const [relays, event] = await responseCall('logout');
 	expect(relays).toEqual(session.relays);
-	expect(await response('logout')).toEqual({ id: 'logout', result: 'ack' });
+	expect(JSON.parse(event.content!)).toEqual({ id: 'logout', result: 'ack' });
 	expect(server.getSessions()).toEqual([session, other]);
 	expect(onSessionsChange).not.toHaveBeenCalled();
 
