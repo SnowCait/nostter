@@ -42,8 +42,8 @@ function stopRun(): Promise<void> | undefined {
 	try {
 		if (previous?.server) {
 			console.debug('[remote signer] Stopping server');
+			previous.server.dispose();
 		}
-		previous?.server?.dispose();
 	} finally {
 		previous?.controller.abort();
 	}

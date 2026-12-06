@@ -54,6 +54,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+	vi.restoreAllMocks();
 	await remoteSigner.stop();
 	auth.reset();
 	await accounts.clear();
@@ -74,7 +75,6 @@ it('preserves stored credentials on startup failure and retries with a new insta
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	expect(constructed).toHaveBeenCalledTimes(2);
 	expect(constructed.mock.lastCall?.[0].sessions).toEqual(sessions);
-	errorLog.mockRestore();
 });
 
 it('requires NIP-44 even when a record exists for the account', async () => {
@@ -206,5 +206,4 @@ it('keeps running after a request failure and stops after subscription terminati
 	expect(remoteSigner.status).toBe('error');
 	expect(dispose).toHaveBeenCalledOnce();
 	expect(await accounts.get(pubkey)).toEqual(settings);
-	errorLog.mockRestore();
 });
