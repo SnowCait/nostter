@@ -3,6 +3,8 @@ import type { ClientSession, RemoteSignerOptions } from '@nostter/remote-signer'
 import { auth } from '$lib/auth.svelte';
 import { remoteSigner, remoteSignerStoragePrefix } from './remote-signer-runtime.svelte';
 
+vi.mock('$app/environment', () => ({ browser: true }));
+
 const { start, dispose, getSessions, constructed } = vi.hoisted(() => ({
 	start: vi.fn<() => Promise<void>>(),
 	dispose: vi.fn(),

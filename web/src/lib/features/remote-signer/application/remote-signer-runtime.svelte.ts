@@ -1,6 +1,7 @@
 import type { ClientSession, RemoteSigner, Signer } from '@nostter/remote-signer';
 import { generateSecretKey } from 'nostr-tools/pure';
 import { bytesToHex, hexToBytes } from 'nostr-tools/utils';
+import { browser } from '$app/environment';
 import { appName } from '$lib/app';
 import { auth } from '$lib/auth.svelte';
 import { PrivateKeySigner } from '$lib/nostr/signing/private-key-signer';
@@ -120,6 +121,9 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 				);
 
 				async function start() {
+					if (!browser) {
+						return;
+					}
 					await import('$lib/platform/browser/remote-signer-polyfills');
 					if (!active()) {
 						return;
