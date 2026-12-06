@@ -129,17 +129,6 @@ for (const [index, title] of ['own-profile', 'other-profile'].entries()) {
 			'naturalWidth',
 			192
 		);
-		await page.evaluate(() => document.fonts.ready);
-		await page.evaluate(async () => {
-			await Promise.all(
-				document
-					.getAnimations()
-					.filter(
-						(animation) => animation.effect?.getComputedTiming().iterations !== Infinity
-					)
-					.map((animation) => animation.finished.catch(() => {}))
-			);
-		});
 		await page.mouse.move(0, 0);
 
 		const screen = testInfo.project.name.slice('screenshots-'.length);
