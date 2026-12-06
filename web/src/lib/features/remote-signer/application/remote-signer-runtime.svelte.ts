@@ -107,7 +107,7 @@ async function saveSessions(
 	try {
 		await credentials.modify({ sessions });
 	} catch {
-		if (run === attempt && isCurrent(owner)) {
+		if (run === attempt) {
 			fail();
 		}
 		try {
@@ -123,7 +123,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 	run = attempt;
 	status = 'waiting';
 	const { signal } = attempt.controller;
-	const active = () => run === attempt && isCurrent(owner);
+	const active = () => run === attempt;
 
 	try {
 		await navigator.locks.request(
@@ -286,7 +286,7 @@ export const remoteSigner = {
 		}
 	},
 	createBunkerUrl(): string | undefined {
-		if (account && status === 'running') {
+		if (status === 'running') {
 			return run?.server?.createBunkerUrl();
 		}
 	}
