@@ -18,6 +18,7 @@ export function clearRemoteSignerSettings(): Promise<void> {
 	return remoteSignerDb.accounts.clear();
 }
 
+// TODO: Remove this cleanup once legacy remote signer settings no longer need to be supported.
 export function removeLegacyRemoteSignerSettings(): void {
 	try {
 		for (const key of Object.keys(localStorage)) {
