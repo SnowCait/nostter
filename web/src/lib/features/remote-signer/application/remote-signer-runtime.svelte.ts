@@ -7,7 +7,11 @@ import { appName } from '$lib/app';
 import { auth } from '$lib/auth.svelte';
 import { PrivateKeySigner } from '$lib/nostr/signing/private-key-signer';
 import type { Signer as AccountSigner } from '$lib/nostr/signing/signer';
-import { remoteSignerDb, type RemoteSignerSettings } from './remote-signer-settings';
+import {
+	remoteSignerDb,
+	removeLegacyRemoteSignerSettings,
+	type RemoteSignerSettings
+} from './remote-signer-settings';
 
 type Account = {
 	pubkey: string;
@@ -249,6 +253,9 @@ export const remoteSigner = {
 					});
 				}
 			});
+			if (isCurrent(owner)) {
+				removeLegacyRemoteSignerSettings();
+			}
 			if (isCurrent(owner) && status === 'error') {
 				this.retry();
 			}

@@ -150,7 +150,11 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			localStorage.setItem('nostter:remote-signer:client-pubkey', '"legacy-client"');
 			localStorage.setItem(
 				storageKey,
-				'{"enabled":true,"secretKey":"legacy-secret","sessions":[]}'
+				JSON.stringify({
+					enabled: true,
+					secretKey: 'legacy-secret',
+					sessions: [{ pubkey: 'b'.repeat(64), relays: ['wss://relay.example/'] }]
+				})
 			);
 			localStorage.setItem(malformedKey, malformedValue);
 		},
@@ -164,9 +168,17 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		signerSettings(page).getByRole('button', { name: 'Enable', exact: true })
 	).toBeVisible();
 	await page.getByRole('button', { name: 'OK', exact: true }).click();
+	expect(await page.evaluate(() => localStorage.getItem('nostter:remote-signer:secret'))).toBe(
+		'"legacy-secret"'
+	);
+	expect(await readAccountSessions(page)).toEqual([]);
 	expect(await page.evaluate(() => typeof globalThis.DisposableStack)).toBe('undefined');
 	await signerSettings(page).getByRole('button', { name: 'Enable', exact: true }).click();
 	await expect(page.getByText(running, { exact: true })).toBeVisible();
+	expect(await readAccountSessions(page)).toEqual([{ pubkey, sessionCount: 0 }]);
+	expect(
+		await page.evaluate(() => localStorage.getItem('nostter:remote-signer:secret'))
+	).toBeNull();
 
 	const copy = page.getByRole('button', { name: 'Copy Bunker URL' });
 	await copy.click();
