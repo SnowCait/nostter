@@ -1,6 +1,7 @@
 # @nostter/nostr-protocol
 
-NIP-based protocol logic for Nostr clients.  
+NIP-based protocol logic for Nostr.
+
 This ESM package supports Node.js and browsers and includes TypeScript declarations.
 
 For application-independent utilities, see [@nostter/nostr-kit](https://github.com/SnowCait/nostter/blob/main/packages/nostr-kit/README.md).
@@ -36,6 +37,23 @@ The function works for both replaceable and addressable events. Callers must com
 - Addressable events: `pubkey` + `kind` + `d` tag value.
 
 Grouping events by key is the caller's responsibility. The function does not validate keys, kinds, tags, signatures, or events.
+
+### NIP-46 connection invitations and client metadata
+
+```ts
+import { parseNip46ClientMetadata, parseNostrConnectURI } from '@nostter/nostr-protocol';
+
+const invitation = parseNostrConnectURI(connectionUri);
+const metadata = parseNip46ClientMetadata(connectParams[3]);
+```
+
+[NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) defines `nostrconnect:` invitations with a client public key, one or more relays, and a secret. `parseNostrConnectURI(uri: string)` returns a `NostrConnectParams` object from `nostr-tools/nip46`, or `undefined` when validation fails. It checks for a 64-character lowercase hexadecimal public key and a non-empty secret.
+
+The parser accepts an empty invitation path or a single slash, and rejects credentials, ports, and fragments on the invitation URL. Relay URLs must use `ws:` or `wss:` and cannot contain credentials or fragments. The parser preserves relay order, duplicates, and the original relay strings. It reads optional `name`, `url`, and `image` values, splits optional `perms` on commas, and ignores unknown parameters.
+
+`parseNip46ClientMetadata(json: string)` reads the fourth argument of a NIP-46 `connect` request. It returns a `ClientMetadata` object from `nostr-tools/nip46` with the string-valued `name`, `url`, and `image` fields, or `undefined` for invalid JSON or when no recognized string field is present.
+
+Both parsers leave authorization, permission interpretation, and URL checks for metadata to callers. Parsing does not connect to relays or enforce reachability or network policy.
 
 ### NIP-47 pay_invoice responses
 

@@ -171,6 +171,7 @@ it('pairs clients independently and consumes each bunker secret at most once', a
 	expect(first.hostname).toBe(pubkey);
 	expect(first.searchParams.getAll('relay')).toEqual(relays);
 	expect(second.searchParams.get('secret')).not.toBe(secret);
+	expect(server.revokeBunkerUrl('not a URL')).toBe(false);
 	expect(server.revokeBunkerUrl(second.href)).toBe(true);
 	expect(server.revokeBunkerUrl(second.href)).toBe(false);
 

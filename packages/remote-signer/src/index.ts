@@ -1,10 +1,12 @@
+import { parseNip46ClientMetadata, parseNostrConnectURI } from '@nostter/nostr-protocol';
 import { NostrConnect } from 'nostr-tools/kinds';
-import { toBunkerURL } from 'nostr-tools/nip46';
+import { type ClientMetadata, toBunkerURL } from 'nostr-tools/nip46';
 import { type Event, type EventTemplate, verifyEvent } from 'nostr-tools/pure';
 import { type EventPacket, NoopSigner, type Publication, RxNostr, RxRelays } from 'rx-nostr';
 import { uniq } from 'rx-nostr/operators';
 import type { Subscription } from 'rxjs';
-import { clientMetadata, parseClientInvitation, parseJson } from './protocol.js';
+
+export type { ClientMetadata } from 'nostr-tools/nip46';
 
 export interface Encryption {
 	encrypt(pubkey: string, plaintext: string): Promise<string>;
@@ -16,12 +18,6 @@ export interface Signer {
 	signEvent(event: EventTemplate): Promise<Event>;
 	readonly nip04?: Encryption;
 	readonly nip44: Encryption;
-}
-
-export interface ClientMetadata {
-	name?: string;
-	url?: string;
-	image?: string;
 }
 
 export interface ClientSession {
@@ -45,6 +41,14 @@ export interface RemoteSignerOptions {
 function copySession(session: ClientSession): ClientSession {
 	const { pubkey, relays, metadata } = session;
 	return { pubkey, relays: [...relays], ...(metadata && { metadata: { ...metadata } }) };
+}
+
+function parseJson(value: string): unknown {
+	try {
+		return JSON.parse(value);
+	} catch {
+		return undefined;
+	}
 }
 
 export class RemoteSigner {
@@ -110,10 +114,15 @@ export class RemoteSigner {
 
 	revokeBunkerUrl(url: string): boolean {
 		const { pubkey } = this.#runningConnection();
-		const invitation = URL.parse(url);
-		const secret = invitation?.searchParams.get('secret');
+		let invitation: URL;
+		try {
+			invitation = new URL(url);
+		} catch {
+			return false;
+		}
+		const secret = invitation.searchParams.get('secret');
 		return (
-			invitation?.protocol === 'bunker:' &&
+			invitation.protocol === 'bunker:' &&
 			invitation.host === pubkey &&
 			!!secret &&
 			this.#secrets.delete(secret)
@@ -122,7 +131,24 @@ export class RemoteSigner {
 
 	async connect(url: string): Promise<void> {
 		this.#runningConnection();
-		const { session, secret } = parseClientInvitation(url);
+		const invitation = parseNostrConnectURI(url);
+		if (!invitation) {
+			throw new Error('Invalid nostrconnect URL.');
+		}
+		const { clientPubkey, relays, secret, name, url: website, image } = invitation;
+		const session: ClientSession = {
+			pubkey: clientPubkey,
+			relays,
+			...(name !== undefined || website !== undefined || image !== undefined
+				? {
+						metadata: {
+							...(name !== undefined && { name }),
+							...(website !== undefined && { url: website }),
+							...(image !== undefined && { image })
+						}
+					}
+				: {})
+		};
 		try {
 			this.#sessions.set(session.pubkey, session);
 			this.#sessionsChanged();
@@ -244,7 +270,7 @@ export class RemoteSigner {
 		if (!secret || !this.#secrets.delete(secret)) {
 			return 'Unauthorized.';
 		}
-		const client = clientMetadata(metadata ? parseJson(metadata) : undefined);
+		const client = metadata ? parseNip46ClientMetadata(metadata) : undefined;
 		const session = {
 			pubkey: clientPubkey,
 			relays: [...this.#options.relays],
