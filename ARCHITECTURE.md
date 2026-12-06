@@ -5,6 +5,7 @@ This document defines the target architecture for the nostter web application.
 It is a target for new code and incremental refactoring, not a description of the current directory structure. Existing placement is not architectural precedent.
 
 Coding conventions are defined separately in [`docs/coding-guidelines.md`](docs/coding-guidelines.md).
+The default caching policy is defined in [`docs/caching-policy.md`](docs/caching-policy.md).
 
 ## Structure
 
