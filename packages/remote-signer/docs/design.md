@@ -11,8 +11,8 @@ The caller manages the signing backend, user accounts, persistence, application 
 ## Dependencies
 
 - `rx-nostr` v4 for relay communication, subscriptions, publication, and deduplication. Pin prerelease versions.
-- `@nostter/nostr-protocol` for pure parsing of NIP-46 client invitations and connect request metadata. The remote signer owns session creation, authorization, and secret management.
-- `nostr-tools` for client metadata and event types, signature verification (`verifyEvent()`), and bunker URL generation (`toBunkerURL()`).
+- `@nostter/nostr-protocol` for pure parsing of NIP-46 client invitations and connect request metadata, and the `ClientMetadata` type. The remote signer owns session creation, authorization, and secret management.
+- `nostr-tools` for event types, signature verification (`verifyEvent()`), and bunker URL generation (`toBunkerURL()`).
 
 Use the native rx-nostr API without introducing a transport abstraction or v3 compatibility layer.
 
@@ -33,7 +33,7 @@ The package additionally requires `crypto.getRandomValues()`.
 The lifecycle, pairing, and session APIs below are implemented. Incoming protocol handling supports `connect`. Other request methods, including `logout` and `switch_relays`, and changes to the preferred relays are planned.
 
 ```ts
-import type { ClientMetadata } from 'nostr-tools/nip46';
+import type { ClientMetadata } from '@nostter/nostr-protocol';
 import type { Event, EventTemplate } from 'nostr-tools/pure';
 import type { RxNostr } from 'rx-nostr';
 
@@ -49,7 +49,7 @@ export interface Signer {
     readonly nip44: Encryption;
 }
 
-export type { ClientMetadata } from 'nostr-tools/nip46';
+export type { ClientMetadata } from '@nostter/nostr-protocol';
 
 export interface ClientSession {
     pubkey: string;

@@ -1,12 +1,16 @@
-import { parseNip46ClientMetadata, parseNostrConnectURI } from '@nostter/nostr-protocol';
+import {
+	type ClientMetadata,
+	parseNip46ClientMetadata,
+	parseNostrConnectURI
+} from '@nostter/nostr-protocol';
 import { NostrConnect } from 'nostr-tools/kinds';
-import { type ClientMetadata, toBunkerURL } from 'nostr-tools/nip46';
+import { toBunkerURL } from 'nostr-tools/nip46';
 import { type Event, type EventTemplate, verifyEvent } from 'nostr-tools/pure';
 import { type EventPacket, NoopSigner, type Publication, RxNostr, RxRelays } from 'rx-nostr';
 import { uniq } from 'rx-nostr/operators';
 import type { Subscription } from 'rxjs';
 
-export type { ClientMetadata } from 'nostr-tools/nip46';
+export type { ClientMetadata } from '@nostter/nostr-protocol';
 
 export interface Encryption {
 	encrypt(pubkey: string, plaintext: string): Promise<string>;
