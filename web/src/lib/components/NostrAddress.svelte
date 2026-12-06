@@ -111,17 +111,31 @@
 		{/if}
 		{#await nip05.queryProfile(normalizedNip05) then pointer}
 			{#if pointer === null}
-				<span class="status">
-					<IconAlertTriangle color="orange" />
+				<span class="status unknown">
+					<span class="warning-icon">
+						<IconAlertTriangle color="var(--yellow)" />
+						<IconAlertTriangle
+							class="warning-symbol"
+							color="var(--accent-gray)"
+							aria-hidden="true"
+						/>
+					</span>
 					<span class="label">{$_('profile.nip05.unknown')}</span>
 				</span>
 			{:else if pointer.pubkey === metadata.event.pubkey}
-				<span class="status">
-					<IconRosetteDiscountCheck color="skyblue" />
+				<span class="status verified">
+					<IconRosetteDiscountCheck color="var(--blue)" />
 				</span>
 			{:else}
-				<span class="status">
-					<IconAlertTriangle color="red" />
+				<span class="status impersonation">
+					<span class="warning-icon">
+						<IconAlertTriangle color="var(--red)" />
+						<IconAlertTriangle
+							class="warning-symbol"
+							color="#ffffff"
+							aria-hidden="true"
+						/>
+					</span>
 					<span class="label">{$_('profile.nip05.impersonation')}</span>
 				</span>
 			{/if}
@@ -157,6 +171,48 @@
 		align-items: center;
 		gap: 0.2rem;
 		white-space: nowrap;
+	}
+
+	.warning-icon {
+		position: relative;
+		display: inline-flex;
+	}
+
+	/* Tabler draws part of the symbol before the filled triangle. */
+	.warning-icon :global(.warning-symbol) {
+		display: none;
+		position: absolute;
+		inset: 0;
+	}
+
+	:global(:root:not(.dark)) .warning-icon :global(.warning-symbol) {
+		display: block;
+	}
+
+	:global(:root:not(.dark)) .warning-icon :global(svg:not(.warning-symbol) path:nth-child(2)) {
+		stroke: var(--accent-gray);
+	}
+
+	:global(:root:not(.dark))
+		.warning-icon
+		:global(svg:not(.warning-symbol) path:not(:nth-child(2))) {
+		stroke: none;
+	}
+
+	:global(:root:not(.dark)) .unknown :global(svg:not(.warning-symbol) path:nth-child(2)) {
+		fill: var(--gold);
+	}
+
+	:global(:root:not(.dark)) .impersonation :global(svg:not(.warning-symbol) path:nth-child(2)) {
+		fill: var(--red);
+	}
+
+	:global(:root:not(.dark)) .warning-icon :global(.warning-symbol path:nth-child(2)) {
+		stroke: var(--accent-gray);
+	}
+
+	:global(:root:not(.dark)) .verified :global(svg path:first-child) {
+		fill: #dbeafe;
 	}
 
 	.diagnostics {
