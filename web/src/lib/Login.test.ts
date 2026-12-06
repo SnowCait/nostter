@@ -17,6 +17,7 @@ const {
 	loadFolloweesMetadataCache,
 	restoreRemoteSigner,
 	stopRemoteSigner,
+	clearRemoteSignerSettings,
 	storageClear,
 	storageGet,
 	establishBunkerConnection,
@@ -85,6 +86,7 @@ const {
 		loadFolloweesMetadataCache: vi.fn().mockResolvedValue(undefined),
 		restoreRemoteSigner: vi.fn(),
 		stopRemoteSigner: vi.fn(),
+		clearRemoteSignerSettings: vi.fn(),
 		storageClear: vi.fn(),
 		storageGet: vi.fn().mockReturnValue(null),
 		establishBunkerConnection: vi.fn().mockResolvedValue(remoteSigner),
@@ -186,6 +188,10 @@ vi.mock('./cache/Events', () => ({
 
 vi.mock('./features/remote-signer/application/remote-signer-runtime.svelte', () => ({
 	remoteSigner: { restore: restoreRemoteSigner, stop: stopRemoteSigner }
+}));
+
+vi.mock('./features/remote-signer/application/remote-signer-settings', () => ({
+	clearRemoteSignerSettings
 }));
 
 vi.mock('./stores/LoginStatus', () => ({
@@ -699,9 +705,14 @@ describe('session teardown', () => {
 		await resetting;
 	});
 
-	it('clears storage and navigates after session teardown', async () => {
+	it('waits for remote signer storage to clear before navigating', async () => {
 		const calls: string[] = [];
 		const cleanup = Promise.withResolvers<void>();
+		const deletion = Promise.withResolvers<void>();
+		clearRemoteSignerSettings.mockImplementationOnce(() => {
+			calls.push('clear signer settings');
+			return deletion.promise;
+		});
 		remoteSigner.dispose.mockImplementation(() => {
 			calls.push('dispose');
 			return cleanup.promise;
@@ -726,9 +737,11 @@ describe('session teardown', () => {
 		expect(auth.status).toBe('anonymous');
 		expect(auth.loginMethod).toBeUndefined();
 		cleanup.resolve();
+		await vi.waitFor(() => expect(calls).toEqual(['dispose', 'clear signer settings']));
+		deletion.resolve();
 		await loggingOut;
 
-		expect(calls).toEqual(['dispose', 'clear storage', 'navigate:/']);
+		expect(calls).toEqual(['dispose', 'clear signer settings', 'clear storage', 'navigate:/']);
 	});
 
 	it('tears down a session whose signer has no disposable resource', async () => {

@@ -6,6 +6,71 @@ import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
 
 const relay = 'wss://ephemeral.snowflare.cc/';
+type AccountWrites = { requested: number; recordsWritten: number };
+
+function accountWrites(page: Page) {
+	return page.evaluate(
+		() => (window as typeof window & { accountWrites: AccountWrites }).accountWrites
+	);
+}
+
+async function withBlockedAccountWrites(page: Page, work: () => Promise<void>) {
+	await page.evaluate(
+		() =>
+			new Promise<void>((ready, reject) => {
+				const open = indexedDB.open('remote-signer');
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const db = open.result;
+					const transaction = db.transaction('accounts', 'readwrite');
+					const accounts = transaction.objectStore('accounts');
+					let released = false;
+					window.addEventListener('release-account-writes', () => (released = true), {
+						once: true
+					});
+					transaction.oncomplete = () => db.close();
+					const hold = () => {
+						if (!released) {
+							accounts.count().onsuccess = hold;
+						}
+					};
+					accounts.count().onsuccess = () => {
+						hold();
+						ready();
+					};
+				};
+			})
+	);
+	try {
+		await work();
+	} finally {
+		await page.evaluate(() => window.dispatchEvent(new Event('release-account-writes')));
+	}
+}
+
+function readAccountSessions(page: Page) {
+	return page.evaluate(
+		() =>
+			new Promise<Array<{ pubkey: string; sessionCount: number }>>((resolve, reject) => {
+				const open = indexedDB.open('remote-signer');
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const db = open.result;
+					const rows = db.transaction('accounts').objectStore('accounts').getAll();
+					rows.onerror = () => reject(rows.error);
+					rows.onsuccess = () => {
+						db.close();
+						resolve(
+							rows.result.map(({ pubkey, sessions }) => ({
+								pubkey,
+								sessionCount: sessions.length
+							}))
+						);
+					};
+				};
+			})
+	);
+}
 
 function signerSettings(page: Page) {
 	return page
@@ -13,7 +78,7 @@ function signerSettings(page: Page) {
 		.locator('..');
 }
 
-test('runs the remote signer in one tab, restores pairing, and clears credentials on disable', async ({
+test('pairs and signs across tab handoff and serializes concurrent credential changes', async ({
 	context,
 	page
 }) => {
@@ -49,6 +114,25 @@ test('runs the remote signer in one tab, restores pairing, and clears credential
 		for (const method of ['union', 'intersection', 'difference', 'symmetricDifference']) {
 			Reflect.deleteProperty(Set.prototype, method);
 		}
+		const accountWrites: AccountWrites = { requested: 0, recordsWritten: 0 };
+		Object.assign(window, { accountWrites });
+		const transaction = IDBDatabase.prototype.transaction;
+		IDBDatabase.prototype.transaction = function (...args) {
+			const result = transaction.apply(this, args);
+			if (this.name === 'remote-signer' && result.mode === 'readwrite') {
+				accountWrites.requested++;
+			}
+			return result;
+		};
+		for (const method of ['add', 'put'] as const) {
+			const write = IDBObjectStore.prototype[method];
+			IDBObjectStore.prototype[method] = function (...args) {
+				if (this.transaction.db.name === 'remote-signer') {
+					accountWrites.recordsWritten++;
+				}
+				return write.apply(this, args);
+			};
+		}
 	});
 
 	const key = generateSecretKey();
@@ -59,14 +143,18 @@ test('runs the remote signer in one tab, restores pairing, and clears credential
 	await publishFollowList(key, [getPublicKey(generateSecretKey())]);
 	await page.goto('/');
 	await page.evaluate(
-		({ login, malformedKey, malformedValue }) => {
+		({ login, storageKey, malformedKey, malformedValue }) => {
 			localStorage.setItem('nostter:login', login);
 			localStorage.setItem('nostter:preference:developer-mode', 'true');
 			localStorage.setItem('nostter:remote-signer:secret', '"legacy-secret"');
 			localStorage.setItem('nostter:remote-signer:client-pubkey', '"legacy-client"');
+			localStorage.setItem(
+				storageKey,
+				'{"enabled":true,"secretKey":"legacy-secret","sessions":[]}'
+			);
 			localStorage.setItem(malformedKey, malformedValue);
 		},
-		{ login: nsecEncode(key), malformedKey, malformedValue }
+		{ login: nsecEncode(key), storageKey, malformedKey, malformedValue }
 	);
 	await page.goto('/preferences');
 
@@ -113,32 +201,60 @@ test('runs the remote signer in one tab, restores pairing, and clears credential
 			.locator('..')
 			.locator('code');
 		const displayed = JSON.parse((await storage.textContent())!);
-		const { enabled, secretKey, sessions } = JSON.parse(displayed[storageKey]);
-		expect(enabled).toBe(true);
-		expect(secretKey).toBe('***');
-		expect(sessions).toHaveLength(1);
-		expect(displayed[malformedKey]).toBe('***');
+		expect(displayed[storageKey]).toBeUndefined();
+		expect(displayed[malformedKey]).toBeUndefined();
 		expect(displayed['nostter:login']).toBe('nsec1***');
 		expect(displayed['nostter:remote-signer:secret']).toBeUndefined();
 		expect(displayed['nostter:remote-signer:client-pubkey']).toBeUndefined();
+		expect(await readAccountSessions(other)).toEqual([{ pubkey, sessionCount: 1 }]);
 
 		await page.reload();
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
 		await client.ping();
 
-		await signerSettings(page).getByRole('button', { name: 'Disable', exact: true }).click();
+		await context.route('**/account-writes-test', (route) => route.fulfill({ body: '' }));
+		const observer = await context.newPage();
+		await observer.goto('/account-writes-test');
+		const beforeDisable = await accountWrites(page);
+		const beforeRevoke = await accountWrites(other);
+		await withBlockedAccountWrites(observer, async () => {
+			await signerSettings(page)
+				.getByRole('button', { name: 'Disable', exact: true })
+				.click();
+			await expect
+				.poll(async () => (await accountWrites(page)).requested)
+				.toBe(beforeDisable.requested + 1);
+			expect(await client.sendRequest('logout', [])).toBe('ack');
+			await expect
+				.poll(async () => (await accountWrites(other)).requested)
+				.toBe(beforeRevoke.requested + 1);
+		});
 		await expect(
 			signerSettings(other).getByRole('button', { name: 'Enable', exact: true })
 		).toBeVisible();
-		expect(
-			await other.evaluate((key) => JSON.parse(localStorage.getItem(key)!), storageKey)
-		).toEqual({
-			enabled: false,
-			sessions: []
-		});
+		expect(await readAccountSessions(observer)).toEqual([]);
 
-		await signerSettings(other).getByRole('button', { name: 'Enable', exact: true }).click();
+		const beforeFirstEnable = await accountWrites(other);
+		const beforeSecondEnable = await accountWrites(page);
+		await withBlockedAccountWrites(observer, async () => {
+			await signerSettings(other)
+				.getByRole('button', { name: 'Enable', exact: true })
+				.click();
+			await signerSettings(page).getByRole('button', { name: 'Enable', exact: true }).click();
+			await expect
+				.poll(async () => (await accountWrites(other)).requested)
+				.toBe(beforeFirstEnable.requested + 1);
+			await expect
+				.poll(async () => (await accountWrites(page)).requested)
+				.toBe(beforeSecondEnable.requested + 1);
+		});
+		expect(await readAccountSessions(observer)).toEqual([{ pubkey, sessionCount: 0 }]);
+		const firstWrites =
+			(await accountWrites(other)).recordsWritten - beforeFirstEnable.recordsWritten;
+		const secondWrites =
+			(await accountWrites(page)).recordsWritten - beforeSecondEnable.recordsWritten;
+		expect(firstWrites + secondWrites).toBe(1);
 		await expect
 			.poll(
 				async () =>
@@ -158,11 +274,30 @@ test('runs the remote signer in one tab, restores pairing, and clears credential
 
 		const waitingTab = owner === other ? page : other;
 		await waitingTab.getByRole('checkbox', { name: 'Saved', exact: true }).check();
-		await waitingTab.getByRole('button', { name: 'Logout', exact: true }).click();
+		const beforeLogout = await accountWrites(waitingTab);
+		const beforePair = await accountWrites(owner);
+		const replacementClient = BunkerSigner.fromBunker(generateSecretKey(), {
+			...replacement!,
+			relays: [e2eRelayUrl]
+		});
+		try {
+			await withBlockedAccountWrites(observer, async () => {
+				await waitingTab.getByRole('button', { name: 'Logout', exact: true }).click();
+				await expect
+					.poll(async () => (await accountWrites(waitingTab)).requested)
+					.toBe(beforeLogout.requested + 1);
+				await replacementClient.connect();
+				await expect
+					.poll(async () => (await accountWrites(owner)).requested)
+					.toBe(beforePair.requested + 1);
+			});
+		} finally {
+			await replacementClient.close();
+		}
 		await expect(
 			signerSettings(owner).getByRole('button', { name: 'Enable', exact: true })
 		).toBeVisible();
-		expect(await owner.evaluate((key) => localStorage.getItem(key), storageKey)).toBeNull();
+		expect(await readAccountSessions(observer)).toEqual([]);
 	} finally {
 		await client.close();
 	}

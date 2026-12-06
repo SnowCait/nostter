@@ -95,7 +95,8 @@
 		"ensure": "Ensure to save private key before logout",
 		"private_key": "Private Key",
 		"show": "Show",
-		"saved": "Saved"
+		"saved": "Saved",
+		"clear_failed": "Some account data could not be cleared. Try logging out again."
 	},
 	"editor": {
 		"content": {

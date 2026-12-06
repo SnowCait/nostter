@@ -6,9 +6,15 @@
 
 	let saved = $state(false);
 	let showNsec = $state(false);
+	let failed = $state(false);
 
 	async function logout() {
-		await logoutSession();
+		failed = false;
+		try {
+			await logoutSession();
+		} catch {
+			failed = true;
+		}
 	}
 </script>
 
@@ -28,6 +34,7 @@
 <button onclick={logout} disabled={auth.loginMethod === 'nsec' && !saved}
 	>{$_('logout.logout')}</button
 >
+{#if failed}<p role="alert">{$_('logout.clear_failed')}</p>{/if}
 {#if auth.loginMethod === 'nsec'}
 	<label>
 		<input type="checkbox" bind:checked={saved} />
