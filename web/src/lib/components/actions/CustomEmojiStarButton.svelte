@@ -61,7 +61,7 @@
 	onclick={toggle}
 >
 	{#if registered}
-		<IconStarFilled size={20} />
+		<IconStarFilled size={20} class="selected-star" />
 	{:else}
 		<IconStar size={20} />
 	{/if}
