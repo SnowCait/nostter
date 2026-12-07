@@ -76,7 +76,7 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 
 		if (state === 'signer-empty' || state === 'signer-clients') {
 			await page.evaluate(
-				({ pubkey, sessions }) =>
+				({ pubkey, sessions, labels }) =>
 					new Promise<void>((resolve, reject) => {
 						const open = indexedDB.open('remote-signer', 1);
 						open.onupgradeneeded = () =>
@@ -87,7 +87,7 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 							const transaction = db.transaction('accounts', 'readwrite');
 							transaction
 								.objectStore('accounts')
-								.put({ pubkey, secretKey: '04'.repeat(32), sessions });
+								.put({ pubkey, secretKey: '04'.repeat(32), sessions, labels });
 							transaction.oncomplete = () => {
 								db.close();
 								resolve();
@@ -95,7 +95,12 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 							transaction.onerror = () => reject(transaction.error);
 						};
 					}),
-				{ pubkey, sessions: state === 'signer-clients' ? clients : [] }
+				{
+					pubkey,
+					sessions: state === 'signer-clients' ? clients : [],
+					labels:
+						state === 'signer-clients' ? { [clients[0].pubkey]: 'My phone' } : undefined
+				}
 			);
 		}
 
@@ -132,8 +137,9 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 				await expect(settings.getByText('client.example', { exact: true })).toBeVisible();
 				await expect(settings.getByText('another.example', { exact: true })).toBeVisible();
 				await expect(settings.getByText('Unknown client', { exact: true })).toBeVisible();
+				await expect(settings.getByText('My phone', { exact: true })).toBeVisible();
 				await expect(
-					settings.getByRole('button', { name: 'Revoke access for another.example' })
+					settings.getByRole('button', { name: 'Actions for another.example' })
 				).toBeVisible();
 				await expect(
 					settings.locator('img[src="https://client.example/icon.svg"]')
