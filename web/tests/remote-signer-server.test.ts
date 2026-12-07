@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
+import { BunkerSigner, createNostrConnectURI, parseBunkerInput } from 'nostr-tools/nip46';
 import { nsecEncode } from 'nostr-tools/nip19';
+import { SimplePool } from 'nostr-tools/pool';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
@@ -216,22 +217,38 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await dialog.getByRole('textbox', { name: 'Label' }).fill('My phone');
 		await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(clients.getByText('My phone', { exact: true })).toBeVisible();
-		await copy.click();
-		await expect(copy).toBeDisabled();
-		const secondBunker = await parseBunkerInput(
-			await page.evaluate(() => navigator.clipboard.readText())
-		);
 		const secondKey = generateSecretKey();
-		const secondClient = BunkerSigner.fromBunker(secondKey, {
-			...secondBunker!,
-			relays: [e2eRelayUrl]
+		const invitation = createNostrConnectURI({
+			clientPubkey: getPublicKey(secondKey),
+			relays: [e2eRelayUrl],
+			secret: crypto.randomUUID(),
+			name: 'Example client',
+			url: 'https://client.example/path',
+			image: 'https://client.example/icon.png'
 		});
+		const input = signerSettings(page).getByRole('textbox', { name: 'Nostr Connect URL' });
+		const connect = signerSettings(page).getByRole('button', { name: 'Connect', exact: true });
+		await expect(connect).toBeDisabled();
+		await input.fill('nostrconnect://invalid');
+		await expect(connect).toBeDisabled();
+		await input.fill(`  ${invitation}  `);
+
+		const pool = new SimplePool();
+		await pool.ensureRelay(e2eRelayUrl);
 		try {
-			await secondClient.connect({
-				name: 'Example client',
-				url: 'https://client.example/path',
-				image: 'https://client.example/icon.png'
+			const [secondClient] = await Promise.all([
+				BunkerSigner.fromURI(secondKey, invitation, { pool, skipSwitchRelays: true }, 5000),
+				connect.click()
+			]);
+			await expect(input).toHaveValue('');
+			const secondSigned = await secondClient.signEvent({
+				kind: 1,
+				content: 'client-initiated connection',
+				created_at: 0,
+				tags: []
 			});
+			expect(secondSigned.pubkey).toBe(pubkey);
+			expect(verifyEvent({ ...secondSigned })).toBe(true);
 			const secondRow = page.getByRole('listitem').filter({
 				has: page.getByRole('button', { name: 'Actions for Example client' })
 			});
@@ -245,7 +262,7 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			await expect(clients).toBeVisible();
 			await expect(secondClient.ping()).rejects.toEqual('Unauthorized.');
 		} finally {
-			await secondClient.close();
+			pool.destroy();
 		}
 
 		const other = await context.newPage();
