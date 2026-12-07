@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { nip05 } from 'nostr-tools';
 	import { Popover } from 'bits-ui';
 	import {
 		diagnoseNostrAddress,
@@ -19,26 +18,26 @@
 	let { metadata, diagnostics = false }: Props = $props();
 
 	let normalizedNip05 = $derived(metadata.normalizedNip05);
-	let open = $state(false);
+	let profilePubkey = $derived(metadata.event.pubkey);
 	let query = $derived(getNostrAddressQuery(normalizedNip05));
 	let diagnosis = $state<NostrAddressDiagnosis>();
 
 	$effect(() => {
-		const target = metadata;
 		const request = query;
-		const profilePubkey = metadata.event.pubkey;
+		const address = normalizedNip05;
+		const pubkey = profilePubkey;
 		diagnosis = undefined;
-		if (!diagnostics) {
-			open = false;
-			return;
-		}
-		if (!open || !request) {
+		if (!request) {
 			return;
 		}
 
 		const controller = new AbortController();
-		diagnoseNostrAddress(request, profilePubkey, controller.signal).then((result) => {
-			if (!controller.signal.aborted && metadata === target) {
+		diagnoseNostrAddress(request, pubkey, controller.signal).then((result) => {
+			if (
+				!controller.signal.aborted &&
+				normalizedNip05 === address &&
+				profilePubkey === pubkey
+			) {
 				diagnosis = result;
 			}
 		});
@@ -49,7 +48,7 @@
 {#if normalizedNip05}
 	<div class="nip05">
 		{#if diagnostics}
-			<Popover.Root bind:open>
+			<Popover.Root>
 				<Popover.Trigger>
 					{#snippet child({ props })}
 						<button class="clear address" {...props}>{normalizedNip05}</button>
@@ -109,23 +108,23 @@
 		{:else}
 			<span class="address">{normalizedNip05}</span>
 		{/if}
-		{#await nip05.queryProfile(normalizedNip05) then pointer}
-			{#if pointer === null}
-				<span class="status">
-					<IconAlertTriangle color="var(--yellow)" />
-					<span class="label">{$_('profile.nip05.unknown')}</span>
-				</span>
-			{:else if pointer.pubkey === metadata.event.pubkey}
+		{#if diagnosis || !query}
+			{#if diagnosis?.status === 'success'}
 				<span class="status">
 					<IconRosetteDiscountCheck color="var(--blue)" />
 				</span>
-			{:else}
+			{:else if diagnosis?.status === 'nameNotFound' || diagnosis?.status === 'pubkeyMismatch'}
 				<span class="status">
 					<IconAlertTriangle color="var(--red)" />
 					<span class="label">{$_('profile.nip05.impersonation')}</span>
 				</span>
+			{:else}
+				<span class="status">
+					<IconAlertTriangle color="var(--yellow)" />
+					<span class="label">{$_('profile.nip05.unknown')}</span>
+				</span>
 			{/if}
-		{/await}
+		{/if}
 	</div>
 {/if}
 
