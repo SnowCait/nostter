@@ -465,6 +465,7 @@ input[type='submit']:hover {
 
 button.button-rectangular,
 input.button-rectangular {
+	padding: 0.5rem 0.75rem;
 	border-radius: var(--radius);
 }
 
