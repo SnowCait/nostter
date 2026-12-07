@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { getPublicKey, nip19 } from 'nostr-tools';
-import { publishFollowList } from '../login-helpers';
+import { expectSigningSession, publishFollowList } from '../login-helpers';
 
 const key = new Uint8Array(32).fill(1);
 const pubkey = getPublicKey(key);
@@ -70,6 +70,7 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 		await page.getByRole('button', { name: 'OK', exact: true }).click();
 		await page.clock.setFixedTime(new Date('2025-01-02T12:00:00Z'));
 		await page.reload();
+		await expectSigningSession(page);
 		const settings = page
 			.getByRole('heading', { name: 'Work as Remote Signer (experimental)' })
 			.locator('..');
@@ -77,7 +78,6 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 			await expect(
 				page.getByRole('heading', { name: 'Preferences', exact: true })
 			).toBeVisible();
-			await expect(page.getByRole('button', { name: 'Logout', exact: true })).toBeVisible();
 			await expect(settings).toHaveCount(0);
 		} else if (state === 'signer-disabled') {
 			await expect(
