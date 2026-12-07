@@ -56,6 +56,11 @@ describe('RemoteSignerClient', () => {
 			expect.objectContaining({ onauth: expect.any(Function) })
 		);
 		expect(connection.connect).toHaveBeenCalledOnce();
+		expect(connection.connect).toHaveBeenCalledWith({
+			name: 'nostter',
+			url: 'https://nostter.app/',
+			image: 'https://nostter.app/icon.192.png'
+		});
 		expect(connection.getPublicKey).not.toHaveBeenCalled();
 
 		connected.resolve();
