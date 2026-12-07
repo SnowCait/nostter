@@ -42,71 +42,67 @@
 		<br />
 		{$_('remote-signer-service.extension')}
 	</p>
-	{#if remoteSigner.enabled}
-		<div class="server-status">
-			<div>
-				{#if remoteSigner.status === 'error'}
-					<p role="alert">{$_('remote-signer-service.error')}</p>
-					<button onclick={() => remoteSigner.retry()}
-						>{$_('remote-signer-service.retry')}</button
-					>
-				{:else}
-					<p role="status">
-						{#if remoteSigner.status === 'running'}<IconCheck
-								size={16}
-								aria-hidden="true"
-							/>{/if}
-						{$_('remote-signer-service.' + remoteSigner.status)}
-					</p>
-				{/if}
-			</div>
-			<button class="button-outlined" onclick={() => remoteSigner.disable()}
-				>{$_('remote-signer-service.disable')}</button
-			>
-		</div>
-		{#if remoteSigner.status === 'running'}
-			<div class="clients">
-				<button class="button-outlined" onclick={copy} disabled={copied}>
-					{#if copied}<IconCheck size={16} aria-hidden="true" />{:else}<IconCopy
+	<div class="server-controls" class:server-status={remoteSigner.enabled}>
+		<div>
+			{#if remoteSigner.status === 'error'}
+				<p role="alert">{$_('remote-signer-service.error')}</p>
+				<button onclick={() => remoteSigner.retry()}
+					>{$_('remote-signer-service.retry')}</button
+				>
+			{:else if remoteSigner.enabled}
+				<p role="status">
+					{#if remoteSigner.status === 'running'}<IconCheck
 							size={16}
 							aria-hidden="true"
 						/>{/if}
-					{$_('remote-signer-service.copy')}
-				</button>
-				{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
-				<h4>{$_('remote-signer-service.authorized-clients')}</h4>
-				{#if remoteSigner.sessions.length}
-					<ul class="clear">
-						{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
-							{@const npub = npubEncode(pubkey)}
-							<li>
-								<div class="client-info">
-									{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
-									<span>{npub}</span>
-								</div>
-								<button
-									class="button-outlined button-small"
-									onclick={() => remoteSigner.revoke(pubkey)}
-									aria-label={$_('remote-signer-service.revoke-client', {
-										values: { npub }
-									})}>{$_('remote-signer-service.revoke')}</button
-								>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p>{$_('remote-signer-service.no-authorized-clients')}</p>
-				{/if}
-			</div>
-		{/if}
-	{:else if remoteSigner.status === 'error'}
-		<p role="alert">{$_('remote-signer-service.error')}</p>
-		<button onclick={() => remoteSigner.retry()}>{$_('remote-signer-service.retry')}</button>
-		{#if canEnable}<button onclick={() => remoteSigner.enable()}
+					{$_('remote-signer-service.' + remoteSigner.status)}
+				</p>
+			{/if}
+		</div>
+		{#if remoteSigner.enabled}
+			<button class="button-outlined" onclick={() => remoteSigner.disable()}
+				>{$_('remote-signer-service.disable')}</button
+			>
+		{:else if canEnable}
+			<button onclick={() => remoteSigner.enable()}
 				>{$_('remote-signer-service.enable')}</button
-			>{/if}
-	{:else if canEnable}
-		<button onclick={() => remoteSigner.enable()}>{$_('remote-signer-service.enable')}</button>
+			>
+		{/if}
+	</div>
+	{#if remoteSigner.enabled && remoteSigner.status === 'running'}
+		<div class="clients">
+			<button class="button-outlined" onclick={copy} disabled={copied}>
+				{#if copied}<IconCheck size={16} aria-hidden="true" />{:else}<IconCopy
+						size={16}
+						aria-hidden="true"
+					/>{/if}
+				{$_('remote-signer-service.copy')}
+			</button>
+			{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
+			<h4>{$_('remote-signer-service.authorized-clients')}</h4>
+			{#if remoteSigner.sessions.length}
+				<ul class="clear">
+					{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
+						{@const npub = npubEncode(pubkey)}
+						<li>
+							<div class="client-info">
+								{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
+								<span>{npub}</span>
+							</div>
+							<button
+								class="button-outlined button-small"
+								onclick={() => remoteSigner.revoke(pubkey)}
+								aria-label={$_('remote-signer-service.revoke-client', {
+									values: { npub }
+								})}>{$_('remote-signer-service.revoke')}</button
+							>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>{$_('remote-signer-service.no-authorized-clients')}</p>
+			{/if}
+		</div>
 	{/if}
 {/if}
 
@@ -122,6 +118,9 @@
 	.server-status {
 		flex-wrap: wrap;
 	}
+	.server-controls:not(.server-status) > div {
+		display: contents;
+	}
 	.server-status > div {
 		flex: 1 1 10rem;
 		min-width: 0;
@@ -136,9 +135,12 @@
 		margin-top: 1rem;
 		padding-top: 1rem;
 	}
+	.clients h4 {
+		margin: 1rem 0 0.5rem;
+	}
 	ul {
 		border: var(--default-border);
-		border-radius: 5px;
+		border-radius: var(--radius);
 	}
 	li {
 		padding: 0.75rem;
