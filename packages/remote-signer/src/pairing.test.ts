@@ -97,6 +97,8 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 	};
 	const onSessionsChange = vi.fn<(snapshot: ClientSession[]) => void>();
 	const onError = vi.fn();
+	const onRequestReceived = vi.fn();
+	const onResponseAccepted = vi.fn();
 	const server = new RemoteSigner({
 		relays,
 		signer,
@@ -104,6 +106,8 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		rxNostr,
 		sessions,
 		onSessionsChange,
+		onRequestReceived,
+		onResponseAccepted,
 		onError
 	});
 	const emit = (
@@ -154,6 +158,8 @@ function setup(sessions?: ClientSession[], relays = [preferred], nip04?: Signer[
 		communicationSigner,
 		signer,
 		onSessionsChange,
+		onRequestReceived,
+		onResponseAccepted,
 		onError,
 		emit,
 		response: async (id: string) => JSON.parse((await responseCall(id))[1].content!),
@@ -241,9 +247,17 @@ it('pairs clients independently and consumes each bunker secret at most once', a
 
 it('restores detached sessions and updates the same subscription for client invitations', async () => {
 	const restored = { pubkey: alice, relays: [extra], metadata: { name: 'Alice' } };
-	const { server, relayUrls, forward, publish, publications, pubkey, onSessionsChange } = setup([
-		restored
-	]);
+	const {
+		server,
+		relayUrls,
+		forward,
+		publish,
+		publications,
+		pubkey,
+		onSessionsChange,
+		onResponseAccepted,
+		onRequestReceived
+	} = setup([restored]);
 	restored.relays.length = 0;
 	restored.metadata.name = 'external mutation';
 	await server.start();
@@ -263,6 +277,8 @@ it('restores detached sessions and updates the same subscription for client invi
 	expect(options?.signer).toBeInstanceOf(NoopSigner);
 	expect(options).toMatchObject({ weak: false, linger: 0 });
 	expect(publications[0].waitFor).toHaveBeenCalledWith('any');
+	expect(onResponseAccepted).toHaveBeenCalledExactlyOnceWith(event.id, bob, undefined);
+	expect(onRequestReceived).not.toHaveBeenCalled();
 
 	const snapshot = onSessionsChange.mock.calls[0][0];
 	snapshot[1].relays.length = 0;
@@ -281,7 +297,8 @@ it('restores detached sessions and updates the same subscription for client invi
 });
 
 it('deduplicates across relay changes and responds only to identifiable requests', async () => {
-	const { server, pubkey, communicationSigner, emit, response, publish } = setup();
+	const { server, pubkey, communicationSigner, emit, response, publish, onRequestReceived } =
+		setup();
 	await server.start();
 	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
 	emit(alice, { id: 'wrong', method: 'connect', params: [bob, secret] });
@@ -291,13 +308,65 @@ it('deduplicates across relay changes and responds only to identifiable requests
 	expect(await response('accepted')).toMatchObject({ result: 'ack' });
 	await server.connect(invitation(bob));
 	emit(alice, connect, 'duplicate');
-	emit(alice, { method: 'connect' });
+	emit(alice, { method: 'connect' }, 'missing-id');
 	emit(alice, { id: 'invalid', method: 'connect', params: [123] });
 	emit(alice, { id: 'unsupported', method: 'unsupported', params: [] });
 	expect(await response('invalid')).toMatchObject({ error: 'Invalid request.' });
 	expect(await response('unsupported')).toMatchObject({ error: 'Unsupported method.' });
 	expect(communicationSigner.nip44.decrypt).toHaveBeenCalledTimes(5);
+	expect(onRequestReceived.mock.calls.some(([eventId]) => eventId === 'missing-id')).toBe(false);
 	expect(publish).toHaveBeenCalledTimes(5);
+});
+
+it('reports diagnostic observer exceptions without interrupting request handling', async () => {
+	const {
+		server,
+		emit,
+		response,
+		communicationSigner,
+		onRequestReceived,
+		onResponseAccepted,
+		onError
+	} = setup([{ pubkey: alice, relays: [extra] }]);
+	onRequestReceived.mockImplementationOnce(() => {
+		throw new Error('private request observer error');
+	});
+	onResponseAccepted.mockImplementationOnce(() => {
+		throw new Error('private response observer error');
+	});
+	await server.start();
+	emit(alice, { id: 'invalid', method: 123 }, 'invalid-event-id');
+	expect(await response('invalid')).toEqual({ id: 'invalid', error: 'Invalid request.' });
+	expect(onRequestReceived).toHaveBeenCalledExactlyOnceWith('invalid-event-id', alice, undefined);
+	await vi.waitFor(() =>
+		expect(onError.mock.calls).toEqual([
+			[new Error('Remote signer request notification failed.')],
+			[new Error('Remote signer response notification failed.')]
+		])
+	);
+
+	communicationSigner.nip44.decrypt.mockRejectedValueOnce(new Error('private decryption error'));
+	emit(alice, { id: 'encrypted' });
+	await vi.waitFor(() =>
+		expect(onError).toHaveBeenLastCalledWith(
+			new Error('Remote signer request processing failed.')
+		)
+	);
+	expect(onRequestReceived).toHaveBeenCalledOnce();
+	expect(onResponseAccepted).toHaveBeenCalledOnce();
+});
+
+it('stops processing when the request notification disposes the server', async () => {
+	const { server, signer, communicationSigner, emit, publish, onRequestReceived, onError } =
+		setup([{ pubkey: alice, relays: [extra] }]);
+	onRequestReceived.mockImplementation(() => server.dispose());
+	await server.start();
+	emit(alice, { id: 'sign', method: 'sign_event', params: [JSON.stringify(template)] });
+	await vi.waitFor(() => expect(onRequestReceived).toHaveBeenCalledOnce());
+	expect(signer.signEvent).not.toHaveBeenCalled();
+	expect(communicationSigner.nip44.encrypt).not.toHaveBeenCalled();
+	expect(publish).not.toHaveBeenCalled();
+	expect(onError).not.toHaveBeenCalled();
 });
 
 it('keeps sessions when notification and publication fail', async () => {
@@ -317,7 +386,8 @@ it('keeps sessions when notification and publication fail', async () => {
 });
 
 it('keeps a bunker session and its consumed secret when the response fails', async () => {
-	const { server, pubkey, emit, response, publicationOutcome, onError } = setup();
+	const { server, pubkey, emit, response, publicationOutcome, onError, onResponseAccepted } =
+		setup();
 	publicationOutcome.mockReturnValueOnce('all-failed');
 	await server.start();
 	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
@@ -329,6 +399,7 @@ it('keeps a bunker session and its consumed secret when the response fails', asy
 		)
 	);
 	expect(server.getSessions().map((session) => session.pubkey)).toEqual([alice]);
+	expect(onResponseAccepted).not.toHaveBeenCalled();
 
 	emit(bob, { id: 'consumed', method: 'connect', params: [pubkey, secret] });
 	expect(await response('consumed')).toMatchObject({ error: 'Unauthorized.' });
@@ -494,17 +565,23 @@ it('handles authorized ping and public key requests using the user identity', as
 const template = { kind: 1, content: 'message', tags: [['t', 'example']], created_at: 0 };
 
 it('passes only event template fields to the user signer and signs the reply with the communication key', async () => {
-	const { server, signer, pubkey, userPubkey, emit, responseCall } = setup([
+	const { server, signer, pubkey, userPubkey, emit, responseCall, onRequestReceived } = setup([
 		{ pubkey: alice, relays: [extra] }
 	]);
 	await server.start();
-	emit(alice, {
-		id: 'sign',
-		method: 'sign_event',
-		params: [JSON.stringify({ ...template, pubkey: alice, id: 'ignored', sig: 'ignored' })]
-	});
+	emit(
+		alice,
+		{
+			id: 'sign',
+			method: 'sign_event',
+			params: [JSON.stringify({ ...template, pubkey: alice, id: 'ignored', sig: 'ignored' })]
+		},
+		'sign-event-id'
+	);
 	const [relays, reply] = await responseCall('sign');
 	expect(signer.signEvent).toHaveBeenCalledExactlyOnceWith(template);
+	expect(onRequestReceived).toHaveBeenCalledExactlyOnceWith('sign-event-id', alice, 'sign_event');
+	expect(onRequestReceived).toHaveBeenCalledBefore(signer.signEvent);
 	expect(relays).toEqual([extra]);
 	expect(reply.pubkey).toBe(pubkey);
 	const response = JSON.parse(reply.content!);
@@ -638,7 +715,8 @@ it('switches after relay acceptance and retains relays needed by other sessions'
 		relayUrls,
 		onSessionsChange,
 		publicationDelay,
-		publications
+		publications,
+		onResponseAccepted
 	} = setup(
 		[
 			{ pubkey: alice, relays: [extra, backup], metadata },
@@ -649,7 +727,7 @@ it('switches after relay acceptance and retains relays needed by other sessions'
 	const acceptance = Promise.withResolvers<void>();
 	publicationDelay.mockReturnValueOnce(acceptance.promise);
 	await server.start();
-	emit(alice, { id: 'switch', method: 'switch_relays', params: [] });
+	emit(alice, { id: 'switch', method: 'switch_relays', params: [] }, 'switch-event-id');
 	const [relays, event] = await responseCall('switch');
 	expect(relays).toEqual([extra, backup]);
 	expect(JSON.parse(event.content!)).toEqual({
@@ -660,6 +738,7 @@ it('switches after relay acceptance and retains relays needed by other sessions'
 	expect(server.getSessions()[0].relays).toEqual([extra, backup]);
 	expect(relayUrls()).toEqual([preferred, extra, backup]);
 	expect(onSessionsChange).not.toHaveBeenCalled();
+	expect(onResponseAccepted).not.toHaveBeenCalled();
 
 	acceptance.resolve();
 	await vi.waitFor(() =>
@@ -669,6 +748,7 @@ it('switches after relay acceptance and retains relays needed by other sessions'
 		])
 	);
 	expect(relayUrls()).toEqual([preferred, backup]);
+	expect(onResponseAccepted).toHaveBeenCalledExactlyOnceWith(event.id, alice, 'switch-event-id');
 });
 
 it.each([

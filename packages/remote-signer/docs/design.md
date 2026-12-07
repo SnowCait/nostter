@@ -64,6 +64,8 @@ export interface RemoteSignerOptions {
     rxNostr?: RxNostr;
     sessions?: readonly ClientSession[];
     onSessionsChange?: (sessions: ClientSession[]) => void;
+    onRequestReceived?: (eventId: string, clientPubkey: string, method?: string) => void;
+    onResponseAccepted?: (eventId: string, clientPubkey: string, requestEventId?: string) => void;
     onError?: (error: Error) => void;
 }
 
@@ -176,6 +178,8 @@ Verify incoming events and their destinations before deduplication, decryption, 
 
 Use RxNostr’s `uniq()` to deduplicate by event ID throughout the subscription’s lifetime. Decrypt requests with the communication signer’s NIP-44 implementation.
 
+Call `onRequestReceived` after successful decryption, parsing, and request ID validation, before authorization or dispatch. Pass the request event ID, client public key, and method when it is a string. Decryption failures continue to use `onError`.
+
 Check authorization before invoking protected operations. Suppress pending results after disposal. Operations already delegated to the signer cannot necessarily be canceled.
 
 ## Response delivery
@@ -190,6 +194,10 @@ Encrypt and sign responses with the communication signer. Publish with an operat
 Disposal suppresses pending responses.
 
 A failed pairing response leaves the session registered and any consumed secret spent. The server does not retry responses on its own.
+
+Call `onResponseAccepted` after `waitFor('any')` succeeds, with the response event ID, client public key, and request event ID when there is a corresponding request. Client invitations sent with `connect(url)` have no request event ID. The notification confirms that a relay accepted the event and does not indicate client receipt.
+
+Diagnostic callbacks receive no request parameters or response payloads. Report synchronous callback exceptions through `onError` using sanitized messages and continue protocol processing.
 
 ## Errors
 

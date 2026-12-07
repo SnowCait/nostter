@@ -207,6 +207,20 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 								);
 							}
 						},
+						onRequestReceived(eventId, clientPubkey, method) {
+							console.debug('[remote signer] Request received', {
+								eventId,
+								clientPubkey,
+								method
+							});
+						},
+						onResponseAccepted(eventId, clientPubkey, requestEventId) {
+							console.debug('[remote signer] Response accepted by relay', {
+								eventId,
+								clientPubkey,
+								requestEventId
+							});
+						},
 						onError(error) {
 							console.error('[remote signer] Server error:', error.message);
 							if (active()) {
