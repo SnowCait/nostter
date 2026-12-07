@@ -38,7 +38,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		bind:ref={trigger}
-		class="button-outlined client-menu-trigger"
+		class="client-menu-trigger"
 		aria-label={$_('remote-signer-service.client-actions', { values: { name: label ?? name } })}
 	>
 		<IconDotsVertical size={20} aria-hidden="true" />
@@ -105,6 +105,13 @@
 		width: 2.75rem;
 		height: 2.75rem;
 		padding: 0;
+		border: none;
+		background: transparent;
+		color: var(--accent-gray);
+	}
+	:global(.client-menu-trigger:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
 	:global(.remote-client-menu) {
 		z-index: 1000;
