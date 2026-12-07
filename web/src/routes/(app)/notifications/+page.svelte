@@ -13,10 +13,10 @@
 	import TimelineView from '../TimelineView.svelte';
 	import NotificationTimeline from './NotificationTimeline.svelte';
 	import {
-		IconAsterisk,
 		IconAt,
 		IconBell,
 		IconBolt,
+		IconDots,
 		IconHeart,
 		IconRepeat
 	} from '@tabler/icons-svelte-runes';
@@ -39,7 +39,7 @@
 		{ id: 'reposts', icon: IconRepeat, color: 'var(--green)' },
 		{ id: 'reactions', icon: IconHeart, color: 'var(--pink)' },
 		{ id: 'zaps', icon: IconBolt, color: 'var(--orange)' },
-		{ id: 'others', icon: IconAsterisk, color: 'var(--accent)' }
+		{ id: 'others', icon: IconDots, color: 'var(--accent)' }
 	];
 
 	const [send, receive] = crossfade({ duration: 250, easing: cubicInOut });
@@ -190,7 +190,12 @@
 <div use:melt={$root}>
 	<div use:melt={$list} class="tabs">
 		{#each triggers as triggerItem}
-			<button use:melt={$trigger(triggerItem.id)} class="trigger">
+			<button
+				use:melt={$trigger(triggerItem.id)}
+				class="trigger"
+				title={$_(`notifications.tabs.${triggerItem.id}`)}
+				aria-label={$_(`notifications.tabs.${triggerItem.id}`)}
+			>
 				<triggerItem.icon size={20} color={triggerItem.color} />
 				{#if $value == triggerItem.id}
 					<div
