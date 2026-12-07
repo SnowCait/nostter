@@ -29,6 +29,8 @@ export interface RemoteSignerOptions {
 	rxNostr?: RxNostr;
 	sessions?: readonly ClientSession[];
 	onSessionsChange?: (sessions: ClientSession[]) => void;
+	onRequestReceived?: (eventId: string, clientPubkey: string, method?: string) => void;
+	onResponseAccepted?: (eventId: string, clientPubkey: string, requestEventId?: string) => void;
 	/** Reports background failures after startup. */
 	onError?: (error: Error) => void;
 }
@@ -198,6 +200,19 @@ export class RemoteSigner {
 		}
 
 		const request = parseJson(plaintext);
+		const method =
+			request && typeof request === 'object' && 'method' in request
+				? request.method
+				: undefined;
+		try {
+			this.#options.onRequestReceived?.(
+				event.id,
+				event.pubkey,
+				...(typeof method === 'string' ? [method] : [])
+			);
+		} catch {
+			this.#reportError('Remote signer request notification failed.');
+		}
 		if (
 			!request ||
 			typeof request !== 'object' ||
@@ -211,7 +226,6 @@ export class RemoteSigner {
 		const session = this.#sessions.get(event.pubkey);
 		let relays = session?.relays;
 		let reply: { result: string } | { error: string };
-		const method = 'method' in request ? request.method : undefined;
 		const params = 'params' in request ? request.params : undefined;
 		if (typeof method !== 'string' || !method) {
 			reply = { error: 'Invalid request.' };
@@ -233,7 +247,7 @@ export class RemoteSigner {
 			}
 		} else if (method === 'logout' && session) {
 			try {
-				await this.#respond(session.relays, event.pubkey, { id, result: 'ack' });
+				await this.#respond(session.relays, event.pubkey, { id, result: 'ack' }, event.id);
 			} finally {
 				if (!this.#disposed && this.#sessions.get(event.pubkey) === session) {
 					this.revoke(event.pubkey);
@@ -246,7 +260,7 @@ export class RemoteSigner {
 			const preferred = new RelaySet(this.#options.relays);
 			const changed = current.symmetricDifference(preferred).size !== 0;
 			const result = changed ? JSON.stringify(this.#options.relays) : 'null';
-			await this.#respond(currentRelays, event.pubkey, { id, result });
+			await this.#respond(currentRelays, event.pubkey, { id, result }, event.id);
 			if (
 				changed &&
 				!this.#disposed &&
@@ -261,7 +275,7 @@ export class RemoteSigner {
 			reply = await executeSignerMethod(this.#options.signer, method, params);
 		}
 		if (!this.#disposed) {
-			await this.#respond(relays ?? [from], event.pubkey, { id, ...reply });
+			await this.#respond(relays ?? [from], event.pubkey, { id, ...reply }, event.id);
 		}
 	}
 
@@ -294,7 +308,8 @@ export class RemoteSigner {
 	async #respond(
 		relays: readonly string[],
 		pubkey: string,
-		response: { id: string } & ({ result: string } | { error: string })
+		response: { id: string } & ({ result: string } | { error: string }),
+		requestEventId?: string
 	): Promise<void> {
 		const { rxNostr } = this.#runningConnection();
 		const signer = this.#options.communicationSigner;
@@ -320,6 +335,15 @@ export class RemoteSigner {
 		}
 		await publication.waitFor('any');
 		this.#runningConnection();
+		try {
+			this.#options.onResponseAccepted?.(
+				event.id,
+				pubkey,
+				...(requestEventId === undefined ? [] : [requestEventId])
+			);
+		} catch {
+			this.#reportError('Remote signer response notification failed.');
+		}
 	}
 
 	async #start(): Promise<void> {
