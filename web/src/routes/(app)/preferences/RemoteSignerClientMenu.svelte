@@ -19,7 +19,9 @@
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (saving) return;
+		if (saving) {
+			return;
+		}
 		saving = true;
 		failed = false;
 		try {
@@ -47,7 +49,9 @@
 			align="end"
 			sideOffset={4}
 			onCloseAutoFocus={(event) => {
-				if (open) event.preventDefault();
+				if (open) {
+					event.preventDefault();
+				}
 			}}
 		>
 			<DropdownMenu.Item onSelect={edit}
