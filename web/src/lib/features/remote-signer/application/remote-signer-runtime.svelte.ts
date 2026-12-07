@@ -380,6 +380,13 @@ export const remoteSigner = {
 			observe(account);
 		}
 	},
+	async connect(url: string): Promise<void> {
+		const server = run?.server;
+		if (status !== 'running' || !server) {
+			throw new Error('The remote signer is not running.');
+		}
+		await server.connect(url);
+	},
 	createBunkerUrl(): string | undefined {
 		if (status === 'running') {
 			return run?.server?.createBunkerUrl();

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onDestroy } from 'svelte';
+	import { parseNostrConnectURI } from '@nostter/nostr-protocol';
 	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
 	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
 	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
@@ -17,8 +18,29 @@
 
 	let copied = $state(false);
 	let copyFailed = $state(false);
+	let connectionUrl = $state('');
+	let connecting = $state(false);
+	let connectionFailed = $state(false);
+	let validConnectionUrl = $derived(Boolean(parseNostrConnectURI(connectionUrl.trim())));
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(copyTimer));
+
+	async function connect(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (connecting || !validConnectionUrl) {
+			return;
+		}
+		connecting = true;
+		connectionFailed = false;
+		try {
+			await remoteSigner.connect(connectionUrl.trim());
+			connectionUrl = '';
+		} catch {
+			connectionFailed = true;
+		} finally {
+			connecting = false;
+		}
+	}
 
 	async function copy(): Promise<void> {
 		copyFailed = false;
@@ -72,7 +94,11 @@
 		{/if}
 	</div>
 	{#if remoteSigner.enabled && remoteSigner.status === 'running'}
-		<div class="clients">
+		<div class="connect-client">
+			<h4>{$_('remote-signer-service.connect-client')}</h4>
+			<p>{$_('remote-signer-service.connect-methods')}</p>
+			<h5>{$_('remote-signer-service.use-bunker-url')}</h5>
+			<p>{$_('remote-signer-service.bunker-instructions')}</p>
 			<button class="button-outlined" onclick={copy} disabled={copied}>
 				{#if copied}<IconCheck size={16} aria-hidden="true" />{:else}<IconCopy
 						size={16}
@@ -81,6 +107,28 @@
 				{$_('remote-signer-service.copy')}
 			</button>
 			{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
+			<h5>{$_('remote-signer-service.use-nostr-connect-url')}</h5>
+			<p>{$_('remote-signer-service.nostr-connect-instructions')}</p>
+			<form onsubmit={connect}>
+				<input
+					type="text"
+					inputmode="url"
+					autocomplete="off"
+					spellcheck={false}
+					aria-label={$_('remote-signer-service.nostr-connect-url')}
+					placeholder="nostrconnect://..."
+					bind:value={connectionUrl}
+					disabled={connecting}
+				/>
+				<button type="submit" disabled={connecting || !validConnectionUrl}>
+					{$_('remote-signer-service.connect')}
+				</button>
+			</form>
+			{#if connectionFailed}
+				<p role="alert">{$_('remote-signer-service.connect-error')}</p>
+			{/if}
+		</div>
+		<div class="clients">
 			<h4>{$_('remote-signer-service.authorized-clients')}</h4>
 			{#if remoteSigner.sessions.length}
 				<ul class="clear">
@@ -145,10 +193,24 @@
 		align-items: center;
 		gap: 0.25rem;
 	}
+	.connect-client,
 	.clients {
 		border-top: var(--default-border);
 		margin-top: 1rem;
 		padding-top: 1rem;
+	}
+	.connect-client h5 {
+		margin-top: 1rem;
+		font-size: inherit;
+	}
+	.connect-client form {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.connect-client input {
+		flex: 1;
+		min-width: 0;
 	}
 	.clients h4 {
 		margin: 1rem 0 0.5rem;
