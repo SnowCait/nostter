@@ -6,6 +6,7 @@ export interface RemoteSignerSettings {
 	pubkey: string;
 	secretKey: string;
 	sessions: ClientSession[];
+	labels?: Record<string, string>;
 }
 
 // An account has a record only while its server is enabled.

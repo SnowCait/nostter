@@ -207,10 +207,15 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		expect(verifyEvent({ ...signed })).toBe(true);
 
 		const clients = page.getByRole('listitem').filter({
-			has: page.getByRole('button', { name: 'Revoke access for Unknown client' })
+			has: page.getByText('Unknown client', { exact: true })
 		});
-		await expect(clients).toHaveCount(1);
-		await expect(clients).toHaveText('Unknown client Revoke access');
+		await expect(clients.getByText('Unknown client', { exact: true })).toBeVisible();
+		await clients.getByRole('button', { name: 'Actions for Unknown client' }).click();
+		await page.getByRole('menuitem', { name: 'Edit label' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Edit label' });
+		await dialog.getByRole('textbox', { name: 'Label' }).fill('My phone');
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(clients.getByText('My phone', { exact: true })).toBeVisible();
 		await copy.click();
 		await expect(copy).toBeDisabled();
 		const secondBunker = await parseBunkerInput(
@@ -228,15 +233,14 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 				image: 'https://client.example/icon.png'
 			});
 			const secondRow = page.getByRole('listitem').filter({
-				has: page.getByRole('button', { name: 'Revoke access for Example client' })
+				has: page.getByRole('button', { name: 'Actions for Example client' })
 			});
 			await expect(secondRow.getByText('Example client', { exact: true })).toBeVisible();
 			await expect(secondRow.getByText('client.example', { exact: true })).toBeVisible();
 			await expect(secondRow.locator('img')).toBeHidden();
 			await expect(secondRow.locator('svg.tabler-icon-app-window')).toBeVisible();
-			await secondRow
-				.getByRole('button', { name: 'Revoke access for Example client' })
-				.click();
+			await secondRow.getByRole('button', { name: 'Actions for Example client' }).click();
+			await page.getByRole('menuitem', { name: 'Revoke access' }).click();
 			await expect(secondRow).toHaveCount(0);
 			await expect(clients).toBeVisible();
 			await expect(secondClient.ping()).rejects.toEqual('Unauthorized.');
@@ -264,12 +268,17 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await page.reload();
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
-		await expect(
-			other.getByRole('button', { name: 'Revoke access for Unknown client' })
-		).toBeVisible();
-		await expect(
-			other.getByRole('button', { name: 'Revoke access for Example client' })
-		).toHaveCount(0);
+		await expect(other.getByRole('button', { name: 'Actions for My phone' })).toBeVisible();
+		await expect(other.getByRole('button', { name: 'Actions for Example client' })).toHaveCount(
+			0
+		);
+		await other.getByRole('button', { name: 'Actions for My phone' }).click();
+		await other.getByRole('menuitem', { name: 'Edit label' }).click();
+		const restoredDialog = other.getByRole('dialog', { name: 'Edit label' });
+		await expect(restoredDialog.getByRole('textbox', { name: 'Label' })).toHaveValue(
+			'My phone'
+		);
+		await restoredDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		await client.ping();
 

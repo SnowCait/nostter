@@ -213,3 +213,60 @@ it('keeps running after a request failure and stops after subscription terminati
 	expect(dispose).toHaveBeenCalledOnce();
 	expect(await accounts.get(pubkey)).toEqual(settings);
 });
+
+it('keeps label and session changes ordered and drops labels when a client is removed', async () => {
+	await login(pubkey);
+	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
+	const client = sessions[0].pubkey;
+	const { onSessionsChange } = constructed.mock.lastCall![0];
+	const changed = [{ pubkey: client, relays: ['wss://new.example/'] }];
+
+	const setting = remoteSigner.setLabel(client, '  My phone  ');
+	onSessionsChange?.(changed);
+	await setting;
+	expect(remoteSigner.getLabel(client)).toBe('My phone');
+	await vi.waitFor(async () =>
+		expect(await accounts.get(pubkey)).toEqual({
+			...settings,
+			sessions: changed,
+			labels: { [client]: 'My phone' }
+		})
+	);
+
+	await remoteSigner.setLabel(client, 'Tablet');
+	expect(remoteSigner.getLabel(client)).toBe('Tablet');
+	await remoteSigner.setLabel(client, '   ');
+	expect(remoteSigner.getLabel(client)).toBeUndefined();
+	await remoteSigner.setLabel(client, 'Tablet');
+
+	onSessionsChange?.([]);
+	onSessionsChange?.(changed);
+	await vi.waitFor(async () =>
+		expect(await accounts.get(pubkey)).toEqual({ ...settings, sessions: changed, labels: {} })
+	);
+	expect(remoteSigner.getLabel(client)).toBeUndefined();
+	expect(remoteSigner.status).toBe('running');
+	await remoteSigner.stop();
+	expect(await accounts.get(pubkey)).toEqual({ ...settings, sessions: changed, labels: {} });
+});
+
+it('preserves sessions and accepts subsequent writes after a label save fails', async () => {
+	await login(pubkey);
+	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
+	const client = sessions[0].pubkey;
+	const onUpdate = vi.fn().mockImplementationOnce(() => {
+		throw new Error('private write failure');
+	});
+	accounts.hook('updating', onUpdate);
+	try {
+		await expect(remoteSigner.setLabel(client, 'My phone')).rejects.toThrow();
+		expect(remoteSigner.getLabel(client)).toBeUndefined();
+		expect(remoteSigner.status).toBe('running');
+		expect(dispose).not.toHaveBeenCalled();
+		expect(await accounts.get(pubkey)).toEqual(settings);
+		await remoteSigner.setLabel(client, 'Tablet');
+		expect(await accounts.get(pubkey)).toEqual({ ...settings, labels: { [client]: 'Tablet' } });
+	} finally {
+		accounts.hook('updating').unsubscribe(onUpdate);
+	}
+});

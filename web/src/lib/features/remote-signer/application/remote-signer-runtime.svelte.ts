@@ -29,6 +29,7 @@ type Run = {
 const { accounts } = remoteSignerDb;
 let enabled = $state(false);
 let clientSessions = $state.raw<readonly ClientSession[]>([]);
+let labels = $state.raw<Record<string, string>>({});
 let status = $state<'idle' | 'waiting' | 'starting' | 'running' | 'error'>('idle');
 let account: Account | undefined;
 let run: Run | undefined;
@@ -41,6 +42,7 @@ function stopRun(): Promise<void> | undefined {
 	const previous = run;
 	run = undefined;
 	clientSessions = [];
+	labels = {};
 	try {
 		if (previous?.server) {
 			console.debug('[remote signer] Stopping server');
@@ -111,7 +113,20 @@ async function saveSessions(
 		.equals(owner.pubkey)
 		.filter((saved) => saved.secretKey === secretKey);
 	try {
-		await credentials.modify({ sessions });
+		let savedLabels: Record<string, string> | undefined;
+		await credentials.modify((saved) => {
+			saved.sessions = sessions;
+			if (saved.labels) {
+				const authorized = new Set(sessions.map(({ pubkey }) => pubkey));
+				savedLabels = Object.fromEntries(
+					Object.entries(saved.labels).filter(([pubkey]) => authorized.has(pubkey))
+				);
+				saved.labels = savedLabels;
+			}
+		});
+		if (run === attempt && savedLabels) {
+			labels = savedLabels;
+		}
 	} catch {
 		console.error('[remote signer] Failed to save sessions');
 		if (run === attempt) {
@@ -207,6 +222,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					await server.start();
 					if (active()) {
 						clientSessions = server.getSessions();
+						labels = settings.labels ?? {};
 						status = 'running';
 						console.debug('[remote signer] Server started');
 					}
@@ -247,6 +263,51 @@ function stop(): Promise<void> | undefined {
 export const remoteSigner = {
 	get sessions() {
 		return clientSessions;
+	},
+	getLabel(pubkey: string): string | undefined {
+		return labels[pubkey];
+	},
+	async setLabel(pubkey: string, value: string): Promise<void> {
+		const owner = account;
+		const attempt = run;
+		if (
+			!owner ||
+			!attempt?.secretKey ||
+			status !== 'running' ||
+			!clientSessions.some((session) => session.pubkey === pubkey)
+		) {
+			throw new Error('Client is no longer available');
+		}
+		const { secretKey } = attempt;
+		const label = value.trim();
+		const saving = (attempt.saving ?? Promise.resolve()).then(async () => {
+			let savedLabels: Record<string, string> = {};
+			const updated = await accounts
+				.where('pubkey')
+				.equals(owner.pubkey)
+				.filter(
+					(saved) =>
+						saved.secretKey === secretKey &&
+						saved.sessions.some((session) => session.pubkey === pubkey)
+				)
+				.modify((saved) => {
+					savedLabels = { ...saved.labels };
+					if (label) {
+						savedLabels[pubkey] = label;
+					} else {
+						delete savedLabels[pubkey];
+					}
+					saved.labels = savedLabels;
+				});
+			if (!updated) {
+				throw new Error('Client is no longer available');
+			}
+			if (run === attempt) {
+				labels = savedLabels;
+			}
+		});
+		attempt.saving = saving.catch(() => {});
+		await saving;
 	},
 	revoke(pubkey: string): void {
 		if (status === 'running') {

@@ -7,6 +7,7 @@
 	import IconAppWindow from '@tabler/icons-svelte-runes/icons/app-window';
 	import { isHttpUrl } from '$lib/url';
 	import { page } from '$app/state';
+	import RemoteSignerClientMenu from './RemoteSignerClientMenu.svelte';
 
 	interface Props {
 		canEnable: boolean;
@@ -89,6 +90,7 @@
 						{@const name =
 							metadata?.name || host || $_('remote-signer-service.unknown-client')}
 						{@const image = URL.parse(metadata?.image ?? '')}
+						{@const label = remoteSigner.getLabel(pubkey)}
 						<li>
 							<div class="client-icon" aria-hidden="true">
 								<IconAppWindow size={24} />
@@ -106,14 +108,9 @@
 							<div class="client-info">
 								<strong>{name}</strong>
 								{#if metadata?.name && host}<span>{host}</span>{/if}
+								{#if label}<span>{label}</span>{/if}
 							</div>
-							<button
-								class="button-outlined button-small"
-								onclick={() => remoteSigner.revoke(pubkey)}
-								aria-label={$_('remote-signer-service.revoke-client', {
-									values: { name }
-								})}>{$_('remote-signer-service.revoke')}</button
-							>
+							<RemoteSignerClientMenu {pubkey} {name} {label} />
 						</li>
 					{/each}
 				</ul>
@@ -192,9 +189,6 @@
 	.client-info strong,
 	.client-info span {
 		display: block;
-	}
-	li button {
-		flex-shrink: 0;
 	}
 
 	p {
