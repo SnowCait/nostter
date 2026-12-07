@@ -590,6 +590,7 @@
 		}
 	},
 	"remote-signer-service": {
+		"unknown-client": "不明なクライアント",
 		"authorized-clients": "認可済みクライアント",
 		"no-authorized-clients": "認可済みのクライアントはありません。",
 		"revoke": "認可を解除",

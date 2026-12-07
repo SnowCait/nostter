@@ -591,6 +591,7 @@
 		}
 	},
 	"remote-signer-service": {
+		"unknown-client": "Unknown client",
 		"title": "Work as Remote Signer",
 		"description": "This feature only works while %s is open on your device.",
 		"extension": "If you are logged in with Nostr extension, you need to grant permission for operations in advance.",

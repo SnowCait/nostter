@@ -108,6 +108,7 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 	await context.route('https://ephemeral.snowflare.cc/', (route) =>
 		route.fulfill({ json: { name: 'Local E2E relay' } })
 	);
+	await context.route('https://client.example/icon.png', (route) => route.abort());
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await context.addInitScript(() => {
 		Reflect.deleteProperty(globalThis, 'DisposableStack');
@@ -210,7 +211,7 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			.getByRole('listitem')
 			.filter({ has: page.getByText(clientNpub, { exact: true }) });
 		await expect(clients).toHaveCount(1);
-		await expect(clients).toHaveText(`${clientNpub} Revoke access`);
+		await expect(clients.getByText('Unknown client', { exact: true })).toBeVisible();
 		await copy.click();
 		await expect(copy).toBeDisabled();
 		const secondBunker = await parseBunkerInput(
@@ -223,9 +224,19 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			relays: [e2eRelayUrl]
 		});
 		try {
-			await secondClient.connect({ name: 'Example client' });
-			const secondRow = page.getByRole('listitem').filter({ hasText: secondNpub });
+			await secondClient.connect({
+				name: 'Example client',
+				url: 'https://client.example/path',
+				image: 'https://client.example/icon.png'
+			});
+			const secondRow = page.getByRole('listitem').filter({
+				has: page.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+			});
 			await expect(secondRow.getByText('Example client', { exact: true })).toBeVisible();
+			await expect(secondRow.getByText('client.example', { exact: true })).toBeVisible();
+			await expect(secondRow.getByText(secondNpub, { exact: true })).toHaveCount(0);
+			await expect(secondRow.locator('img')).toBeHidden();
+			await expect(secondRow.locator('svg.tabler-icon-app-window')).toBeVisible();
 			await secondRow
 				.getByRole('button', { name: `Revoke access for ${secondNpub}` })
 				.click();

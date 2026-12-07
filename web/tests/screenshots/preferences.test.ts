@@ -10,9 +10,21 @@ const clients = [
 	{
 		pubkey: getPublicKey(new Uint8Array(32).fill(42)),
 		relays: ['wss://ephemeral.snowflare.cc/'],
-		metadata: { name: 'Example client' }
+		metadata: {
+			name: 'Example client',
+			url: 'https://client.example/path',
+			image: 'https://client.example/icon.svg'
+		}
 	},
-	{ pubkey: getPublicKey(new Uint8Array(32).fill(43)), relays: ['wss://ephemeral.snowflare.cc/'] }
+	{
+		pubkey: getPublicKey(new Uint8Array(32).fill(43)),
+		relays: ['wss://ephemeral.snowflare.cc/']
+	},
+	{
+		pubkey: getPublicKey(new Uint8Array(32).fill(44)),
+		relays: ['wss://ephemeral.snowflare.cc/'],
+		metadata: { url: 'https://another.example/path' }
+	}
 ];
 
 test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
@@ -117,11 +129,15 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 				await expect(settings.getByText('No authorized clients.')).toBeVisible();
 			} else {
 				await expect(settings.getByText('Example client', { exact: true })).toBeVisible();
-				for (const client of clients) {
-					await expect(
-						settings.getByText(nip19.npubEncode(client.pubkey), { exact: true })
-					).toBeVisible();
-				}
+				await expect(settings.getByText('client.example', { exact: true })).toBeVisible();
+				await expect(settings.getByText('another.example', { exact: true })).toBeVisible();
+				await expect(settings.getByText('Unknown client', { exact: true })).toBeVisible();
+				await expect(
+					settings.getByText(nip19.npubEncode(clients[1].pubkey), { exact: true })
+				).toBeVisible();
+				await expect(
+					settings.locator('img[src="https://client.example/icon.svg"]')
+				).toHaveJSProperty('naturalWidth', 192);
 			}
 		}
 		await page.mouse.move(0, 0);
