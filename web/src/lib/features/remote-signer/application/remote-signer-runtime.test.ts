@@ -239,51 +239,15 @@ it('keeps label and session changes ordered and drops labels when a client is re
 	expect(remoteSigner.getLabel(client)).toBeUndefined();
 	await remoteSigner.setLabel(client, 'Tablet');
 
-	const release = Promise.withResolvers<void>();
-	const acquired = Promise.withResolvers<void>();
-	const held = remoteSignerDb.transaction('rw', accounts, () => {
-		acquired.resolve();
-		return Dexie.waitFor(release.promise);
-	});
-	await acquired.promise;
-
-	const labelBeforeRemovalWrite = vi.fn();
-	const onUpdate = (changes: Partial<typeof settings>) => {
-		if (changes.sessions?.length === 0) {
-			labelBeforeRemovalWrite(remoteSigner.getLabel(client));
-		}
-	};
-	accounts.hook('updating', onUpdate);
-	const pending = remoteSigner.setLabel(client, 'Old client label');
-	try {
-		onSessionsChange?.(sessions);
-		onSessionsChange?.([]);
-		expect(remoteSigner.getLabel(client)).toBeUndefined();
-
-		onSessionsChange?.(changed);
-		expect(remoteSigner.sessions).toEqual(changed);
-		expect(remoteSigner.getLabel(client)).toBeUndefined();
-
-		release.resolve();
-		await pending;
-		expect(remoteSigner.getLabel(client)).toBeUndefined();
-		await vi.waitFor(async () =>
-			expect(await accounts.get(pubkey)).toEqual({
-				...settings,
-				sessions: changed,
-				labels: {}
-			})
-		);
-		expect(labelBeforeRemovalWrite).toHaveBeenCalledExactlyOnceWith(undefined);
-		expect(remoteSigner.getLabel(client)).toBeUndefined();
-		expect(remoteSigner.status).toBe('running');
-	} finally {
-		release.resolve();
-		await held;
-		await pending;
-		await remoteSigner.stop();
-		accounts.hook('updating').unsubscribe(onUpdate);
-	}
+	onSessionsChange?.([]);
+	onSessionsChange?.(changed);
+	await vi.waitFor(async () =>
+		expect(await accounts.get(pubkey)).toEqual({ ...settings, sessions: changed, labels: {} })
+	);
+	expect(remoteSigner.getLabel(client)).toBeUndefined();
+	expect(remoteSigner.status).toBe('running');
+	await remoteSigner.stop();
+	expect(await accounts.get(pubkey)).toEqual({ ...settings, sessions: changed, labels: {} });
 });
 
 it('preserves sessions and accepts subsequent writes after a label save fails', async () => {

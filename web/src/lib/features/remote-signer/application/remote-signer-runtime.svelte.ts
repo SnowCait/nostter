@@ -29,20 +29,13 @@ type Run = {
 const { accounts } = remoteSignerDb;
 let enabled = $state(false);
 let clientSessions = $state.raw<readonly ClientSession[]>([]);
-// Preserve entry identity across updates so pending label writes
-// cannot affect a newly authorized session with the same public key.
-let labels = $state<Record<string, { value?: string }>>({});
+let labels = $state.raw<Record<string, string>>({});
 let status = $state<'idle' | 'waiting' | 'starting' | 'running' | 'error'>('idle');
 let account: Account | undefined;
 let run: Run | undefined;
 
 function isCurrent(owner: Account): boolean {
 	return account === owner;
-}
-
-function updateSessions(sessions: ClientSession[]): void {
-	clientSessions = sessions;
-	labels = Object.fromEntries(sessions.map(({ pubkey }) => [pubkey, labels[pubkey] ?? {}]));
 }
 
 function stopRun(): Promise<void> | undefined {
@@ -120,15 +113,20 @@ async function saveSessions(
 		.equals(owner.pubkey)
 		.filter((saved) => saved.secretKey === secretKey);
 	try {
+		let savedLabels: Record<string, string> | undefined;
 		await credentials.modify((saved) => {
 			saved.sessions = sessions;
 			if (saved.labels) {
 				const authorized = new Set(sessions.map(({ pubkey }) => pubkey));
-				saved.labels = Object.fromEntries(
+				savedLabels = Object.fromEntries(
 					Object.entries(saved.labels).filter(([pubkey]) => authorized.has(pubkey))
 				);
+				saved.labels = savedLabels;
 			}
 		});
+		if (run === attempt && savedLabels) {
+			labels = savedLabels;
+		}
 	} catch {
 		console.error('[remote signer] Failed to save sessions');
 		if (run === attempt) {
@@ -194,9 +192,6 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					}
 					const { secretKey, sessions } = settings;
 					attempt.secretKey = secretKey;
-					labels = Object.fromEntries(
-						sessions.map(({ pubkey }) => [pubkey, { value: settings.labels?.[pubkey] }])
-					);
 
 					const server = new RemoteSigner({
 						signer,
@@ -205,7 +200,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 						sessions,
 						onSessionsChange(sessions) {
 							if (active()) {
-								updateSessions(sessions);
+								clientSessions = sessions;
 								// The library reports detached snapshots synchronously and does not await persistence.
 								attempt.saving = (attempt.saving ?? Promise.resolve()).then(() =>
 									saveSessions(owner, attempt, secretKey, sessions)
@@ -226,7 +221,8 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					attempt.server = server;
 					await server.start();
 					if (active()) {
-						updateSessions(server.getSessions());
+						clientSessions = server.getSessions();
+						labels = settings.labels ?? {};
 						status = 'running';
 						console.debug('[remote signer] Server started');
 					}
@@ -269,18 +265,23 @@ export const remoteSigner = {
 		return clientSessions;
 	},
 	getLabel(pubkey: string): string | undefined {
-		return labels[pubkey]?.value;
+		return labels[pubkey];
 	},
 	async setLabel(pubkey: string, value: string): Promise<void> {
 		const owner = account;
 		const attempt = run;
-		const entry = labels[pubkey];
-		if (!owner || !attempt?.secretKey || status !== 'running' || !entry) {
+		if (
+			!owner ||
+			!attempt?.secretKey ||
+			status !== 'running' ||
+			!clientSessions.some((session) => session.pubkey === pubkey)
+		) {
 			throw new Error('Client is no longer available');
 		}
 		const { secretKey } = attempt;
 		const label = value.trim();
 		const saving = (attempt.saving ?? Promise.resolve()).then(async () => {
+			let savedLabels: Record<string, string> = {};
 			const updated = await accounts
 				.where('pubkey')
 				.equals(owner.pubkey)
@@ -290,7 +291,7 @@ export const remoteSigner = {
 						saved.sessions.some((session) => session.pubkey === pubkey)
 				)
 				.modify((saved) => {
-					const savedLabels = { ...saved.labels };
+					savedLabels = { ...saved.labels };
 					if (label) {
 						savedLabels[pubkey] = label;
 					} else {
@@ -301,7 +302,9 @@ export const remoteSigner = {
 			if (!updated) {
 				throw new Error('Client is no longer available');
 			}
-			entry.value = label || undefined;
+			if (run === attempt) {
+				labels = savedLabels;
+			}
 		});
 		attempt.saving = saving.catch(() => {});
 		await saving;
