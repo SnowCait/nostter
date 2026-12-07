@@ -109,8 +109,7 @@
 										host ||
 										$_('remote-signer-service.unknown-client')}</strong
 								>
-								{#if metadata?.name && host}<span>{host}</span
-									>{:else if !metadata?.name && !host}<span>{npub}</span>{/if}
+								{#if metadata?.name && host}<span>{host}</span>{/if}
 							</div>
 							<button
 								class="button-outlined button-small"
@@ -167,6 +166,7 @@
 	}
 	li {
 		padding: 0.75rem;
+		gap: 0.5rem;
 	}
 	li + li {
 		border-top: var(--default-border);

@@ -209,9 +209,9 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 
 		const clients = page
 			.getByRole('listitem')
-			.filter({ has: page.getByText(clientNpub, { exact: true }) });
+			.filter({ has: page.getByRole('button', { name: `Revoke access for ${clientNpub}` }) });
 		await expect(clients).toHaveCount(1);
-		await expect(clients.getByText('Unknown client', { exact: true })).toBeVisible();
+		await expect(clients).toHaveText('Unknown client Revoke access');
 		await copy.click();
 		await expect(copy).toBeDisabled();
 		const secondBunker = await parseBunkerInput(
@@ -267,8 +267,12 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await page.reload();
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
-		await expect(other.getByText(clientNpub, { exact: true })).toBeVisible();
-		await expect(other.getByText(secondNpub, { exact: true })).toHaveCount(0);
+		await expect(
+			other.getByRole('button', { name: `Revoke access for ${clientNpub}` })
+		).toBeVisible();
+		await expect(
+			other.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+		).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		await client.ping();
 

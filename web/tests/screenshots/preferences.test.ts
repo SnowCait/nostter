@@ -133,9 +133,6 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 				await expect(settings.getByText('another.example', { exact: true })).toBeVisible();
 				await expect(settings.getByText('Unknown client', { exact: true })).toBeVisible();
 				await expect(
-					settings.getByText(nip19.npubEncode(clients[1].pubkey), { exact: true })
-				).toBeVisible();
-				await expect(
 					settings.locator('img[src="https://client.example/icon.svg"]')
 				).toHaveJSProperty('naturalWidth', 192);
 			}
