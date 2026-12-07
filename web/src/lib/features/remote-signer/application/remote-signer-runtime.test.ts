@@ -50,6 +50,7 @@ async function login(pubkey: string, withSigner = true) {
 beforeEach(async () => {
 	vi.resetAllMocks();
 	start.mockResolvedValue(undefined);
+	getSessions.mockReturnValue(sessions);
 	await accounts.put(settings);
 });
 
@@ -75,6 +76,9 @@ it('preserves stored credentials on startup failure and retries with a new insta
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	expect(constructed).toHaveBeenCalledTimes(2);
 	expect(constructed.mock.lastCall?.[0].sessions).toEqual(sessions);
+	expect(remoteSigner.sessions).toEqual(sessions);
+	await remoteSigner.stop();
+	expect(remoteSigner.sessions).toEqual([]);
 });
 
 it('requires NIP-44 even when a record exists for the account', async () => {
@@ -94,14 +98,16 @@ it('ignores stale startup and callbacks after switching accounts', async () => {
 
 	const nextAccount = 'f'.repeat(64);
 	await accounts.put({ ...settings, pubkey: nextAccount, sessions: [] });
+	getSessions.mockReturnValue([]);
 	await login(nextAccount);
 	expect(dispose).toHaveBeenCalledOnce();
 	pending.resolve();
-	previous.onSessionsChange?.([]);
 	previous.onError?.(new Error('stale'));
 
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
+	previous.onSessionsChange?.([{ pubkey: 'c'.repeat(64), relays: ['wss://other.example/'] }]);
 	expect(constructed).toHaveBeenCalledTimes(2);
+	expect(remoteSigner.sessions).toEqual([]);
 	expect(await accounts.get(pubkey)).toEqual(settings);
 	expect(await accounts.get(nextAccount)).toEqual({
 		...settings,

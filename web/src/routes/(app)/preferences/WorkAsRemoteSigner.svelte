@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onDestroy } from 'svelte';
+	import { npubEncode } from 'nostr-tools/nip19';
 	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
 	import { IconCheck } from '@tabler/icons-svelte-runes';
 	import { page } from '$app/state';
@@ -52,6 +53,26 @@
 				{$_('remote-signer-service.copy')}{#if copied}<IconCheck size={16} />{/if}
 			</button>
 			{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
+			<h4>{$_('remote-signer-service.authorized-clients')}</h4>
+			{#if remoteSigner.sessions.length}
+				<ul>
+					{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
+						{@const npub = npubEncode(pubkey)}
+						<li>
+							{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
+							<code>{npub}</code>
+							<button
+								onclick={() => remoteSigner.revoke(pubkey)}
+								aria-label={$_('remote-signer-service.revoke-client', {
+									values: { npub }
+								})}>{$_('remote-signer-service.revoke')}</button
+							>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>{$_('remote-signer-service.no-authorized-clients')}</p>
+			{/if}
 		{/if}
 		<button onclick={() => remoteSigner.disable()}>{$_('remote-signer-service.disable')}</button
 		>
@@ -61,6 +82,11 @@
 {/if}
 
 <style>
+	li {
+		margin-block: 0.5rem;
+		overflow-wrap: anywhere;
+	}
+
 	p {
 		margin: 0.5rem 0;
 	}

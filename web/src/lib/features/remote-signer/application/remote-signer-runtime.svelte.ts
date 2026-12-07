@@ -28,6 +28,7 @@ type Run = {
 
 const { accounts } = remoteSignerDb;
 let enabled = $state(false);
+let clientSessions = $state.raw<readonly ClientSession[]>([]);
 let status = $state<'idle' | 'waiting' | 'starting' | 'running' | 'error'>('idle');
 let account: Account | undefined;
 let run: Run | undefined;
@@ -39,6 +40,7 @@ function isCurrent(owner: Account): boolean {
 function stopRun(): Promise<void> | undefined {
 	const previous = run;
 	run = undefined;
+	clientSessions = [];
 	try {
 		if (previous?.server) {
 			console.debug('[remote signer] Stopping server');
@@ -183,6 +185,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 						sessions,
 						onSessionsChange(sessions) {
 							if (active()) {
+								clientSessions = sessions;
 								// The library reports detached snapshots synchronously and does not await persistence.
 								attempt.saving = (attempt.saving ?? Promise.resolve()).then(() =>
 									saveSessions(owner, attempt, secretKey, sessions)
@@ -203,6 +206,7 @@ async function requestLock(owner: Account, signer: Signer): Promise<void> {
 					attempt.server = server;
 					await server.start();
 					if (active()) {
+						clientSessions = server.getSessions();
 						status = 'running';
 						console.debug('[remote signer] Server started');
 					}
@@ -241,6 +245,14 @@ function stop(): Promise<void> | undefined {
 }
 
 export const remoteSigner = {
+	get sessions() {
+		return clientSessions;
+	},
+	revoke(pubkey: string): void {
+		if (status === 'running') {
+			run?.server?.revoke(pubkey);
+		}
+	},
 	get enabled() {
 		return enabled;
 	},
