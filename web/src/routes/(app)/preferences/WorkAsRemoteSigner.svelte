@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onDestroy } from 'svelte';
-	import { npubEncode } from 'nostr-tools/nip19';
 	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
 	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
 	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
+	import IconAppWindow from '@tabler/icons-svelte-runes/icons/app-window';
+	import { isHttpUrl } from '$lib/url';
 	import { page } from '$app/state';
 
 	interface Props {
@@ -83,17 +84,34 @@
 			{#if remoteSigner.sessions.length}
 				<ul class="clear">
 					{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
-						{@const npub = npubEncode(pubkey)}
+						{@const url = URL.parse(metadata?.url ?? '')}
+						{@const host = url && isHttpUrl(url) ? url.host : undefined}
+						{@const name =
+							metadata?.name || host || $_('remote-signer-service.unknown-client')}
+						{@const image = URL.parse(metadata?.image ?? '')}
 						<li>
+							<div class="client-icon" aria-hidden="true">
+								<IconAppWindow size={24} />
+								{#if image?.protocol === 'https:'}
+									{#key metadata?.image}
+										<img
+											src={image.href}
+											alt=""
+											onerror={(event) =>
+												event.currentTarget.setAttribute('hidden', '')}
+										/>
+									{/key}
+								{/if}
+							</div>
 							<div class="client-info">
-								{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
-								<span>{npub}</span>
+								<strong>{name}</strong>
+								{#if metadata?.name && host}<span>{host}</span>{/if}
 							</div>
 							<button
 								class="button-outlined button-small"
 								onclick={() => remoteSigner.revoke(pubkey)}
 								aria-label={$_('remote-signer-service.revoke-client', {
-									values: { npub }
+									values: { name }
 								})}>{$_('remote-signer-service.revoke')}</button
 							>
 						</li>
@@ -144,13 +162,32 @@
 	}
 	li {
 		padding: 0.75rem;
+		gap: 0.5rem;
 	}
 	li + li {
 		border-top: var(--default-border);
 	}
 	.client-info {
+		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.client-icon {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		flex-shrink: 0;
+	}
+	.client-icon img {
+		position: absolute;
+		background: var(--background);
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: var(--radius);
 	}
 	.client-info strong,
 	.client-info span {

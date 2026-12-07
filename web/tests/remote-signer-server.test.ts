@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
-import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
+import { nsecEncode } from 'nostr-tools/nip19';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
@@ -108,6 +108,7 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 	await context.route('https://ephemeral.snowflare.cc/', (route) =>
 		route.fulfill({ json: { name: 'Local E2E relay' } })
 	);
+	await context.route('https://client.example/icon.png', (route) => route.abort());
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await context.addInitScript(() => {
 		Reflect.deleteProperty(globalThis, 'DisposableStack');
@@ -188,7 +189,6 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 	expect(bunker?.relays).toEqual([relay]);
 	expect(bunker?.pubkey === pubkey).toBe(false);
 	const clientKey = generateSecretKey();
-	const clientNpub = npubEncode(getPublicKey(clientKey));
 	const client = BunkerSigner.fromBunker(clientKey, {
 		...bunker!,
 		relays: [e2eRelayUrl]
@@ -206,28 +206,36 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		expect(signed.pubkey).toBe(pubkey);
 		expect(verifyEvent({ ...signed })).toBe(true);
 
-		const clients = page
-			.getByRole('listitem')
-			.filter({ has: page.getByText(clientNpub, { exact: true }) });
+		const clients = page.getByRole('listitem').filter({
+			has: page.getByRole('button', { name: 'Revoke access for Unknown client' })
+		});
 		await expect(clients).toHaveCount(1);
-		await expect(clients).toHaveText(`${clientNpub} Revoke access`);
+		await expect(clients).toHaveText('Unknown client Revoke access');
 		await copy.click();
 		await expect(copy).toBeDisabled();
 		const secondBunker = await parseBunkerInput(
 			await page.evaluate(() => navigator.clipboard.readText())
 		);
 		const secondKey = generateSecretKey();
-		const secondNpub = npubEncode(getPublicKey(secondKey));
 		const secondClient = BunkerSigner.fromBunker(secondKey, {
 			...secondBunker!,
 			relays: [e2eRelayUrl]
 		});
 		try {
-			await secondClient.connect({ name: 'Example client' });
-			const secondRow = page.getByRole('listitem').filter({ hasText: secondNpub });
+			await secondClient.connect({
+				name: 'Example client',
+				url: 'https://client.example/path',
+				image: 'https://client.example/icon.png'
+			});
+			const secondRow = page.getByRole('listitem').filter({
+				has: page.getByRole('button', { name: 'Revoke access for Example client' })
+			});
 			await expect(secondRow.getByText('Example client', { exact: true })).toBeVisible();
+			await expect(secondRow.getByText('client.example', { exact: true })).toBeVisible();
+			await expect(secondRow.locator('img')).toBeHidden();
+			await expect(secondRow.locator('svg.tabler-icon-app-window')).toBeVisible();
 			await secondRow
-				.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+				.getByRole('button', { name: 'Revoke access for Example client' })
 				.click();
 			await expect(secondRow).toHaveCount(0);
 			await expect(clients).toBeVisible();
@@ -256,8 +264,12 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await page.reload();
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
-		await expect(other.getByText(clientNpub, { exact: true })).toBeVisible();
-		await expect(other.getByText(secondNpub, { exact: true })).toHaveCount(0);
+		await expect(
+			other.getByRole('button', { name: 'Revoke access for Unknown client' })
+		).toBeVisible();
+		await expect(
+			other.getByRole('button', { name: 'Revoke access for Example client' })
+		).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		await client.ping();
 
