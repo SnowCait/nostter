@@ -206,11 +206,9 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		expect(signed.pubkey).toBe(pubkey);
 		expect(verifyEvent({ ...signed })).toBe(true);
 
-		const clients = page
-			.getByRole('listitem')
-			.filter({
-				has: page.getByRole('button', { name: 'Revoke access for Unknown client' })
-			});
+		const clients = page.getByRole('listitem').filter({
+			has: page.getByRole('button', { name: 'Revoke access for Unknown client' })
+		});
 		await expect(clients).toHaveCount(1);
 		await expect(clients).toHaveText('Unknown client Revoke access');
 		await copy.click();
