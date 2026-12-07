@@ -29,6 +29,8 @@ type Run = {
 const { accounts } = remoteSignerDb;
 let enabled = $state(false);
 let clientSessions = $state.raw<readonly ClientSession[]>([]);
+// Preserve entry identity across updates so pending label writes
+// cannot affect a newly authorized session with the same public key.
 let labels = $state<Record<string, { value?: string }>>({});
 let status = $state<'idle' | 'waiting' | 'starting' | 'running' | 'error'>('idle');
 let account: Account | undefined;
@@ -299,7 +301,6 @@ export const remoteSigner = {
 			if (!updated) {
 				throw new Error('Client is no longer available');
 			}
-			// A reauthorized client gets a new entry, so this write only updates the original session.
 			entry.value = label || undefined;
 		});
 		attempt.saving = saving.catch(() => {});
