@@ -1,23 +1,44 @@
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { getPublicKey, nip19 } from 'nostr-tools';
+import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { expectSigningSession, publishFollowList } from '../login-helpers';
+import { e2eRelayUrl } from '../e2e-relay-url';
 
-const key = new Uint8Array(32).fill(1);
+const key = new Uint8Array(32).fill(41);
 const pubkey = getPublicKey(key);
 const clients = [
 	{
-		pubkey: getPublicKey(new Uint8Array(32).fill(2)),
+		pubkey: getPublicKey(new Uint8Array(32).fill(42)),
 		relays: ['wss://ephemeral.snowflare.cc/'],
 		metadata: { name: 'Example client' }
 	},
-	{ pubkey: getPublicKey(new Uint8Array(32).fill(3)), relays: ['wss://ephemeral.snowflare.cc/'] }
+	{ pubkey: getPublicKey(new Uint8Array(32).fill(43)), relays: ['wss://ephemeral.snowflare.cc/'] }
 ];
 
 test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
 
 for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-clients'] as const) {
 	test(state, async ({ page, context }, testInfo) => {
+		const relay = await Relay.connect(e2eRelayUrl);
+		try {
+			await relay.publish(
+				finalizeEvent(
+					{
+						kind: kinds.Metadata,
+						created_at: 1735689600,
+						tags: [],
+						content: JSON.stringify({
+							name: 'preferences-user',
+							display_name: 'Preferences User',
+							picture: 'https://profile-images.example/avatar.svg'
+						})
+					},
+					key
+				)
+			);
+		} finally {
+			relay.close();
+		}
 		await publishFollowList(key, [clients[0].pubkey]);
 		await context.route('https://**/*', (route) => {
 			if (route.request().resourceType() === 'image') {
@@ -71,6 +92,11 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 		await page.clock.setFixedTime(new Date('2025-01-02T12:00:00Z'));
 		await page.reload();
 		await expectSigningSession(page);
+		const preview = page
+			.getByRole('article')
+			.filter({ hasText: 'This is how a post will look.' });
+		await expect(preview.getByText('Preferences User', { exact: true })).toBeVisible();
+		await expect(preview.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
 		const settings = page
 			.getByRole('heading', { name: 'Work as Remote Signer (experimental)' })
 			.locator('..');
@@ -110,7 +136,11 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 			await page
 				.locator('main')
 				.filter({ has: page.getByRole('heading', { name: 'Preferences', exact: true }) })
-				.screenshot({ path, animations: 'disabled' });
+				.screenshot({
+					path,
+					animations: 'disabled',
+					style: '@media (max-width: 600px) { header { visibility: hidden !important; } }'
+				});
 		} else {
 			await settings.screenshot({ path, animations: 'disabled' });
 		}

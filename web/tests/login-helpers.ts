@@ -31,6 +31,6 @@ export async function expectLoggedInHome(page: Page, pubkey: string): Promise<vo
 // The header shows the Post button only while a signer is available.
 export async function expectSigningSession(page: Page): Promise<void> {
 	await expect(
-		page.getByRole('banner').getByRole('button', { name: /^Post(?: \(N\))?$/ })
+		page.getByRole('banner').getByRole('button', { name: 'Post', exact: true })
 	).toBeVisible();
 }
