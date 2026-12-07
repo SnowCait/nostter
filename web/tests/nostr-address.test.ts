@@ -29,7 +29,7 @@ test('shows verification results and reuses them for diagnostics', async ({ page
 	} finally {
 		relay.close();
 	}
-	await publishFollowList(profiles[0].key, [profiles[1].pubkey]);
+	await publishFollowList(profiles[0].key, [profiles[1].pubkey, profiles[2].pubkey]);
 
 	let requests = 0;
 	await context.route('https://nip05.example/.well-known/nostr.json?*', (route) => {
@@ -73,6 +73,31 @@ test('shows verification results and reuses them for diagnostics', async ({ page
 			const before = requests;
 			await address.getByRole('button').click();
 			await expect(page.getByRole('dialog').getByText('Username not found')).toBeVisible();
+			expect(requests).toBe(before);
+			await page.keyboard.press('Escape');
+			const updateRelay = await Relay.connect(e2eRelayUrl);
+			try {
+				await updateRelay.publish(
+					finalizeEvent(
+						{
+							kind: kinds.Metadata,
+							created_at: Math.floor(Date.now() / 1000),
+							tags: [],
+							content: JSON.stringify({
+								name: 'Updated profile',
+								nip05: 'user2@nip05.example'
+							})
+						},
+						profile.key
+					)
+				);
+			} finally {
+				updateRelay.close();
+			}
+			await expect(
+				page.getByRole('heading', { name: 'Updated profile', exact: true })
+			).toBeVisible();
+			await expect(address.getByText('Impersonation', { exact: true })).toBeVisible();
 			expect(requests).toBe(before);
 		}
 	}

@@ -18,25 +18,26 @@
 	let { metadata, diagnostics = false }: Props = $props();
 
 	let normalizedNip05 = $derived(metadata.normalizedNip05);
-	let open = $state(false);
+	let profilePubkey = $derived(metadata.event.pubkey);
 	let query = $derived(getNostrAddressQuery(normalizedNip05));
 	let diagnosis = $state<NostrAddressDiagnosis>();
 
 	$effect(() => {
-		const target = metadata;
 		const request = query;
-		const profilePubkey = metadata.event.pubkey;
+		const address = normalizedNip05;
+		const pubkey = profilePubkey;
 		diagnosis = undefined;
-		if (!diagnostics) {
-			open = false;
-		}
 		if (!request) {
 			return;
 		}
 
 		const controller = new AbortController();
-		diagnoseNostrAddress(request, profilePubkey, controller.signal).then((result) => {
-			if (!controller.signal.aborted && metadata === target) {
+		diagnoseNostrAddress(request, pubkey, controller.signal).then((result) => {
+			if (
+				!controller.signal.aborted &&
+				normalizedNip05 === address &&
+				profilePubkey === pubkey
+			) {
 				diagnosis = result;
 			}
 		});
@@ -47,7 +48,7 @@
 {#if normalizedNip05}
 	<div class="nip05">
 		{#if diagnostics}
-			<Popover.Root bind:open>
+			<Popover.Root>
 				<Popover.Trigger>
 					{#snippet child({ props })}
 						<button class="clear address" {...props}>{normalizedNip05}</button>
