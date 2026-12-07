@@ -3,7 +3,8 @@
 	import { onDestroy } from 'svelte';
 	import { npubEncode } from 'nostr-tools/nip19';
 	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
-	import { IconCheck } from '@tabler/icons-svelte-runes';
+	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
+	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
 	import { page } from '$app/state';
 
 	interface Props {
@@ -41,27 +42,55 @@
 		<br />
 		{$_('remote-signer-service.extension')}
 	</p>
-	{#if remoteSigner.status === 'error'}
-		<p role="alert">{$_('remote-signer-service.error')}</p>
-		<button onclick={() => remoteSigner.retry()}>{$_('remote-signer-service.retry')}</button>
-	{:else if remoteSigner.enabled}
-		<p role="status">{$_('remote-signer-service.' + remoteSigner.status)}</p>
-	{/if}
-	{#if remoteSigner.enabled}
-		{#if remoteSigner.status === 'running'}
-			<button onclick={copy} disabled={copied}>
-				{$_('remote-signer-service.copy')}{#if copied}<IconCheck size={16} />{/if}
+	<div class="server-controls" class:server-status={remoteSigner.enabled}>
+		<div>
+			{#if remoteSigner.status === 'error'}
+				<p role="alert">{$_('remote-signer-service.error')}</p>
+				<button onclick={() => remoteSigner.retry()}
+					>{$_('remote-signer-service.retry')}</button
+				>
+			{:else if remoteSigner.enabled}
+				<p role="status">
+					{#if remoteSigner.status === 'running'}<IconCheck
+							size={16}
+							aria-hidden="true"
+						/>{/if}
+					{$_('remote-signer-service.' + remoteSigner.status)}
+				</p>
+			{/if}
+		</div>
+		{#if remoteSigner.enabled}
+			<button class="button-outlined" onclick={() => remoteSigner.disable()}
+				>{$_('remote-signer-service.disable')}</button
+			>
+		{:else}
+			<button onclick={() => remoteSigner.enable()}
+				>{$_('remote-signer-service.enable')}</button
+			>
+		{/if}
+	</div>
+	{#if remoteSigner.enabled && remoteSigner.status === 'running'}
+		<div class="clients">
+			<button class="button-outlined" onclick={copy} disabled={copied}>
+				{#if copied}<IconCheck size={16} aria-hidden="true" />{:else}<IconCopy
+						size={16}
+						aria-hidden="true"
+					/>{/if}
+				{$_('remote-signer-service.copy')}
 			</button>
 			{#if copyFailed}<p role="alert">{$_('remote-signer-service.copy-error')}</p>{/if}
 			<h4>{$_('remote-signer-service.authorized-clients')}</h4>
 			{#if remoteSigner.sessions.length}
-				<ul>
+				<ul class="clear">
 					{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
 						{@const npub = npubEncode(pubkey)}
 						<li>
-							{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
-							<code>{npub}</code>
+							<div class="client-info">
+								{#if metadata?.name}<strong>{metadata.name}</strong>{/if}
+								<span>{npub}</span>
+							</div>
 							<button
+								class="button-outlined button-small"
 								onclick={() => remoteSigner.revoke(pubkey)}
 								aria-label={$_('remote-signer-service.revoke-client', {
 									values: { npub }
@@ -73,18 +102,62 @@
 			{:else}
 				<p>{$_('remote-signer-service.no-authorized-clients')}</p>
 			{/if}
-		{/if}
-		<button onclick={() => remoteSigner.disable()}>{$_('remote-signer-service.disable')}</button
-		>
-	{:else if canEnable}
-		<button onclick={() => remoteSigner.enable()}>{$_('remote-signer-service.enable')}</button>
+		</div>
 	{/if}
 {/if}
 
 <style>
+	.server-status,
 	li {
-		margin-block: 0.5rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.server-status {
+		flex-wrap: wrap;
+	}
+	.server-controls:not(.server-status) > div {
+		display: contents;
+	}
+	.server-status > div {
+		flex: 1 1 10rem;
+		min-width: 0;
+	}
+	[role='status'] {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.clients {
+		border-top: var(--default-border);
+		margin-top: 1rem;
+		padding-top: 1rem;
+	}
+	.clients h4 {
+		margin: 1rem 0 0.5rem;
+	}
+	ul {
+		border: var(--default-border);
+		border-radius: var(--radius);
+	}
+	li {
+		padding: 0.75rem;
+	}
+	li + li {
+		border-top: var(--default-border);
+	}
+	.client-info {
+		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.client-info strong,
+	.client-info span {
+		display: block;
+	}
+	li button {
+		flex-shrink: 0;
 	}
 
 	p {
