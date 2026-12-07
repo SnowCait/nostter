@@ -210,7 +210,7 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			.getByRole('listitem')
 			.filter({ has: page.getByText(clientNpub, { exact: true }) });
 		await expect(clients).toHaveCount(1);
-		await expect(clients.locator('strong')).toHaveCount(0);
+		await expect(clients).toHaveText(`${clientNpub} Revoke access`);
 		await copy.click();
 		await expect(copy).toBeDisabled();
 		const secondBunker = await parseBunkerInput(

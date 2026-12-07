@@ -102,10 +102,10 @@ it('ignores stale startup and callbacks after switching accounts', async () => {
 	await login(nextAccount);
 	expect(dispose).toHaveBeenCalledOnce();
 	pending.resolve();
-	previous.onSessionsChange?.(sessions);
 	previous.onError?.(new Error('stale'));
 
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
+	previous.onSessionsChange?.([{ pubkey: 'c'.repeat(64), relays: ['wss://other.example/'] }]);
 	expect(constructed).toHaveBeenCalledTimes(2);
 	expect(remoteSigner.sessions).toEqual([]);
 	expect(await accounts.get(pubkey)).toEqual(settings);
