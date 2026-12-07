@@ -191,7 +191,7 @@
 		{#if editable}
 			<div>
 				<input type="url" bind:value={addingRelay} />
-				<button onclick={add}>Add</button>
+				<button class="button-rectangular" onclick={add}>Add</button>
 			</div>
 		{/if}
 		<div class="edit-mode">

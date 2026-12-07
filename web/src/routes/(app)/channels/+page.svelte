@@ -110,7 +110,7 @@
 
 <form onsubmit={search}>
 	<input type="search" bind:value={keyword} />
-	<input type="submit" value={$_('search.search')} />
+	<input class="button-rectangular" type="submit" value={$_('search.search')} />
 </form>
 
 <div>

@@ -463,6 +463,12 @@ input[type='submit']:hover {
 	padding: 0.5rem 1.25rem;
 }
 
+button.button-rectangular,
+input.button-rectangular {
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--radius);
+}
+
 .button-outlined {
 	background: transparent;
 	border: 1px solid var(--accent-gray);

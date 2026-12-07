@@ -170,7 +170,7 @@
 			<option value={speed} selected={speed === data.speed}>x{speed}</option>
 		{/each}
 	</select>
-	<input type="submit" value={$_('replay.play')} />
+	<input class="button-rectangular" type="submit" value={$_('replay.play')} />
 </form>
 
 <TimelineView items={$items} showLoading={localDate !== undefined && $items.length === 0} />

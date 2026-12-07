@@ -248,7 +248,7 @@
 			onkeydown={onInputKeydown}
 			placeholder={$_('search.search')}
 		/>
-		<input type="submit" value={$_('search.search')} />
+		<input class="button-rectangular" type="submit" value={$_('search.search')} />
 	</div>
 
 	{#if combobox.open && historySuggestions.length > 0}
