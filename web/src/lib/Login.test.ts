@@ -15,7 +15,9 @@ const {
 	fetchEvents,
 	fetchRelays,
 	loadFolloweesMetadataCache,
-	remoteSignerSubscribeIfEnabled,
+	restoreRemoteSigner,
+	stopRemoteSigner,
+	clearRemoteSignerSettings,
 	storageClear,
 	storageGet,
 	establishBunkerConnection,
@@ -82,7 +84,9 @@ const {
 		fetchEvents: vi.fn(),
 		fetchRelays: vi.fn().mockResolvedValue(undefined),
 		loadFolloweesMetadataCache: vi.fn().mockResolvedValue(undefined),
-		remoteSignerSubscribeIfEnabled: vi.fn(),
+		restoreRemoteSigner: vi.fn(),
+		stopRemoteSigner: vi.fn(),
+		clearRemoteSignerSettings: vi.fn(),
 		storageClear: vi.fn(),
 		storageGet: vi.fn().mockReturnValue(null),
 		establishBunkerConnection: vi.fn().mockResolvedValue(remoteSigner),
@@ -182,8 +186,12 @@ vi.mock('./cache/Events', () => ({
 	pruneFolloweeReplaceableEventsCache: vi.fn()
 }));
 
-vi.mock('./RemoteSigner', () => ({
-	remoteSigner: { subscribeIfEnabled: remoteSignerSubscribeIfEnabled }
+vi.mock('./features/remote-signer/application/remote-signer-runtime.svelte', () => ({
+	remoteSigner: { restore: restoreRemoteSigner, stop: stopRemoteSigner }
+}));
+
+vi.mock('./features/remote-signer/application/remote-signer-settings', () => ({
+	clearRemoteSignerSettings
 }));
 
 vi.mock('./stores/LoginStatus', () => ({
@@ -370,7 +378,7 @@ describe('Login.withNpub', () => {
 		expect(auth.pubkey).toBeUndefined();
 	});
 
-	it('does not start the remote signer for a read-only session', async () => {
+	it('restores account settings after a read-only login', async () => {
 		const { nip19 } = await import('nostr-tools');
 		const { auth } = await import('./auth.svelte');
 		const { Login } = await import('./Login');
@@ -380,7 +388,7 @@ describe('Login.withNpub', () => {
 		await login.withNpub(npub);
 
 		expect(auth.status).toBe('authenticated');
-		expect(remoteSignerSubscribeIfEnabled).not.toHaveBeenCalled();
+		expect(restoreRemoteSigner).toHaveBeenCalledOnce();
 	});
 
 	it('does not establish a session for an invalid npub', async () => {
@@ -434,7 +442,7 @@ describe('Login.withNip07', () => {
 		expect(prepareAccountInitialization).toHaveBeenCalledWith(me, undefined);
 		expect(browserSignerInstances).toHaveLength(1);
 		expect(auth.signer).toBe(browserSignerInstances[0]);
-		expect(remoteSignerSubscribeIfEnabled).toHaveBeenCalledOnce();
+		expect(restoreRemoteSigner).toHaveBeenCalledOnce();
 		expect(warn).not.toHaveBeenCalled();
 	});
 
@@ -531,7 +539,7 @@ describe('Login.withNsec', () => {
 		expect(privateSignerInstances).toHaveLength(1);
 		expect(privateSignerInstances[0]?.secretKey).toEqual(seckey);
 		expect(auth.signer).toBe(privateSignerInstances[0]);
-		expect(remoteSignerSubscribeIfEnabled).toHaveBeenCalledTimes(1);
+		expect(restoreRemoteSigner).toHaveBeenCalledTimes(1);
 	});
 
 	it('provides a private-list decrypter from both encryption capabilities', async () => {
@@ -601,7 +609,7 @@ describe('Login.withNip46', () => {
 		expect(establishBunkerConnection).toHaveBeenCalledWith('bunker://remote');
 		expect(prepareAccountInitialization).toHaveBeenCalledWith(me, expect.any(Function));
 		expect(auth.signer).toBe(remoteSigner);
-		expect(remoteSignerSubscribeIfEnabled).toHaveBeenCalledOnce();
+		expect(restoreRemoteSigner).toHaveBeenCalledOnce();
 	});
 
 	it('does not publish the remote signer before account initialization completes', async () => {
@@ -684,6 +692,7 @@ describe('session teardown', () => {
 		const resetting = resetLoginState();
 
 		expect(remoteSigner.dispose).toHaveBeenCalledOnce();
+		expect(stopRemoteSigner).toHaveBeenCalledBefore(remoteSigner.dispose);
 		expect(auth.status).toBe('anonymous');
 		expect(auth.loginMethod).toBeUndefined();
 		expect(auth.signer).toBeUndefined();
@@ -696,9 +705,14 @@ describe('session teardown', () => {
 		await resetting;
 	});
 
-	it('clears storage and navigates after session teardown', async () => {
+	it.each(['succeeds', 'fails'])('logs out after signer storage cleanup %s', async (outcome) => {
 		const calls: string[] = [];
 		const cleanup = Promise.withResolvers<void>();
+		const deletion = Promise.withResolvers<void>();
+		clearRemoteSignerSettings.mockImplementationOnce(() => {
+			calls.push('clear signer settings');
+			return deletion.promise;
+		});
 		remoteSigner.dispose.mockImplementation(() => {
 			calls.push('dispose');
 			return cleanup.promise;
@@ -723,9 +737,15 @@ describe('session teardown', () => {
 		expect(auth.status).toBe('anonymous');
 		expect(auth.loginMethod).toBeUndefined();
 		cleanup.resolve();
+		await vi.waitFor(() => expect(calls).toEqual(['dispose', 'clear signer settings']));
+		if (outcome === 'fails') {
+			deletion.reject(new Error('IndexedDB deletion failed'));
+		} else {
+			deletion.resolve();
+		}
 		await loggingOut;
 
-		expect(calls).toEqual(['dispose', 'clear storage', 'navigate:/']);
+		expect(calls).toEqual(['dispose', 'clear signer settings', 'clear storage', 'navigate:/']);
 	});
 
 	it('tears down a session whose signer has no disposable resource', async () => {

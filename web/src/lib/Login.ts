@@ -8,7 +8,8 @@ import { WebStorage } from './WebStorage';
 import { rxNostr } from './timelines/MainTimeline';
 import { now } from 'rx-nostr';
 import type { User } from '../routes/types';
-import { remoteSigner } from './RemoteSigner';
+import { remoteSigner } from './features/remote-signer/application/remote-signer-runtime.svelte';
+import { clearRemoteSignerSettings } from './features/remote-signer/application/remote-signer-settings';
 import { setLoginStatus, clearLoginStatus } from './stores/LoginStatus';
 import { auth, type LoginMethod } from './auth.svelte';
 import { prepareAccountInitialization } from './features/account/application/initialize-account';
@@ -176,6 +177,7 @@ export class Login {
 		const prepared = await prepareAccountInitialization(pubkey, decryptPrivateListContent);
 		console.timeEnd('fetch author');
 
+		await remoteSigner.stop();
 		auth.beginInitialization();
 		applyAccountInitialization(pubkey, prepared);
 		auth.establish({
@@ -190,13 +192,12 @@ export class Login {
 			loadFolloweesOfFollowees(auth.followees);
 		}
 
-		if (signer !== undefined) {
-			remoteSigner.subscribeIfEnabled();
-		}
+		remoteSigner.restore();
 	}
 }
 
 export async function resetLoginState(): Promise<void> {
+	const saving = remoteSigner.stop();
 	const disposingSigner = disposeSigner(auth.signer);
 	auth.reset();
 	resetRegularMute();
@@ -204,11 +205,16 @@ export async function resetLoginState(): Promise<void> {
 	pinnedNotes.reset();
 	clearReadExclusions();
 	rxNostr.setDefaultRelays(applicationRelays(get(locale)));
-	await disposingSigner;
+	await Promise.all([saving, disposingSigner]);
 }
 
 export async function logout(): Promise<void> {
 	await resetLoginState();
+	try {
+		await clearRemoteSignerSettings();
+	} catch {
+		console.error('[remote signer] Failed to clear settings on logout');
+	}
 	new WebStorage(localStorage).clear();
 	location.href = '/';
 }

@@ -1,15 +1,11 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { logout as logoutSession } from '$lib/Login';
+	import { logout } from '$lib/Login';
 	import { WebStorage } from '$lib/WebStorage';
 	import { auth } from '$lib/auth.svelte';
 
 	let saved = $state(false);
 	let showNsec = $state(false);
-
-	async function logout() {
-		await logoutSession();
-	}
 </script>
 
 {#if auth.loginMethod === 'nsec'}

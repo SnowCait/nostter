@@ -588,7 +588,14 @@
 		"extension": "If you are logged in with Nostr extension, you need to grant permission for operations in advance.",
 		"enable": "Enable",
 		"disable": "Disable",
-		"copy": "Copy Bunker URL"
+		"copy": "Copy Bunker URL",
+		"idle": "This account cannot run the remote signer.",
+		"waiting": "Waiting for the other tab to release the remote signer.",
+		"starting": "Starting the remote signer…",
+		"running": "The remote signer is running in this tab.",
+		"error": "The remote signer could not start or save its settings.",
+		"retry": "Retry",
+		"copy-error": "Could not copy the bunker URL."
 	},
 	"user_status": {
 		"title": "Status",
