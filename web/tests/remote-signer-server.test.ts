@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
-import { nsecEncode } from 'nostr-tools/nip19';
+import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
@@ -187,7 +187,9 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 	const bunker = await parseBunkerInput(bunkerUrl);
 	expect(bunker?.relays).toEqual([relay]);
 	expect(bunker?.pubkey === pubkey).toBe(false);
-	const client = BunkerSigner.fromBunker(generateSecretKey(), {
+	const clientKey = generateSecretKey();
+	const clientNpub = npubEncode(getPublicKey(clientKey));
+	const client = BunkerSigner.fromBunker(clientKey, {
 		...bunker!,
 		relays: [e2eRelayUrl]
 	});
@@ -204,10 +206,41 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		expect(signed.pubkey).toBe(pubkey);
 		expect(verifyEvent({ ...signed })).toBe(true);
 
+		const clients = page
+			.getByRole('listitem')
+			.filter({ has: page.getByText(clientNpub, { exact: true }) });
+		await expect(clients).toHaveCount(1);
+		await expect(clients.locator('strong')).toHaveCount(0);
+		await copy.click();
+		await expect(copy).toBeDisabled();
+		const secondBunker = await parseBunkerInput(
+			await page.evaluate(() => navigator.clipboard.readText())
+		);
+		const secondKey = generateSecretKey();
+		const secondNpub = npubEncode(getPublicKey(secondKey));
+		const secondClient = BunkerSigner.fromBunker(secondKey, {
+			...secondBunker!,
+			relays: [e2eRelayUrl]
+		});
+		try {
+			await secondClient.connect({ name: 'Example client' });
+			const secondRow = page.getByRole('listitem').filter({ hasText: secondNpub });
+			await expect(secondRow.getByText('Example client', { exact: true })).toBeVisible();
+			await secondRow
+				.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+				.click();
+			await expect(secondRow).toHaveCount(0);
+			await expect(clients).toBeVisible();
+			await expect(secondClient.ping()).rejects.toEqual('Unauthorized.');
+		} finally {
+			await secondClient.close();
+		}
+
 		const other = await context.newPage();
 		await other.goto('/preferences');
 		await expect(other.getByText(waiting, { exact: true })).toBeVisible();
 		await expect(other.getByRole('button', { name: 'Copy Bunker URL' })).toHaveCount(0);
+		await expect(other.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		const storage = other
 			.getByRole('heading', { name: 'Local storage' })
 			.locator('..')
@@ -223,6 +256,9 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await page.reload();
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
+		await expect(other.getByText(clientNpub, { exact: true })).toBeVisible();
+		await expect(other.getByText(secondNpub, { exact: true })).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		await client.ping();
 
 		await context.route('**/account-writes-test', (route) => route.fulfill({ body: '' }));
