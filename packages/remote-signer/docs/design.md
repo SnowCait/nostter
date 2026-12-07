@@ -178,7 +178,7 @@ Verify incoming events and their destinations before deduplication, decryption, 
 
 Use RxNostr’s `uniq()` to deduplicate by event ID throughout the subscription’s lifetime. Decrypt requests with the communication signer’s NIP-44 implementation.
 
-Call `onRequestReceived` after successful decryption and the parse attempt, before request validation or dispatch. Pass the request event ID, client public key, and method when it is a string. Decryption failures continue to use `onError`.
+Call `onRequestReceived` after successful decryption, parsing, and request ID validation, before authorization or dispatch. Pass the request event ID, client public key, and method when it is a string. Decryption failures continue to use `onError`.
 
 Check authorization before invoking protected operations. Suppress pending results after disposal. Operations already delegated to the signer cannot necessarily be canceled.
 

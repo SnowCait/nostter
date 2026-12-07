@@ -277,7 +277,7 @@ it('restores detached sessions and updates the same subscription for client invi
 	expect(options?.signer).toBeInstanceOf(NoopSigner);
 	expect(options).toMatchObject({ weak: false, linger: 0 });
 	expect(publications[0].waitFor).toHaveBeenCalledWith('any');
-	expect(onResponseAccepted).toHaveBeenCalledExactlyOnceWith(event.id, bob);
+	expect(onResponseAccepted).toHaveBeenCalledExactlyOnceWith(event.id, bob, undefined);
 	expect(onRequestReceived).not.toHaveBeenCalled();
 
 	const snapshot = onSessionsChange.mock.calls[0][0];
@@ -297,7 +297,8 @@ it('restores detached sessions and updates the same subscription for client invi
 });
 
 it('deduplicates across relay changes and responds only to identifiable requests', async () => {
-	const { server, pubkey, communicationSigner, emit, response, publish } = setup();
+	const { server, pubkey, communicationSigner, emit, response, publish, onRequestReceived } =
+		setup();
 	await server.start();
 	const secret = new URL(server.createBunkerUrl()).searchParams.get('secret');
 	emit(alice, { id: 'wrong', method: 'connect', params: [bob, secret] });
@@ -307,12 +308,13 @@ it('deduplicates across relay changes and responds only to identifiable requests
 	expect(await response('accepted')).toMatchObject({ result: 'ack' });
 	await server.connect(invitation(bob));
 	emit(alice, connect, 'duplicate');
-	emit(alice, { method: 'connect' });
+	emit(alice, { method: 'connect' }, 'missing-id');
 	emit(alice, { id: 'invalid', method: 'connect', params: [123] });
 	emit(alice, { id: 'unsupported', method: 'unsupported', params: [] });
 	expect(await response('invalid')).toMatchObject({ error: 'Invalid request.' });
 	expect(await response('unsupported')).toMatchObject({ error: 'Unsupported method.' });
 	expect(communicationSigner.nip44.decrypt).toHaveBeenCalledTimes(5);
+	expect(onRequestReceived.mock.calls.some(([eventId]) => eventId === 'missing-id')).toBe(false);
 	expect(publish).toHaveBeenCalledTimes(5);
 });
 
@@ -335,7 +337,7 @@ it('reports diagnostic observer exceptions without interrupting request handling
 	await server.start();
 	emit(alice, { id: 'invalid', method: 123 }, 'invalid-event-id');
 	expect(await response('invalid')).toEqual({ id: 'invalid', error: 'Invalid request.' });
-	expect(onRequestReceived).toHaveBeenCalledExactlyOnceWith('invalid-event-id', alice);
+	expect(onRequestReceived).toHaveBeenCalledExactlyOnceWith('invalid-event-id', alice, undefined);
 	await vi.waitFor(() =>
 		expect(onError.mock.calls).toEqual([
 			[new Error('Remote signer request notification failed.')],
@@ -352,6 +354,19 @@ it('reports diagnostic observer exceptions without interrupting request handling
 	);
 	expect(onRequestReceived).toHaveBeenCalledOnce();
 	expect(onResponseAccepted).toHaveBeenCalledOnce();
+});
+
+it('stops processing when the request notification disposes the server', async () => {
+	const { server, signer, communicationSigner, emit, publish, onRequestReceived, onError } =
+		setup([{ pubkey: alice, relays: [extra] }]);
+	onRequestReceived.mockImplementation(() => server.dispose());
+	await server.start();
+	emit(alice, { id: 'sign', method: 'sign_event', params: [JSON.stringify(template)] });
+	await vi.waitFor(() => expect(onRequestReceived).toHaveBeenCalledOnce());
+	expect(signer.signEvent).not.toHaveBeenCalled();
+	expect(communicationSigner.nip44.encrypt).not.toHaveBeenCalled();
+	expect(publish).not.toHaveBeenCalled();
+	expect(onError).not.toHaveBeenCalled();
 });
 
 it('keeps sessions when notification and publication fail', async () => {

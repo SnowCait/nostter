@@ -200,19 +200,6 @@ export class RemoteSigner {
 		}
 
 		const request = parseJson(plaintext);
-		const method =
-			request && typeof request === 'object' && 'method' in request
-				? request.method
-				: undefined;
-		try {
-			this.#options.onRequestReceived?.(
-				event.id,
-				event.pubkey,
-				...(typeof method === 'string' ? [method] : [])
-			);
-		} catch {
-			this.#reportError('Remote signer request notification failed.');
-		}
 		if (
 			!request ||
 			typeof request !== 'object' ||
@@ -223,6 +210,19 @@ export class RemoteSigner {
 			return;
 		}
 		const { id } = request;
+		const method = 'method' in request ? request.method : undefined;
+		try {
+			this.#options.onRequestReceived?.(
+				event.id,
+				event.pubkey,
+				typeof method === 'string' ? method : undefined
+			);
+		} catch {
+			this.#reportError('Remote signer request notification failed.');
+		}
+		if (this.#disposed) {
+			return;
+		}
 		const session = this.#sessions.get(event.pubkey);
 		let relays = session?.relays;
 		let reply: { result: string } | { error: string };
@@ -336,11 +336,7 @@ export class RemoteSigner {
 		await publication.waitFor('any');
 		this.#runningConnection();
 		try {
-			this.#options.onResponseAccepted?.(
-				event.id,
-				pubkey,
-				...(requestEventId === undefined ? [] : [requestEventId])
-			);
+			this.#options.onResponseAccepted?.(event.id, pubkey, requestEventId);
 		} catch {
 			this.#reportError('Remote signer response notification failed.');
 		}
