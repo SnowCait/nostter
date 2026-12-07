@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onDestroy } from 'svelte';
-	import { npubEncode } from 'nostr-tools/nip19';
 	import { remoteSigner } from '$lib/features/remote-signer/application/remote-signer-runtime.svelte';
 	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
 	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
@@ -85,9 +84,10 @@
 			{#if remoteSigner.sessions.length}
 				<ul class="clear">
 					{#each remoteSigner.sessions as { pubkey, metadata } (pubkey)}
-						{@const npub = npubEncode(pubkey)}
 						{@const url = URL.parse(metadata?.url ?? '')}
 						{@const host = url && isHttpUrl(url) ? url.host : undefined}
+						{@const name =
+							metadata?.name || host || $_('remote-signer-service.unknown-client')}
 						{@const image = URL.parse(metadata?.image ?? '')}
 						<li>
 							<div class="client-icon" aria-hidden="true">
@@ -104,18 +104,14 @@
 								{/if}
 							</div>
 							<div class="client-info">
-								<strong
-									>{metadata?.name ||
-										host ||
-										$_('remote-signer-service.unknown-client')}</strong
-								>
+								<strong>{name}</strong>
 								{#if metadata?.name && host}<span>{host}</span>{/if}
 							</div>
 							<button
 								class="button-outlined button-small"
 								onclick={() => remoteSigner.revoke(pubkey)}
 								aria-label={$_('remote-signer-service.revoke-client', {
-									values: { npub }
+									values: { name }
 								})}>{$_('remote-signer-service.revoke')}</button
 							>
 						</li>

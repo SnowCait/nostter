@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
-import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
+import { nsecEncode } from 'nostr-tools/nip19';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
@@ -189,7 +189,6 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 	expect(bunker?.relays).toEqual([relay]);
 	expect(bunker?.pubkey === pubkey).toBe(false);
 	const clientKey = generateSecretKey();
-	const clientNpub = npubEncode(getPublicKey(clientKey));
 	const client = BunkerSigner.fromBunker(clientKey, {
 		...bunker!,
 		relays: [e2eRelayUrl]
@@ -209,7 +208,9 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 
 		const clients = page
 			.getByRole('listitem')
-			.filter({ has: page.getByRole('button', { name: `Revoke access for ${clientNpub}` }) });
+			.filter({
+				has: page.getByRole('button', { name: 'Revoke access for Unknown client' })
+			});
 		await expect(clients).toHaveCount(1);
 		await expect(clients).toHaveText('Unknown client Revoke access');
 		await copy.click();
@@ -218,7 +219,6 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 			await page.evaluate(() => navigator.clipboard.readText())
 		);
 		const secondKey = generateSecretKey();
-		const secondNpub = npubEncode(getPublicKey(secondKey));
 		const secondClient = BunkerSigner.fromBunker(secondKey, {
 			...secondBunker!,
 			relays: [e2eRelayUrl]
@@ -230,15 +230,14 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 				image: 'https://client.example/icon.png'
 			});
 			const secondRow = page.getByRole('listitem').filter({
-				has: page.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+				has: page.getByRole('button', { name: 'Revoke access for Example client' })
 			});
 			await expect(secondRow.getByText('Example client', { exact: true })).toBeVisible();
 			await expect(secondRow.getByText('client.example', { exact: true })).toBeVisible();
-			await expect(secondRow.getByText(secondNpub, { exact: true })).toHaveCount(0);
 			await expect(secondRow.locator('img')).toBeHidden();
 			await expect(secondRow.locator('svg.tabler-icon-app-window')).toBeVisible();
 			await secondRow
-				.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+				.getByRole('button', { name: 'Revoke access for Example client' })
 				.click();
 			await expect(secondRow).toHaveCount(0);
 			await expect(clients).toBeVisible();
@@ -268,10 +267,10 @@ test('pairs and signs across tab handoff and serializes concurrent credential ch
 		await expect(other.getByText(running, { exact: true })).toBeVisible();
 		await expect(page.getByText(waiting, { exact: true })).toBeVisible();
 		await expect(
-			other.getByRole('button', { name: `Revoke access for ${clientNpub}` })
+			other.getByRole('button', { name: 'Revoke access for Unknown client' })
 		).toBeVisible();
 		await expect(
-			other.getByRole('button', { name: `Revoke access for ${secondNpub}` })
+			other.getByRole('button', { name: 'Revoke access for Example client' })
 		).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Authorized clients' })).toHaveCount(0);
 		await client.ping();

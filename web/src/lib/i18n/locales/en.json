@@ -601,7 +601,7 @@
 		"authorized-clients": "Authorized clients",
 		"no-authorized-clients": "No authorized clients.",
 		"revoke": "Revoke access",
-		"revoke-client": "Revoke access for {npub}",
+		"revoke-client": "Revoke access for {name}",
 		"idle": "This account cannot run the remote signer.",
 		"waiting": "Waiting for the other tab to release the remote signer.",
 		"starting": "Starting the remote signer…",
