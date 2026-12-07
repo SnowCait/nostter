@@ -137,7 +137,11 @@
 				{/each}
 				<tr>
 					<td><input type="text" bind:value={title} /></td>
-					<td><button onclick={create}>{$_('lists.create')}</button></td>
+					<td
+						><button class="button-rectangular" onclick={create}
+							>{$_('lists.create')}</button
+						></td
+					>
 				</tr>
 			</tbody>
 		</table>

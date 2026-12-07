@@ -52,7 +52,7 @@
 
 <form onsubmit={onMute}>
 	<input type="text" required bind:value={word} />
-	<input type="submit" value="Mute" />
+	<input class="button-rectangular" type="submit" value="Mute" />
 </form>
 
 <style>

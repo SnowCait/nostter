@@ -99,7 +99,7 @@
 			<p>{$_('remote-signer-service.connect-methods')}</p>
 			<h5>{$_('remote-signer-service.use-bunker-url')}</h5>
 			<p>{$_('remote-signer-service.bunker-instructions')}</p>
-			<button class="button-outlined" onclick={copy} disabled={copied}>
+			<button class="button-rectangular button-outlined" onclick={copy} disabled={copied}>
 				{#if copied}<IconCheck size={16} aria-hidden="true" />{:else}<IconCopy
 						size={16}
 						aria-hidden="true"
@@ -120,7 +120,11 @@
 					bind:value={connectionUrl}
 					disabled={connecting}
 				/>
-				<button type="submit" disabled={connecting || !validConnectionUrl}>
+				<button
+					class="button-rectangular button-outlined"
+					type="submit"
+					disabled={connecting || !validConnectionUrl}
+				>
 					{$_('remote-signer-service.connect')}
 				</button>
 			</form>
