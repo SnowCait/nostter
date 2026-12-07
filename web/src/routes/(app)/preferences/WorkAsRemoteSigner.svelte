@@ -63,7 +63,7 @@
 			<button class="button-outlined" onclick={() => remoteSigner.disable()}
 				>{$_('remote-signer-service.disable')}</button
 			>
-		{:else if canEnable}
+		{:else}
 			<button onclick={() => remoteSigner.enable()}
 				>{$_('remote-signer-service.enable')}</button
 			>
