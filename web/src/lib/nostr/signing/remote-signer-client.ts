@@ -1,6 +1,7 @@
 import type { Event, EventTemplate } from 'nostr-tools';
 import { SimplePool, useWebSocketImplementation } from 'nostr-tools/pool';
 import { MetricsWebSocket } from '$lib/platform/browser/websocket-metrics';
+import { appName } from '$lib/app';
 import { BunkerSigner, type BunkerPointer } from 'nostr-tools/nip46';
 import type * as Nostr from 'nostr-typedef';
 import type { Encryption, Signer } from './signer';
@@ -49,7 +50,11 @@ export class RemoteSignerClient implements Signer {
 		try {
 			await Promise.race([
 				(async () => {
-					await connection.connect();
+					await connection.connect({
+						name: appName,
+						url: 'https://nostter.app/',
+						image: 'https://nostter.app/icon.192.png'
+					});
 					await connection.getPublicKey();
 				})(),
 				timeout
