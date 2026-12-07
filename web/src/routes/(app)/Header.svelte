@@ -34,6 +34,7 @@
 	{#if auth.signer !== undefined}
 		<button
 			class:inline-composer-active={composerFocus.current !== undefined}
+			aria-label={$_('post')}
 			title="{$_('post')} (N)"
 			onclick={onClickPostButton}
 		>
