@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
+import { finalizeEvent, generateSecretKey, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from './e2e-relay-url';
 import { publishFollowList } from './login-helpers';
 
 test('shows verification results and reuses them for diagnostics', async ({ page, context }) => {
-	const profiles = [51, 52, 53, 54].map((value) => {
-		const key = new Uint8Array(32).fill(value);
+	const profiles = Array.from({ length: 4 }, () => {
+		const key = generateSecretKey();
 		return { key, pubkey: getPublicKey(key) };
 	});
 	const relay = await Relay.connect(e2eRelayUrl);
