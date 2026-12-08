@@ -18,6 +18,7 @@
 	let { pubkey, size = 24, width = '34px', height = '34px' }: Props = $props();
 
 	let visited = $state(false);
+	let copying = $state(false);
 
 	let metadata = $derived($metadataStore.get(pubkey));
 	let nprofile = $derived(
@@ -43,9 +44,12 @@
 {:else}
 	<button
 		class="clear"
+		disabled={copying}
 		onclick={async () => {
+			copying = true;
 			visited = false;
 			visited = await copy(url);
+			copying = false;
 		}}
 		style="width: {width}; height: {height}"
 	>

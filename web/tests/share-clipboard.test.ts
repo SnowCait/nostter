@@ -14,20 +14,28 @@ test('profile copy reports the result after the clipboard write settles', async 
 	await page.goto('/' + nip19.npubEncode(getPublicKey(generateSecretKey())));
 
 	const button = page
-		.locator('button')
-		.filter({ has: page.locator('svg.tabler-icon-clipboard') });
+		.locator('.user-info .profile .actions .buttons > div')
+		.first()
+		.locator('button');
 	await button.click();
+	await expect(button).toBeDisabled();
+	await expect(button.locator('svg.tabler-icon-clipboard')).toBeVisible();
 	await expect(button.locator('svg.tabler-icon-clipboard-check')).toHaveCount(0);
 	await page.evaluate(() =>
 		(window as unknown as { rejectClipboard: () => void }).rejectClipboard()
 	);
 	await expect(page.getByText('Could not copy to the clipboard.')).toBeVisible();
+	await expect(button).toBeEnabled();
+	await expect(button.locator('svg.tabler-icon-clipboard')).toBeVisible();
 	await expect(button.locator('svg.tabler-icon-clipboard-check')).toHaveCount(0);
 
 	await button.click();
+	await expect(button).toBeDisabled();
+	await expect(button.locator('svg.tabler-icon-clipboard')).toBeVisible();
 	await expect(button.locator('svg.tabler-icon-clipboard-check')).toHaveCount(0);
 	await page.evaluate(() =>
 		(window as unknown as { resolveClipboard: () => void }).resolveClipboard()
 	);
-	await expect(page.locator('button svg.tabler-icon-clipboard-check')).toBeVisible();
+	await expect(button).toBeEnabled();
+	await expect(button.locator('svg.tabler-icon-clipboard-check')).toBeVisible();
 });
