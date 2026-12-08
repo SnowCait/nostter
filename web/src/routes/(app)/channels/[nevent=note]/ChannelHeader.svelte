@@ -16,7 +16,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { mute, unmute, type MuteCapabilities } from '$lib/author/Mute';
 	import { shareUrl } from '$lib/platform/browser/share';
-	import { copy } from '$lib/platform/browser/clipboard';
+	import { copy } from '$lib/components/clipboard';
 	import Content from '$lib/components/Content.svelte';
 	import OnelineProfile from '$lib/components/profile/OnelineProfile.svelte';
 	import ChannelStarButton from './ChannelStarButton.svelte';

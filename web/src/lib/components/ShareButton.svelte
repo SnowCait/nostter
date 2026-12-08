@@ -5,8 +5,8 @@
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';
 	import IconClipboardCheck from '@tabler/icons-svelte-runes/icons/clipboard-check';
 	import { nip19 } from 'nostr-tools';
-	import { copy } from '$lib/platform/browser/clipboard';
 	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
+	import { copy } from '$lib/components/clipboard';
 
 	interface Props {
 		pubkey: string;
@@ -18,6 +18,7 @@
 	let { pubkey, size = 24, width = '34px', height = '34px' }: Props = $props();
 
 	let visited = $state(false);
+	let copying = $state(false);
 
 	let metadata = $derived($metadataStore.get(pubkey));
 	let nprofile = $derived(
@@ -43,9 +44,12 @@
 {:else}
 	<button
 		class="clear"
-		onclick={() => {
-			copy(url);
-			visited = true;
+		disabled={copying}
+		onclick={async () => {
+			copying = true;
+			visited = false;
+			visited = await copy(url);
+			copying = false;
 		}}
 		style="width: {width}; height: {height}"
 	>

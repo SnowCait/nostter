@@ -19,7 +19,7 @@
 	import { isKindMutedPubkey } from '$lib/features/mute/application/kind-mute-runtime.svelte';
 	import { mutePubkeys } from '$lib/stores/Author';
 	import { developerMode } from '$lib/stores/Preference';
-	import { copy } from '$lib/platform/browser/clipboard';
+	import { copy } from '$lib/components/clipboard';
 	import IconDots from '@tabler/icons-svelte-runes/icons/dots';
 	import IconList from '@tabler/icons-svelte-runes/icons/list';
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';

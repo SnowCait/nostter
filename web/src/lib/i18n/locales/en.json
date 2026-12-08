@@ -299,6 +299,7 @@
 		"failed": "Failed to update my channel list"
 	},
 	"actions": {
+		"copy_failed": "Could not copy to the clipboard.",
 		"bookmark": {
 			"button": "Bookmark",
 			"failed": "Failed to bookmark"
