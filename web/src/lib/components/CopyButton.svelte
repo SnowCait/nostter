@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { copy as copyText } from '$lib/platform/browser/clipboard';
+	import { _ } from 'svelte-i18n';
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';
 	import IconClipboardCheck from '@tabler/icons-svelte-runes/icons/clipboard-check';
 
@@ -11,9 +11,17 @@
 	let { text, size = 18 }: Props = $props();
 
 	let copied = $state(false);
+	let copyFailed = $state(false);
 
 	const copy = async () => {
-		copyText(text);
+		copyFailed = false;
+		copied = false;
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			copyFailed = true;
+			return;
+		}
 		copied = true;
 		await new Promise<void>((resolve) => {
 			setTimeout(() => {
@@ -31,6 +39,7 @@
 		<IconClipboard {size} />
 	{/if}
 </button>
+{#if copyFailed}<span role="alert">{$_('actions.copy_failed')}</span>{/if}
 
 <style>
 	button {

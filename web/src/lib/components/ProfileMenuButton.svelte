@@ -19,7 +19,7 @@
 	import { isKindMutedPubkey } from '$lib/features/mute/application/kind-mute-runtime.svelte';
 	import { mutePubkeys } from '$lib/stores/Author';
 	import { developerMode } from '$lib/stores/Preference';
-	import { copy } from '$lib/platform/browser/clipboard';
+	import { toast } from '$lib/components/toast';
 	import IconDots from '@tabler/icons-svelte-runes/icons/dots';
 	import IconList from '@tabler/icons-svelte-runes/icons/list';
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';
@@ -61,6 +61,14 @@
 	let mutedReposts = $derived(isKindMutedPubkey(6, pubkey));
 	let mutedReactions = $derived(isKindMutedPubkey(7, pubkey));
 	let mutedZaps = $derived(isKindMutedPubkey(9735, pubkey));
+
+	async function copy(text: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			toast.add({ title: $_('actions.copy_failed'), description: '' });
+		}
+	}
 
 	function editLists(): void {
 		listDialogOpen = true;

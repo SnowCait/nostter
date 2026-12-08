@@ -16,7 +16,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { mute, unmute, type MuteCapabilities } from '$lib/author/Mute';
 	import { shareUrl } from '$lib/platform/browser/share';
-	import { copy } from '$lib/platform/browser/clipboard';
+	import { toast } from '$lib/components/toast';
 	import Content from '$lib/components/Content.svelte';
 	import OnelineProfile from '$lib/components/profile/OnelineProfile.svelte';
 	import ChannelStarButton from './ChannelStarButton.svelte';
@@ -46,6 +46,14 @@
 	let nevent = $derived(neventEncode({ id: channelId }));
 	let url = $derived(page.url.href);
 	let hasDetails = $derived(creatorPubkey !== undefined || (metadata?.about ?? '') !== '');
+
+	async function copy(text: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			toast.add({ title: $_('actions.copy_failed'), description: '' });
+		}
+	}
 
 	async function onShare(): Promise<void> {
 		if (!(await shareUrl(url))) {

@@ -5,7 +5,7 @@
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';
 	import IconClipboardCheck from '@tabler/icons-svelte-runes/icons/clipboard-check';
 	import { nip19 } from 'nostr-tools';
-	import { copy } from '$lib/platform/browser/clipboard';
+	import { _ } from 'svelte-i18n';
 	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
 
 	interface Props {
@@ -18,6 +18,7 @@
 	let { pubkey, size = 24, width = '34px', height = '34px' }: Props = $props();
 
 	let visited = $state(false);
+	let copyFailed = $state(false);
 
 	let metadata = $derived($metadataStore.get(pubkey));
 	let nprofile = $derived(
@@ -43,9 +44,15 @@
 {:else}
 	<button
 		class="clear"
-		onclick={() => {
-			copy(url);
-			visited = true;
+		onclick={async () => {
+			copyFailed = false;
+			visited = false;
+			try {
+				await navigator.clipboard.writeText(url);
+				visited = true;
+			} catch {
+				copyFailed = true;
+			}
 		}}
 		style="width: {width}; height: {height}"
 	>
@@ -55,6 +62,7 @@
 			<IconClipboard {size} />
 		{/if}
 	</button>
+	{#if copyFailed}<span role="alert">{$_('actions.copy_failed')}</span>{/if}
 {/if}
 
 <style>

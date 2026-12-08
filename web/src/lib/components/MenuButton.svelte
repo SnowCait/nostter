@@ -13,7 +13,7 @@
 		bookmarkOperationState
 	} from '$lib/author/Bookmark.svelte';
 	import { broadcast } from '$lib/Broadcast';
-	import { copy } from '$lib/platform/browser/clipboard';
+
 	import { shareUrl } from '$lib/platform/browser/share';
 	import { mutePubkeys, muteEventIds } from '$lib/stores/Author';
 	import { auth } from '$lib/auth.svelte';
@@ -128,24 +128,36 @@
 		}
 	}
 
+	async function copy(text: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			toast.add({ title: $_('actions.copy_failed'), description: '' });
+		}
+	}
+
 	async function onShare() {
 		if (!(await shareUrl(url))) {
 			await copy(url);
 		}
 	}
 
-	function onEmbed(): void {
+	async function onEmbed(): Promise<void> {
 		const html = [
 			// Workaround for Svelte compiler with script tags
 			// eslint-disable-next-line no-useless-escape
 			'<script type="module" src="https://cdn.jsdelivr.net/npm/nostr-widgets/dist/nostr-widgets.js"><\/script>',
 			`<nostr-note data='${JSON.stringify(event).replaceAll("'", '&#39;')}'></nostr-note>`
 		].join('');
-		copy(html);
-		toast.add({
-			title: $_('actions.embed.copied.title'),
-			description: $_('actions.embed.copied.description')
-		});
+		try {
+			await navigator.clipboard.writeText(html);
+			toast.add({
+				title: $_('actions.embed.copied.title'),
+				description: $_('actions.embed.copied.description')
+			});
+		} catch {
+			toast.add({ title: $_('actions.copy_failed'), description: '' });
+		}
 	}
 
 	function onDelete(): void {
