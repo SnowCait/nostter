@@ -7,6 +7,7 @@
 	import { nip19 } from 'nostr-tools';
 	import { _ } from 'svelte-i18n';
 	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
+	import { toast } from '$lib/components/toast';
 
 	interface Props {
 		pubkey: string;
@@ -18,7 +19,6 @@
 	let { pubkey, size = 24, width = '34px', height = '34px' }: Props = $props();
 
 	let visited = $state(false);
-	let copyFailed = $state(false);
 
 	let metadata = $derived($metadataStore.get(pubkey));
 	let nprofile = $derived(
@@ -45,13 +45,12 @@
 	<button
 		class="clear"
 		onclick={async () => {
-			copyFailed = false;
 			visited = false;
 			try {
 				await navigator.clipboard.writeText(url);
 				visited = true;
 			} catch {
-				copyFailed = true;
+				toast.add({ title: $_('actions.copy_failed'), description: '' });
 			}
 		}}
 		style="width: {width}; height: {height}"
@@ -62,7 +61,6 @@
 			<IconClipboard {size} />
 		{/if}
 	</button>
-	{#if copyFailed}<span role="alert">{$_('actions.copy_failed')}</span>{/if}
 {/if}
 
 <style>
