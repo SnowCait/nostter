@@ -5,9 +5,8 @@
 	import IconClipboard from '@tabler/icons-svelte-runes/icons/clipboard';
 	import IconClipboardCheck from '@tabler/icons-svelte-runes/icons/clipboard-check';
 	import { nip19 } from 'nostr-tools';
-	import { _ } from 'svelte-i18n';
 	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
-	import { toast } from '$lib/components/toast';
+	import { copy } from '$lib/components/clipboard';
 
 	interface Props {
 		pubkey: string;
@@ -46,12 +45,7 @@
 		class="clear"
 		onclick={async () => {
 			visited = false;
-			try {
-				await navigator.clipboard.writeText(url);
-				visited = true;
-			} catch {
-				toast.add({ title: $_('actions.copy_failed'), description: '' });
-			}
+			visited = await copy(url);
 		}}
 		style="width: {width}; height: {height}"
 	>

@@ -40,6 +40,7 @@
 	import { extractThreadReferenceTags } from '$lib/nostr/protocol/nip10';
 	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
 	import { toast } from './toast';
+	import { copy } from './clipboard';
 	import { get } from 'svelte/store';
 	import { metadataStore } from '$lib/cache/Events';
 	import type { Signer } from '$lib/nostr/signing/signer';
@@ -128,14 +129,6 @@
 		}
 	}
 
-	async function copy(text: string): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(text);
-		} catch {
-			toast.add({ title: $_('actions.copy_failed'), description: '' });
-		}
-	}
-
 	async function onShare() {
 		if (!(await shareUrl(url))) {
 			await copy(url);
@@ -149,14 +142,11 @@
 			'<script type="module" src="https://cdn.jsdelivr.net/npm/nostr-widgets/dist/nostr-widgets.js"><\/script>',
 			`<nostr-note data='${JSON.stringify(event).replaceAll("'", '&#39;')}'></nostr-note>`
 		].join('');
-		try {
-			await navigator.clipboard.writeText(html);
+		if (await copy(html)) {
 			toast.add({
 				title: $_('actions.embed.copied.title'),
 				description: $_('actions.embed.copied.description')
 			});
-		} catch {
-			toast.add({ title: $_('actions.copy_failed'), description: '' });
 		}
 	}
 
