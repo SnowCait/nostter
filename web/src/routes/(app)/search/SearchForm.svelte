@@ -314,7 +314,7 @@
 		</div>
 	{/if}
 
-	<div id="search-options" class="search-options" hidden={!optionsOpen}>
+	<div id="search-options" hidden={!optionsOpen}>
 		<div class="field">
 			<span class="label">{$_('search.fields.kinds')}</span>
 			<div class="presets">
@@ -427,17 +427,17 @@
 		background: var(--surface);
 	}
 
-	.search-input:focus-within {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
 	.search-input input[type='search'] {
 		flex: 1;
 		min-width: 0;
 		border: 0;
 		border-radius: 9999px;
 		background: transparent;
+	}
+
+	.search-input input[type='search']:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
 	}
 
 	.search-submit,
@@ -449,6 +449,12 @@
 		width: 44px;
 		height: 44px;
 		padding: 0;
+	}
+
+	.search-submit:focus-visible,
+	.options-button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 
 	.options-button.active {
@@ -557,7 +563,6 @@
 	}
 
 	.date-row input {
-		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
 	}

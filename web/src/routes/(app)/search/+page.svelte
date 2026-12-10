@@ -286,7 +286,7 @@
 
 <h1><a href="/search">{$_('layout.header.search')}</a></h1>
 
-<section>
+<section class="search-form">
 	<SearchForm {query} {scope} />
 </section>
 
@@ -354,6 +354,10 @@
 	@media screen and (max-width: 600px) {
 		h1 {
 			margin: 0.67em;
+		}
+
+		.search-form {
+			padding-inline: 1rem;
 		}
 	}
 </style>
