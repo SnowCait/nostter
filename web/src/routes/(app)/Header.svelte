@@ -3,6 +3,7 @@
 	import { _ } from 'svelte-i18n';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/auth.svelte';
+	import { resolveLandingPath } from '$lib/post-login-navigation';
 	import { getOpenNoteDialog } from '$lib/NoteDialogContext';
 	import NostterLogo from '$lib/components/logo/NostterLogo.svelte';
 	import NostterLogoIcon from '$lib/components/logo/NostterLogoIcon.svelte';
@@ -14,14 +15,12 @@
 		void openNoteDialog();
 	}
 
-	let homeLink = $derived(
-		auth.followees.filter((x) => x !== auth.pubkey).length > 0 ? '/home' : '/public'
-	);
+	let homeLink = $derived(resolveLandingPath(true));
 </script>
 
 <div class="header">
 	<div id="logo-icon-wrapper">
-		<a href={auth.pubkey !== undefined ? homeLink : '/'} id="logo-icon">
+		<a href={auth.pubkey !== undefined ? homeLink : '/'} class="logo-icon">
 			<div class="logo-for-mobile">
 				<NostterLogoIcon />
 			</div>
@@ -142,16 +141,7 @@
 		}
 
 		#logo-icon-wrapper {
-			position: fixed;
-			top: 0;
-			background-color: var(--background);
-			box-shadow: var(--shadow);
-			width: 100%;
-			height: var(--app-shell-mobile-top-bar-height);
-			padding: auto;
-			display: flex;
-			justify-content: center;
-			align-items: center;
+			display: none;
 		}
 
 		.header > button {

@@ -91,13 +91,14 @@
 	}
 
 	function rotateLogo() {
-		const logoIconElem = document.getElementById('logo-icon');
-		if (!logoIconElem) {
-			return;
+		const logos = document.querySelectorAll<HTMLElement>('.logo-icon');
+		for (const logo of logos) {
+			logo.style.animation = '1.5s linear infinite rotation';
 		}
-		logoIconElem.style.animation = '1.5s linear infinite rotation';
 		setTimeout(() => {
-			logoIconElem.style.animation = '';
+			for (const logo of logos) {
+				logo.style.animation = '';
+			}
 		}, 4500); // 3 times
 	}
 
@@ -179,34 +180,26 @@
 	<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 </svelte:head>
 
-<div class="app-shell">
-	<div class="app">
-		<NoteDialog bind:this={noteDialog} />
+<div class="app">
+	<NoteDialog bind:this={noteDialog} />
 
-		<header>
-			<div>
-				<Header />
-			</div>
-		</header>
+	<header class="navigation">
+		<Header />
+	</header>
 
-		<main>
-			{@render children?.()}
-		</main>
-	</div>
+	<main>
+		{@render children?.()}
+	</main>
 </div>
 
 <Gdpr />
 
 <style>
-	.app-shell {
-		--app-shell-mobile-top-bar-height: 3.125rem;
+	.app {
 		--app-shell-mobile-bottom-bar-height: 3.125rem;
 		--app-shell-mobile-bottom-offset: calc(
 			var(--app-shell-mobile-bottom-bar-height) + env(safe-area-inset-bottom)
 		);
-	}
-
-	.app {
 		max-width: 926px;
 		margin: 0 auto;
 		padding: 0 2.25rem;
@@ -215,7 +208,7 @@
 		gap: 2.25rem;
 	}
 
-	header {
+	.navigation {
 		grid-column: 1 / 2;
 		position: sticky;
 		top: 0;
@@ -253,7 +246,7 @@
 			grid-template-columns: 3.125rem minmax(0, 1fr);
 		}
 
-		header {
+		.navigation {
 			max-width: 3.125rem;
 		}
 	}
@@ -265,7 +258,7 @@
 			display: block;
 		}
 
-		header {
+		.navigation {
 			width: 0;
 			position: fixed;
 			top: auto;
@@ -278,7 +271,6 @@
 		main {
 			margin-left: auto;
 			padding-bottom: var(--app-shell-mobile-bottom-bar-height);
-			margin-top: var(--app-shell-mobile-top-bar-height);
 			height: auto;
 		}
 

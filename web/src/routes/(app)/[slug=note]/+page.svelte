@@ -24,6 +24,7 @@
 	import DateLink from '$lib/components/DateLink.svelte';
 	import EventComponent from '$lib/components/items/EventComponent.svelte';
 	import BackButton from '$lib/components/BackButton.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import {
 		resolveClientLinks,
@@ -103,7 +104,13 @@
 		if (!isActive()) {
 			return;
 		}
-		focusedElement?.scrollIntoView();
+		if (focusedElement) {
+			const header = focusedElement.closest('main')?.querySelector('header');
+			if (header) {
+				focusedElement.style.scrollMarginTop = `${header.getBoundingClientRect().height}px`;
+			}
+			focusedElement.scrollIntoView();
+		}
 	}
 
 	function fetchThreads(
@@ -414,16 +421,12 @@
 	{/if}
 </svelte:head>
 
-<div class="back mobile">
-	<BackButton />
-</div>
-
-<header>
-	<div class="back">
+<PageHeader>
+	{#snippet left()}
 		<BackButton />
-	</div>
-	<h1>{$_('pages.thread')}</h1>
-</header>
+	{/snippet}
+	{$_('pages.thread')}
+</PageHeader>
 
 <TimelineView
 	items={replyToEventItems}
@@ -432,18 +435,21 @@
 	translationEnabled={true}
 />
 
-<div bind:this={focusedElement} class="card">
-	{#if item === undefined}
-		<NotFound />
-	{:else}
-		<EventComponent
-			{item}
-			readonly={false}
-			full={true}
-			translationEnabled={true}
-			{clientLinks}
-		/>
-	{/if}
+<!-- Scroll the wrapper because the card clips overflow. -->
+<div bind:this={focusedElement}>
+	<div class="card">
+		{#if item === undefined}
+			<NotFound />
+		{:else}
+			<EventComponent
+				{item}
+				readonly={false}
+				full={true}
+				translationEnabled={true}
+				{clientLinks}
+			/>
+		{/if}
+	</div>
 </div>
 
 <section class="repost counter card">
@@ -574,39 +580,5 @@
 
 	a {
 		text-decoration: underline;
-	}
-
-	header {
-		display: flex;
-	}
-
-	.mobile {
-		display: none;
-	}
-
-	.back {
-		width: 36px;
-		height: 36px;
-	}
-
-	.back:not(.mobile) {
-		margin: auto 0.5rem;
-	}
-
-	@media screen and (max-width: 600px) {
-		.mobile {
-			display: initial;
-		}
-
-		.back:not(.mobile) {
-			display: none;
-		}
-
-		.back {
-			position: fixed;
-			top: calc((50px - 36px) / 2);
-			left: calc((50px - 36px) / 2);
-			z-index: 4;
-		}
 	}
 </style>
