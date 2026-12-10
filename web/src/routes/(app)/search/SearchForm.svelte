@@ -21,7 +21,12 @@
 		pushSearchHistory,
 		rankSearchHistory
 	} from '$lib/features/search/domain/search-history';
-	import { IconX, IconTrash } from '@tabler/icons-svelte-runes';
+	import {
+		IconX,
+		IconTrash,
+		IconSearch,
+		IconAdjustmentsHorizontal
+	} from '@tabler/icons-svelte-runes';
 
 	interface Props {
 		query: string;
@@ -92,6 +97,7 @@
 	const combobox = new Combobox<string>();
 
 	let selectedPresets = $state<Record<number, boolean>>({});
+	let optionsOpen = $state(false);
 	let sinceDate = $state('');
 	let untilDate = $state('');
 	let keyword = $derived(combobox.inputValue);
@@ -238,17 +244,39 @@
 	}
 </script>
 
-<form action="/search" class="card" onsubmit={handleSubmit}>
+<form action="/search" onsubmit={handleSubmit}>
 	<div class="search-row">
-		<input
-			{...combobox.input}
-			type="search"
-			name="q"
-			bind:this={qInput}
-			onkeydown={onInputKeydown}
-			placeholder={$_('search.search')}
-		/>
-		<input class="button-rectangular" type="submit" value={$_('search.search')} />
+		<div class="search-input">
+			<input
+				{...combobox.input}
+				type="search"
+				name="q"
+				bind:this={qInput}
+				onkeydown={onInputKeydown}
+				placeholder={$_('search.placeholder')}
+				aria-label={$_('search.placeholder')}
+			/>
+			<button
+				type="submit"
+				class="search-submit"
+				aria-label={$_('search.search')}
+				title={$_('search.search')}
+			>
+				<IconSearch size={20} />
+			</button>
+		</div>
+		<button
+			type="button"
+			class:active={optionsOpen}
+			class="options-button button-outlined"
+			aria-label={$_('search.options')}
+			title={$_('search.options')}
+			aria-expanded={optionsOpen}
+			aria-controls="search-options"
+			onclick={() => (optionsOpen = !optionsOpen)}
+		>
+			<IconAdjustmentsHorizontal size={22} />
+		</button>
 	</div>
 
 	{#if combobox.open && historySuggestions.length > 0}
@@ -286,9 +314,7 @@
 		</div>
 	{/if}
 
-	<details class="search-options">
-		<summary>{$_('search.options')}</summary>
-
+	<div id="search-options" hidden={!optionsOpen}>
 		<div class="field">
 			<span class="label">{$_('search.fields.kinds')}</span>
 			<div class="presets">
@@ -374,29 +400,66 @@
 				{/if}
 			</select>
 		</div>
-	</details>
-
-	{#if $developerMode}
-		<hr class="dev-divider" />
-		<details class="dev-filter">
-			<summary>Generated REQ Filter</summary>
-			<code>{JSON.stringify(filter, null, 2)}</code>
-		</details>
-	{/if}
+	</div>
 </form>
+
+{#if $developerMode}
+	<details class="dev-filter">
+		<summary>Generated REQ Filter</summary>
+		<code>{JSON.stringify(filter, null, 2)}</code>
+	</details>
+{/if}
 
 <style>
 	.search-row {
 		display: flex;
+		align-items: center;
 		gap: 0.5rem;
 	}
 
-	.search-row input[type='search'] {
+	.search-input {
+		display: flex;
+		align-items: center;
 		flex: 1;
+		min-width: 0;
+		border: var(--default-border);
+		border-radius: 9999px;
+		background: var(--surface);
 	}
 
-	.search-row input[type='submit'] {
-		flex-shrink: 0;
+	.search-input input[type='search'] {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		border-radius: 9999px;
+		background: transparent;
+	}
+
+	.search-input:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.search-submit,
+	.options-button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 44px;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+	}
+
+	.search-submit:focus-visible,
+	.options-button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.options-button.active {
+		background: var(--accent);
+		color: var(--accent-foreground);
 	}
 
 	.history {
@@ -462,17 +525,6 @@
 		font-size: 0.85rem;
 	}
 
-	details.search-options {
-		margin-top: 0.75rem;
-	}
-
-	details.search-options summary {
-		cursor: pointer;
-		color: var(--accent);
-		font-size: 0.9rem;
-		user-select: none;
-	}
-
 	.field {
 		display: block;
 		margin: 0.75rem 0 0;
@@ -507,6 +559,12 @@
 
 	.date-row .field {
 		flex: 1;
+		min-width: 0;
+	}
+
+	.date-row input {
+		width: 100%;
+		min-width: 0;
 	}
 
 	.tags-input {
@@ -536,6 +594,8 @@
 		background: var(--accent-surface, rgba(127, 127, 127, 0.15));
 		border-radius: 9999px;
 		font-size: 0.85rem;
+		max-width: 100%;
+		overflow-wrap: anywhere;
 	}
 
 	.tag .delete {
@@ -548,10 +608,8 @@
 		padding: 0;
 	}
 
-	hr.dev-divider {
-		margin: 0.75rem 0;
-		border: none;
-		border-top: var(--default-border);
+	details.dev-filter {
+		margin-top: 0.75rem;
 	}
 
 	details.dev-filter summary {
@@ -564,11 +622,5 @@
 
 	details.dev-filter code {
 		margin-top: 0.5rem;
-	}
-
-	@media screen and (max-width: 600px) {
-		.search-row {
-			flex-direction: column;
-		}
 	}
 </style>

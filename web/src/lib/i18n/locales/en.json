@@ -255,6 +255,7 @@
 	},
 	"search": {
 		"search": "Search",
+		"placeholder": "Search keywords",
 		"options": "Search options",
 		"notes": "Notes",
 		"users": "Users",
