@@ -95,7 +95,7 @@ test('shows verification results and reuses them for diagnostics', async ({ page
 				updateRelay.close();
 			}
 			await expect(
-				page.getByRole('heading', { name: 'Updated profile', exact: true })
+				page.getByRole('heading', { name: 'Updated profile', exact: true, level: 2 })
 			).toBeVisible();
 			await expect(address.getByText('Impersonation', { exact: true })).toBeVisible();
 			expect(requests).toBe(before);

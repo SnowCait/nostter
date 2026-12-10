@@ -71,7 +71,7 @@
 
 <ProfileTabs tab="lists" {slug} />
 
-<h1>
+<h2>
 	<span>{title}</span>
 	{#if $event !== undefined}
 		<a class="members" href="/{slug}/lists/{data.naddr}/members">
@@ -79,11 +79,16 @@
 			<span>({$pubkeys.length})</span>
 		</a>
 	{/if}
-</h1>
+</h2>
 
 <TimelineView items={$items} load={loadListTimeline} />
 
 <style>
+	h2 {
+		margin: 0.4rem;
+		font-size: 1.5rem;
+	}
+
 	.members {
 		display: inline-flex;
 		align-items: center;

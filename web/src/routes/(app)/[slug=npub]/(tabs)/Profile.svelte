@@ -155,7 +155,7 @@
 				{/if}
 			</div>
 		</div>
-		<h1>
+		<h2 class="display-name">
 			<ProfileDisplayName {pubkey} {metadata} />
 			{#if nickname !== undefined}
 				<button
@@ -168,21 +168,21 @@
 					<IconPencil size={18} />
 				</button>
 			{/if}
-		</h1>
+		</h2>
 		{#if nickname !== undefined && metadata !== undefined}
 			<div class="public-display-name">
 				<EmojifiedContent content={metadata.displayName} tags={metadata.event.tags} />
 			</div>
 		{/if}
 		<div class="user-name-wrapper">
-			<h2>
+			<div class="user-name">
 				<span>@</span>
 				{#if metadata !== undefined}
 					<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
 				{:else}
 					<span>{alternativeName(pubkey)}</span>
 				{/if}
-			</h2>
+			</div>
 			{#if followsAccount}
 				<p class="label">{$_('follow.follows_you')}</p>
 			{/if}
@@ -248,8 +248,11 @@
 		color: var(--accent-gray);
 	}
 
-	.profile h1 {
+	.display-name {
+		display: flex;
 		align-items: center;
+		margin: 0;
+		font-size: 1.5rem;
 		overflow-wrap: anywhere;
 	}
 
@@ -300,15 +303,6 @@
 		background-color: var(--accent-surface-high);
 	}
 
-	h2 {
-		font-weight: 400;
-	}
-
-	h1,
-	h2 {
-		display: flex;
-	}
-
 	.user-name-wrapper {
 		display: flex;
 		gap: 0.5rem;
@@ -343,14 +337,11 @@
 		align-self: flex-end;
 	}
 
-	.profile h1 {
-		margin: 0;
-	}
-
-	.profile h2 {
-		margin: 0;
+	.user-name {
+		display: flex;
 		color: gray;
 		font-size: 1em;
+		font-weight: 400;
 	}
 
 	.about {
