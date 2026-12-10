@@ -254,6 +254,7 @@
 	},
 	"search": {
 		"search": "検索",
+		"placeholder": "キーワードを検索",
 		"options": "検索オプション",
 		"notes": "投稿",
 		"users": "ユーザー",
