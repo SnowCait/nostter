@@ -1,5 +1,6 @@
 {
 	"app": {
+		"back": "Back",
 		"description": "Nostr client for web."
 	},
 	"layout": {
