@@ -692,11 +692,11 @@ button.composer-option:hover {
 	opacity: inherit;
 }
 
-.navigation {
+.navigable-event {
 	cursor: pointer;
 }
 
-.navigation:hover {
+.navigable-event:hover {
 	background: var(--accent-surface-low);
 }
 

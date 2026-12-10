@@ -68,7 +68,7 @@
 			<div
 				role="link"
 				tabindex="0"
-				class="navigation"
+				class="navigable-event"
 				onmousedown={preventMiddleClickDefault}
 				onclick={(e) => navigateTo(e, $state.snapshot(event!))}
 				onauxclick={(e) => navigateTo(e, $state.snapshot(event!))}
