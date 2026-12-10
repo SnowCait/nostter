@@ -40,16 +40,38 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
+{#snippet filterContent()}
+	<div use:melt={$content} transition:slide class="filter">
+		<section>
+			<h2>{$_('preferences.timeline_filter.title')}</h2>
+			<TimelineFilter />
+		</section>
+
+		{#if auth.isAuthenticated}
+			<section>
+				<h2>{$_('about.others')}</h2>
+				<ul>
+					<li><a href="/latest">{$_('pages.latest')}</a></li>
+					<li><a href="/replay/home">{$_('replay.title')}</a></li>
+				</ul>
+			</section>
+		{/if}
+
+		{#if $developerMode}
+			<section>
+				<h2>{$_('relay.connection.states')}</h2>
+				<ConnectionStates />
+			</section>
+		{/if}
+	</div>
+{/snippet}
+
 <div use:melt={$root}>
-	<PageHeader>
+	<PageHeader content={$open ? filterContent : undefined}>
 		<span class="home-title">{$_('layout.header.home')}</span>
 		<a
 			class="mobile-logo logo-icon"
-			href={auth.pubkey === undefined
-				? '/'
-				: auth.followees.filter((x) => x !== auth.pubkey).length > 0
-					? '/home'
-					: '/public'}
+			href={auth.pubkey === undefined ? '/' : resolveLandingPath(true)}
 			aria-label={$_('layout.header.home')}
 		>
 			<NostterLogoIcon />
@@ -64,42 +86,13 @@
 			</button>
 		{/snippet}
 	</PageHeader>
-	{#if $open}
-		<div use:melt={$content} transition:slide class="filter">
-			<section>
-				<h2>{$_('preferences.timeline_filter.title')}</h2>
-				<TimelineFilter />
-			</section>
 
-			{#if auth.isAuthenticated}
-				<section>
-					<h2>{$_('about.others')}</h2>
-					<ul>
-						<li>
-							<a href="/latest">{$_('pages.latest')}</a>
-						</li>
-						<li>
-							<a href="/replay/home">{$_('replay.title')}</a>
-						</li>
-					</ul>
-				</section>
-			{/if}
-
-			{#if $developerMode}
-				<section>
-					<h2>{$_('relay.connection.states')}</h2>
-					<ConnectionStates />
-				</section>
-			{/if}
+	{#if auth.isReady}
+		<div class="timeline">
+			<Timeline {timeline} scrollToTopTarget="/home" />
 		</div>
 	{/if}
 </div>
-
-{#if auth.isReady}
-	<div class="timeline">
-		<Timeline {timeline} scrollToTopTarget="/home" />
-	</div>
-{/if}
 
 <style>
 	.mobile-logo {
@@ -136,10 +129,7 @@
 
 		.mobile-logo {
 			display: block;
-			position: absolute;
-			left: 50%;
-			top: 50%;
-			translate: -50% -50%;
+			margin-inline: auto;
 			width: 30px;
 			height: 30px;
 			color: var(--accent);

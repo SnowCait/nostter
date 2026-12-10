@@ -180,31 +180,26 @@
 	<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 </svelte:head>
 
-<div class="app-shell">
-	<div class="app">
-		<NoteDialog bind:this={noteDialog} />
+<div class="app">
+	<NoteDialog bind:this={noteDialog} />
 
-		<header class="navigation">
-			<Header />
-		</header>
+	<header class="navigation">
+		<Header />
+	</header>
 
-		<main>
-			{@render children?.()}
-		</main>
-	</div>
+	<main>
+		{@render children?.()}
+	</main>
 </div>
 
 <Gdpr />
 
 <style>
-	.app-shell {
+	.app {
 		--app-shell-mobile-bottom-bar-height: 3.125rem;
 		--app-shell-mobile-bottom-offset: calc(
 			var(--app-shell-mobile-bottom-bar-height) + env(safe-area-inset-bottom)
 		);
-	}
-
-	.app {
 		max-width: 926px;
 		margin: 0 auto;
 		padding: 0 2.25rem;

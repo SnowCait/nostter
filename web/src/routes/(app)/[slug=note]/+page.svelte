@@ -104,7 +104,13 @@
 		if (!isActive()) {
 			return;
 		}
-		focusedElement?.scrollIntoView();
+		if (focusedElement) {
+			focusedElement.scrollIntoView();
+			const header = focusedElement.closest('main')?.querySelector('header');
+			if (header) {
+				window.scrollBy(0, -header.getBoundingClientRect().height);
+			}
+		}
 	}
 
 	function fetchThreads(

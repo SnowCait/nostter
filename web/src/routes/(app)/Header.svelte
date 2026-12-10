@@ -3,6 +3,7 @@
 	import { _ } from 'svelte-i18n';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/auth.svelte';
+	import { resolveLandingPath } from '$lib/post-login-navigation';
 	import { getOpenNoteDialog } from '$lib/NoteDialogContext';
 	import NostterLogo from '$lib/components/logo/NostterLogo.svelte';
 	import NostterLogoIcon from '$lib/components/logo/NostterLogoIcon.svelte';
@@ -14,9 +15,7 @@
 		void openNoteDialog();
 	}
 
-	let homeLink = $derived(
-		auth.followees.filter((x) => x !== auth.pubkey).length > 0 ? '/home' : '/public'
-	);
+	let homeLink = $derived(resolveLandingPath(true));
 </script>
 
 <div class="header">
