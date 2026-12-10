@@ -348,10 +348,6 @@
 		color: var(--accent);
 	}
 
-	:global(button.svelteui-Tab) {
-		border-radius: 0;
-	}
-
 	@media screen and (max-width: 600px) {
 		.search-form {
 			padding-inline: 0.5rem;

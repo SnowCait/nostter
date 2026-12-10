@@ -88,9 +88,7 @@
 	</PageHeader>
 
 	{#if auth.isReady}
-		<div class="timeline">
-			<Timeline {timeline} scrollToTopTarget="/home" />
-		</div>
+		<Timeline {timeline} scrollToTopTarget="/home" />
 	{/if}
 </div>
 
