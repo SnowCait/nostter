@@ -435,9 +435,9 @@
 		background: transparent;
 	}
 
-	.search-input input[type='search']:focus-visible {
+	.search-input:has(input:focus-visible) {
 		outline: 2px solid var(--accent);
-		outline-offset: -2px;
+		outline-offset: 2px;
 	}
 
 	.search-submit,
