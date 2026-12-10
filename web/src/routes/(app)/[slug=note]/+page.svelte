@@ -423,7 +423,7 @@
 
 <PageHeader>
 	{#snippet left()}
-		<div class="back"><BackButton /></div>
+		<BackButton />
 	{/snippet}
 	{$_('pages.thread')}
 </PageHeader>
@@ -577,10 +577,5 @@
 
 	a {
 		text-decoration: underline;
-	}
-
-	.back {
-		width: 36px;
-		height: 36px;
 	}
 </style>

@@ -100,11 +100,7 @@
 	}
 
 	.options-button {
-		background: initial;
 		color: var(--foreground);
-		height: 2rem;
-		width: 2rem;
-		font-size: 0;
 	}
 
 	.filter {
@@ -128,11 +124,17 @@
 		}
 
 		.mobile-logo {
-			display: block;
+			display: grid;
+			place-items: center;
 			margin-inline: auto;
+			width: 44px;
+			height: 44px;
+			color: var(--accent);
+		}
+
+		.mobile-logo :global(svg) {
 			width: 30px;
 			height: 30px;
-			color: var(--accent);
 		}
 	}
 </style>

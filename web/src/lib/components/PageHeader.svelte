@@ -14,7 +14,7 @@
 <header>
 	<div class="bar">
 		{#if left}
-			{@render left()}
+			<div class="left">{@render left()}</div>
 		{/if}
 		<h1>{@render children()}</h1>
 		{#if right}
@@ -43,11 +43,20 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+		min-height: 3.125rem;
+		padding-block: 3px;
 	}
 
+	.left,
 	.right {
-		position: absolute;
-		right: 0;
+		flex: none;
+	}
+
+	.bar :global(button) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
 	}
 
 	.content {
@@ -56,8 +65,10 @@
 	}
 
 	h1 {
-		margin: 0.67em 0;
+		margin: 0;
+		min-width: 0;
 		flex: 1;
+		overflow-wrap: anywhere;
 	}
 
 	@media screen and (max-width: 600px) {
@@ -66,16 +77,12 @@
 		}
 
 		.bar {
-			min-height: 50px;
 			padding-inline: 0.5rem;
 		}
 
-		.right {
-			right: 0.5rem;
-		}
-
-		h1 {
-			margin: 0;
+		.bar:has(.right):not(:has(.left))::before {
+			content: '';
+			flex: 0 0 44px;
 		}
 	}
 </style>
