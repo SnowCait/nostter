@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { _ } from 'svelte-i18n';
 	import ZapButton from '$lib/components/ZapButton.svelte';
 	import { gitSha } from '$lib/build';
@@ -15,7 +16,7 @@
 	}
 </script>
 
-<h1>{$_('about.title')}</h1>
+<PageHeader>{$_('about.title')}</PageHeader>
 <section class="card">
 	<div>
 		<span>GitHub:</span>

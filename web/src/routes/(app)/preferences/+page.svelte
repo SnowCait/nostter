@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { _ } from 'svelte-i18n';
 	import { nip19, type Event } from 'nostr-tools';
 	import { appName } from '$lib/app';
@@ -88,7 +89,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('layout.header.preferences')}</h1>
+<PageHeader>{$_('layout.header.preferences')}</PageHeader>
 
 {#if auth.signer !== undefined}
 	<section class="card">

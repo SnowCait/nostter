@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { createRxOneshotReq, now, uniq } from 'rx-nostr';
 	import { tap } from 'rxjs';
 	import { _ } from 'svelte-i18n';
@@ -185,7 +186,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('layout.header.notifications')}</h1>
+<PageHeader>{$_('layout.header.notifications')}</PageHeader>
 
 <div use:melt={$root}>
 	<div use:melt={$list} class="tabs">
@@ -235,10 +236,3 @@
 		/>
 	</div>
 </div>
-
-<style>
-	h1 {
-		display: flex;
-		justify-content: space-between;
-	}
-</style>

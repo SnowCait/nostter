@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { createRxOneshotReq, filterByKind, latestEach, uniq } from 'rx-nostr';
 	import { _ } from 'svelte-i18n';
 	import { goto } from '$app/navigation';
@@ -106,7 +107,7 @@
 	<title>{appName} - {$_('layout.header.channels')}</title>
 </svelte:head>
 
-<h1>{$_('layout.header.channels')}</h1>
+<PageHeader>{$_('layout.header.channels')}</PageHeader>
 
 <form onsubmit={search}>
 	<input type="search" bind:value={keyword} />
