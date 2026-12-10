@@ -107,8 +107,7 @@
 		cursor: pointer;
 	}
 
-	/* Pinned notes are links and keep the normal quote hover. */
-	:global(.navigable-event:where(:not([role='link'])) blockquote:hover) {
+	.navigable-event :global(blockquote:hover) {
 		background: var(--accent-surface-high);
 	}
 
