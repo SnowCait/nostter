@@ -348,6 +348,10 @@
 		color: var(--accent);
 	}
 
+	.search-form {
+		margin-top: 0.5rem;
+	}
+
 	@media screen and (max-width: 600px) {
 		.search-form {
 			padding-inline: 0.5rem;
