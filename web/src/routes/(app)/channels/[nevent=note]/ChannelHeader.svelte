@@ -203,12 +203,6 @@
 		z-index: 3;
 	}
 
-	@media screen and (max-width: 600px) {
-		header {
-			top: var(--app-shell-mobile-top-bar-height);
-		}
-	}
-
 	.bar {
 		display: flex;
 		flex-direction: row;

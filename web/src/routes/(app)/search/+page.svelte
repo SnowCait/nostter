@@ -11,6 +11,7 @@
 	import { EventItem } from '$lib/Items';
 	import TimelineView from '../TimelineView.svelte';
 	import SearchForm from './SearchForm.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import FollowHashtagButton from '$lib/components/FollowHashtagButton.svelte';
 	import UnfollowHashtagButton from '$lib/components/UnfollowHashtagButton.svelte';
 	import { unique } from '$lib/array';
@@ -284,7 +285,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1><a href="/search">{$_('layout.header.search')}</a></h1>
+<PageHeader><a href="/search">{$_('layout.header.search')}</a></PageHeader>
 
 <section class="search-form">
 	<SearchForm {query} {scope} />
@@ -334,7 +335,7 @@
 {/if}
 
 <style>
-	h1 a {
+	:global(h1) a {
 		color: inherit;
 		text-decoration: none;
 	}
@@ -352,10 +353,6 @@
 	}
 
 	@media screen and (max-width: 600px) {
-		h1 {
-			margin: 0.67em;
-		}
-
 		.search-form {
 			padding-inline: 0.5rem;
 		}

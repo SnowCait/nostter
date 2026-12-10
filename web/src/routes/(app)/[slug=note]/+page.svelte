@@ -24,6 +24,7 @@
 	import DateLink from '$lib/components/DateLink.svelte';
 	import EventComponent from '$lib/components/items/EventComponent.svelte';
 	import BackButton from '$lib/components/BackButton.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import {
 		resolveClientLinks,
@@ -414,16 +415,12 @@
 	{/if}
 </svelte:head>
 
-<div class="back mobile">
-	<BackButton />
-</div>
-
-<header>
-	<div class="back">
-		<BackButton />
-	</div>
-	<h1>{$_('pages.thread')}</h1>
-</header>
+<PageHeader>
+	{#snippet left()}
+		<div class="back"><BackButton /></div>
+	{/snippet}
+	{$_('pages.thread')}
+</PageHeader>
 
 <TimelineView
 	items={replyToEventItems}
@@ -576,37 +573,8 @@
 		text-decoration: underline;
 	}
 
-	header {
-		display: flex;
-	}
-
-	.mobile {
-		display: none;
-	}
-
 	.back {
 		width: 36px;
 		height: 36px;
-	}
-
-	.back:not(.mobile) {
-		margin: auto 0.5rem;
-	}
-
-	@media screen and (max-width: 600px) {
-		.mobile {
-			display: initial;
-		}
-
-		.back:not(.mobile) {
-			display: none;
-		}
-
-		.back {
-			position: fixed;
-			top: calc((50px - 36px) / 2);
-			left: calc((50px - 36px) / 2);
-			z-index: 4;
-		}
 	}
 </style>

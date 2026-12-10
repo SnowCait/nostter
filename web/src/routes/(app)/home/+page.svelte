@@ -12,6 +12,8 @@
 	import Timeline from '$lib/components/Timeline.svelte';
 	import { developerMode } from '$lib/stores/Preference';
 	import ConnectionStates from '$lib/components/ConnectionStates.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import NostterLogoIcon from '$lib/components/logo/NostterLogoIcon.svelte';
 
 	const {
 		elements: { root, content, trigger },
@@ -38,13 +40,30 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<header use:melt={$root}>
-	<div class="title">
-		<h1>{$_('layout.header.home')}</h1>
-		<button class="clear" use:melt={$trigger}>
-			<IconAdjustmentsHorizontal />
-		</button>
-	</div>
+<div use:melt={$root}>
+	<PageHeader>
+		<span class="home-title">{$_('layout.header.home')}</span>
+		<a
+			class="mobile-logo logo-icon"
+			href={auth.pubkey === undefined
+				? '/'
+				: auth.followees.filter((x) => x !== auth.pubkey).length > 0
+					? '/home'
+					: '/public'}
+			aria-label={$_('layout.header.home')}
+		>
+			<NostterLogoIcon />
+		</a>
+		{#snippet right()}
+			<button
+				class="clear options-button"
+				use:melt={$trigger}
+				aria-label={$_('preferences.timeline_filter.title')}
+			>
+				<IconAdjustmentsHorizontal />
+			</button>
+		{/snippet}
+	</PageHeader>
 	{#if $open}
 		<div use:melt={$content} transition:slide class="filter">
 			<section>
@@ -74,7 +93,7 @@
 			{/if}
 		</div>
 	{/if}
-</header>
+</div>
 
 {#if auth.isReady}
 	<div class="timeline">
@@ -83,13 +102,11 @@
 {/if}
 
 <style>
-	header div.title {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
+	.mobile-logo {
+		display: none;
 	}
 
-	header div.title button {
+	.options-button {
 		background: initial;
 		color: var(--foreground);
 		height: 2rem;
@@ -97,25 +114,35 @@
 		font-size: 0;
 	}
 
-	header div.filter {
+	.filter {
 		display: flex;
 		flex-direction: column;
 		margin: 0.5rem 0;
 		gap: 0.5rem;
 	}
 
-	header div.filter h2 {
+	.filter h2 {
 		font-size: 1.2rem;
 	}
 
-	header div.filter ul {
+	.filter ul {
 		margin-left: 2rem;
 	}
 
-	button {
-		width: 100%;
-		height: 2rem;
-		background-color: rgb(240, 240, 240);
-		color: var(--accent-gray);
+	@media screen and (max-width: 600px) {
+		.home-title {
+			display: none;
+		}
+
+		.mobile-logo {
+			display: block;
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			translate: -50% -50%;
+			width: 30px;
+			height: 30px;
+			color: var(--accent);
+		}
 	}
 </style>

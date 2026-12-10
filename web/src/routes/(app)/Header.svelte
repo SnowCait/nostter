@@ -21,7 +21,7 @@
 
 <div class="header">
 	<div id="logo-icon-wrapper">
-		<a href={auth.pubkey !== undefined ? homeLink : '/'} id="logo-icon">
+		<a href={auth.pubkey !== undefined ? homeLink : '/'} class="logo-icon">
 			<div class="logo-for-mobile">
 				<NostterLogoIcon />
 			</div>
@@ -142,16 +142,7 @@
 		}
 
 		#logo-icon-wrapper {
-			position: fixed;
-			top: 0;
-			background-color: var(--background);
-			box-shadow: var(--shadow);
-			width: 100%;
-			height: var(--app-shell-mobile-top-bar-height);
-			padding: auto;
-			display: flex;
-			justify-content: center;
-			align-items: center;
+			display: none;
 		}
 
 		.header > button {
