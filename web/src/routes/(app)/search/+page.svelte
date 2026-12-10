@@ -357,7 +357,7 @@
 		}
 
 		.search-form {
-			padding-inline: 1rem;
+			padding-inline: 0.5rem;
 		}
 	}
 </style>
