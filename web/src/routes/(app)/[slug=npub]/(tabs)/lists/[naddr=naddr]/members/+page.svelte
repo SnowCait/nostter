@@ -70,7 +70,7 @@
 
 {#if listEvent !== undefined}
 	<div>
-		<h1>{title} ({pubkeys.length})</h1>
+		<h2>{title} ({pubkeys.length})</h2>
 		<FollowAllButton {pubkeys} />
 	</div>
 	<TimelineView {items} showLoading={false} />
@@ -81,6 +81,11 @@
 {/if}
 
 <style>
+	h2 {
+		margin: 0.4rem;
+		font-size: 1.5rem;
+	}
+
 	div {
 		display: flex;
 		justify-content: space-between;

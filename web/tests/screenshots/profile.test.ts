@@ -109,7 +109,8 @@ for (const [index, title] of ['own-profile', 'other-profile'].entries()) {
 		const profile = profiles[index];
 		await page.goto(`/${nip19.npubEncode(getPublicKey(profile.key))}`);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(profile.displayName);
-		await expect(page.getByRole('heading', { level: 2 })).toContainText(profile.name);
+		await expect(page.getByRole('heading', { level: 2 })).toHaveText(profile.displayName);
+		await expect(page.locator('.user-name')).toContainText(profile.name);
 		if (index === 0) {
 			await expect(page.getByRole('link', { name: 'Edit profile' })).toBeVisible();
 		} else {

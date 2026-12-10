@@ -62,7 +62,7 @@ test('private nicknames update across displays and survive clearing the event ca
 	await expect(openGraphTitle).toHaveAttribute('content', publicOpenGraphTitle ?? '');
 	await expect(page).toHaveTitle(publicTitle);
 
-	await heading.getByRole('button', { name: 'Edit nickname' }).click();
+	await page.getByRole('button', { name: 'Edit nickname' }).click();
 	const editor = page.getByRole('dialog', { name: 'Edit nickname' });
 	await expect(editor.getByRole('textbox', { name: 'Nickname' })).toHaveValue('First nickname');
 	await editor.getByRole('textbox', { name: 'Nickname' }).fill('Updated nickname');
