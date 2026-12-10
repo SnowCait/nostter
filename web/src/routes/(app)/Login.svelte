@@ -211,47 +211,39 @@
 				<section>
 					<button onclick={createAccount}>{$_('login.create_account')}</button>
 					<ModalDialog bind:open={showCreateAccountDialog}>
-						{#if page.url.hostname === 'nostter.vercel.app'}
-							<div>
-								Site has been moved to <a href="https://nostter.app/">
-									https://nostter.app/
-								</a>
-							</div>
-						{:else}
-							<div>
-								<h2>{$_('login.create_account')}</h2>
-								<article>
-									<form method="dialog" onsubmit={register}>
-										<div>
-											<input
-												type="text"
-												name="name"
-												placeholder={$_('login.name')}
-												bind:value={name}
-												disabled={registering}
-											/>
-										</div>
-										<div class="hidden">
-											<input type="password" bind:value={key} readonly />
-										</div>
-										<div>
-											<button
-												type="submit"
-												class="submit-button"
-												disabled={loginBusy}
-												aria-busy={registering}
-											>
-												{#if registering}
-													<span class="button-spinner" aria-hidden="true"
-													></span>
-												{/if}
-												<span>{$_('login.create')}</span>
-											</button>
-										</div>
-									</form>
-								</article>
-							</div>
-						{/if}
+						<div>
+							<h2>{$_('login.create_account')}</h2>
+							<article>
+								<form method="dialog" onsubmit={register}>
+									<div>
+										<input
+											type="text"
+											name="name"
+											placeholder={$_('login.name')}
+											bind:value={name}
+											disabled={registering}
+										/>
+									</div>
+									<div class="hidden">
+										<input type="password" bind:value={key} readonly />
+									</div>
+									<div>
+										<button
+											type="submit"
+											class="submit-button"
+											disabled={loginBusy}
+											aria-busy={registering}
+										>
+											{#if registering}
+												<span class="button-spinner" aria-hidden="true"
+												></span>
+											{/if}
+											<span>{$_('login.create')}</span>
+										</button>
+									</div>
+								</form>
+							</article>
+						</div>
 					</ModalDialog>
 				</section>
 

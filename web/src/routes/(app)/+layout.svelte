@@ -5,7 +5,6 @@
 	import { restoreReadExclusions } from '$lib/nostr/relay/read-exclusion';
 	import { WebStorage } from '$lib/WebStorage';
 	import { timeline as homeTimeline } from '$lib/timelines/HomeTimeline';
-	import Notice from '$lib/components/Notice.svelte';
 	import Header from './Header.svelte';
 	import NoteDialog from './NoteDialog.svelte';
 	import { setOpenNoteDialog, type OpenNoteDialog } from '$lib/NoteDialogContext';
@@ -181,8 +180,6 @@
 </svelte:head>
 
 <div class="app-shell">
-	<Notice />
-
 	<div class="app">
 		<NoteDialog bind:this={noteDialog} />
 
