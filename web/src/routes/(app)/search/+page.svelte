@@ -285,7 +285,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<PageHeader><a href="/search">{$_('layout.header.search')}</a></PageHeader>
+<PageHeader><a class="title-link" href="/search">{$_('layout.header.search')}</a></PageHeader>
 
 <section class="search-form">
 	<SearchForm {query} {scope} />
@@ -335,7 +335,7 @@
 {/if}
 
 <style>
-	:global(h1) a {
+	.title-link {
 		color: inherit;
 		text-decoration: none;
 	}
