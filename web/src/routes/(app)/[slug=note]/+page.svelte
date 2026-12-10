@@ -105,11 +105,11 @@
 			return;
 		}
 		if (focusedElement) {
-			focusedElement.scrollIntoView();
 			const header = focusedElement.closest('main')?.querySelector('header');
 			if (header) {
-				window.scrollBy(0, -header.getBoundingClientRect().height);
+				focusedElement.style.scrollMarginTop = `${header.getBoundingClientRect().height}px`;
 			}
+			focusedElement.scrollIntoView();
 		}
 	}
 
@@ -435,18 +435,21 @@
 	translationEnabled={true}
 />
 
-<div bind:this={focusedElement} class="card">
-	{#if item === undefined}
-		<NotFound />
-	{:else}
-		<EventComponent
-			{item}
-			readonly={false}
-			full={true}
-			translationEnabled={true}
-			{clientLinks}
-		/>
-	{/if}
+<!-- Scroll the wrapper because the card clips overflow. -->
+<div bind:this={focusedElement}>
+	<div class="card">
+		{#if item === undefined}
+			<NotFound />
+		{:else}
+			<EventComponent
+				{item}
+				readonly={false}
+				full={true}
+				translationEnabled={true}
+				{clientLinks}
+			/>
+		{/if}
+	</div>
 </div>
 
 <section class="repost counter card">
