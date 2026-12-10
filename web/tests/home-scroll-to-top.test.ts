@@ -35,7 +35,7 @@ test('repeated Home clicks do not restart scrolling to the top', async ({ page }
 	await expectLoggedInHome(page, getPublicKey(account));
 
 	const home = page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true });
-	await expect.poll(() => page.locator('main .canTransition-post').count()).toBeGreaterThan(10);
+	await expect.poll(() => page.locator('main .navigable-event').count()).toBeGreaterThan(10);
 
 	async function scrollToTop(clicks: number): Promise<number> {
 		await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));

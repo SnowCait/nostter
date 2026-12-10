@@ -64,7 +64,7 @@
 			{#snippet children(data)}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
-					class={canTransition ? 'canTransition-post' : ''}
+					class={canTransition ? 'navigable-event' : ''}
 					class:related={auth.pubkey !== undefined &&
 						isNotifiedEvent(data.event, auth.pubkey)}
 					onmousedown={(e) => preventMiddleClickDefault(e, canTransition)}
@@ -103,19 +103,12 @@
 		text-overflow: ellipsis;
 	}
 
-	.canTransition-post {
-		cursor: pointer;
-	}
-
-	.canTransition-post:hover {
-		background: var(--accent-surface-low);
-	}
-
 	:global(blockquote) {
 		cursor: pointer;
 	}
 
-	:global(.canTransition-post blockquote:hover) {
+	/* Pinned notes are links and keep the normal quote hover. */
+	:global(.navigable-event:where(:not([role='link'])) blockquote:hover) {
 		background: var(--accent-surface-high);
 	}
 
