@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { _, locale } from 'svelte-i18n';
 	import { localizedRelays, publicRelays } from '$lib/Constants';
 	import { PublicTimeline, publicTimelines } from '$lib/timelines/PublicTimeline';
@@ -26,7 +27,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('pages.public')}</h1>
+<PageHeader>{$_('pages.public')}</PageHeader>
 
 {#if timeline !== undefined}
 	<Timeline {timeline} scrollToTopTarget="/public" />

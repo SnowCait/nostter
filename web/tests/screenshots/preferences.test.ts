@@ -161,7 +161,7 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 				.screenshot({
 					path,
 					animations: 'disabled',
-					style: '@media (max-width: 600px) { header { visibility: hidden !important; } }'
+					style: '@media (max-width: 600px) { header.navigation { visibility: hidden !important; } }'
 				});
 		} else {
 			await settings.screenshot({ path, animations: 'disabled' });
