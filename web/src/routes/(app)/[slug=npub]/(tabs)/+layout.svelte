@@ -14,7 +14,7 @@
 </script>
 
 <PageHeader>
-	{#snippet left()}<BackButton />{/snippet}
+	{#snippet left()}<BackButton fallback="/" />{/snippet}
 	<span class="profile-title"><ProfileDisplayName pubkey={data.pubkey} {metadata} /></span>
 </PageHeader>
 

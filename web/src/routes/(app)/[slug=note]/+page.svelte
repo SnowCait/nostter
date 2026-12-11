@@ -423,7 +423,9 @@
 
 <PageHeader>
 	{#snippet left()}
-		<BackButton />
+		<BackButton
+			fallback={item?.id === data.eventId ? `/${nip19.npubEncode(item.event.pubkey)}` : '/'}
+		/>
 	{/snippet}
 	{$_('pages.thread')}
 </PageHeader>
