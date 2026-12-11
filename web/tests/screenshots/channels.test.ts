@@ -18,7 +18,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	const shortChannel = finalizeEvent(
 		{
 			kind: 40,
-			created_at: createdAt,
+			created_at: createdAt + 10,
 			tags: [],
 			content: JSON.stringify({
 				name: 'Mountain chat',
@@ -31,11 +31,11 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	const longChannel = finalizeEvent(
 		{
 			kind: 40,
-			created_at: createdAt,
+			created_at: createdAt + 20,
 			tags: [],
 			content: JSON.stringify({ name: 'Travel chat', about: 'Travel plans and memories.' })
 		},
-		otherKey
+		ownKey
 	);
 	const relay = await Relay.connect(e2eRelayUrl);
 	try {
@@ -121,13 +121,15 @@ test('channel pages', async ({ page, context }, testInfo) => {
 		relay.close();
 	}
 
-	await context.route('https://**/*', (route) => {
-		if (route.request().url() === `${imageOrigin}/avatar.svg`) {
+	await context.route('**/*', (route) => {
+		const url = new URL(route.request().url());
+		if (url.href === `${imageOrigin}/avatar.svg`) {
 			return route.fulfill({
 				path: resolve('tests/screenshots/fixtures/avatar.svg'),
 				contentType: 'image/svg+xml'
 			});
 		}
+		if (url.origin === 'http://localhost:4173') return route.continue();
 		return route.abort();
 	});
 	await context.routeWebSocket('wss://**', (socket) => socket.close());
@@ -165,6 +167,16 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	await expect(page.getByRole('button', { name: 'Create channel' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Mountain chat' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Travel chat' })).toBeVisible();
+	const channelEntries = page.locator('.navigable-event');
+	await expect(
+		channelEntries.filter({ hasText: 'Travel chat' }).getByText('Alice', { exact: true })
+	).toBeVisible();
+	await expect(
+		channelEntries.filter({ hasText: 'Mountain chat' }).getByText('Alice', { exact: true })
+	).toBeVisible();
+	for (const image of await channelEntries.locator('img').all()) {
+		await expect(image).toHaveJSProperty('naturalWidth', 192);
+	}
 	await capture('list');
 
 	await page.getByRole('button', { name: 'Create channel' }).click();
@@ -222,6 +234,17 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	).toBeInViewport();
 	await expect
 		.poll(() => page.evaluate(() => document.documentElement.scrollHeight > innerHeight))
+		.toBe(true);
+	const lastMessage = page.locator('.message:visible').filter({ hasText: 'Travel message 30:' });
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect
+		.poll(async () => {
+			const message = await lastMessage.boundingBox();
+			const composer = await page.locator('.composer').boundingBox();
+			return (
+				message !== null && composer !== null && message.y + message.height <= composer.y
+			);
+		})
 		.toBe(true);
 	await expect(page.getByPlaceholder('Message', { exact: true })).toBeVisible();
 	await capture('detail-many');
