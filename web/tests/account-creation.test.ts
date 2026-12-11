@@ -14,7 +14,7 @@ test('creates an account and publishes its metadata and relay list', async ({ pa
 	await dialog.getByPlaceholder('name').fill(name);
 	await dialog.getByRole('button', { name: 'Create', exact: true }).click();
 
-	await expect(page).toHaveURL('/public');
+	await expect(page).toHaveURL('/home');
 	await expectSigningSession(page);
 
 	// The secret key is generated in the browser, so the created account is identified by the Profile link.

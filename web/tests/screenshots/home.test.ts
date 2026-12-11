@@ -43,8 +43,7 @@ test('home suggests finding people when the signing account has no follows', asy
 				)
 			);
 
-		// Enter Home with a self-follow, then change the list without remounting the page.
-		await publishContacts([pubkey], createdAt);
+		await publishContacts([], createdAt);
 		await context.route('https://**/*', (route) => {
 			if (route.request().url() === 'https://profile-images.example/avatar.svg') {
 				return route.fulfill({
@@ -66,11 +65,13 @@ test('home suggests finding people when the signing account has no follows', asy
 
 		const guide = page.getByRole('region', { name: 'Find people to follow' });
 		const publicTimeline = guide.getByRole('link', { name: 'View the public timeline' });
-		await expect(guide).toHaveCount(0);
-		await publishContacts([], createdAt + 1);
 		await expect(guide).toBeVisible();
 		await expect(publicTimeline).toHaveAttribute('href', '/public');
 		await expect(page).toHaveURL('/home');
+		await publishContacts([pubkey], createdAt + 1);
+		await expect(guide).toHaveCount(0);
+		await publishContacts([], createdAt + 2);
+		await expect(guide).toBeVisible();
 
 		const content = 'A post from my own account.';
 		const postTime = createdAt + 2;
@@ -111,9 +112,9 @@ test('home suggests finding people when the signing account has no follows', asy
 			});
 		}
 
-		await publishContacts([getPublicKey(generateSecretKey())], createdAt + 2);
+		await publishContacts([getPublicKey(generateSecretKey())], createdAt + 3);
 		await expect(guide).toHaveCount(0);
-		await publishContacts([], createdAt + 3);
+		await publishContacts([], createdAt + 4);
 		await publicTimeline.click();
 		await expect(page).toHaveURL('/public');
 	} finally {

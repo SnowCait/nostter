@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { finalizeEvent, generateSecretKey, getPublicKey, type EventTemplate } from 'nostr-tools';
-import { expectLoggedInHome, expectSigningSession, publishFollowList } from './login-helpers';
+import { expectLoggedInHome, expectSigningSession } from './login-helpers';
 
 // Emulates a NIP-07 extension. The secret key stays in the test process:
 // the page only gets the pubkey and a signEvent() exposed from here.
@@ -30,8 +30,6 @@ test('logs in with a NIP-07 extension and restores the login on startup', async 
 	const secretKey = generateSecretKey();
 	const pubkey = getPublicKey(secretKey);
 
-	// A non-empty follow list makes the app land on /home instead of /public.
-	await publishFollowList(secretKey, [getPublicKey(generateSecretKey())]);
 	await installNip07Extension(context, secretKey);
 
 	await test.step('log in with the browser extension from the login dialog', async () => {

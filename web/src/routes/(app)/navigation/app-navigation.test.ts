@@ -17,17 +17,6 @@ describe('getCurrentAppNavigation', () => {
 		expect(getCurrentAppNavigation(routeId, undefined, userPubkey)).toBe(expected);
 	});
 
-	it('selects Public when the Home link also points to /public', () => {
-		const homeLink = '/public';
-		const current = getCurrentAppNavigation('/(app)/public', undefined, userPubkey);
-		const currentLinks = [
-			{ item: 'home', href: homeLink },
-			{ item: 'public', href: '/public' }
-		].filter(({ item }) => item === current);
-
-		expect(currentLinks).toEqual([{ item: 'public', href: '/public' }]);
-	});
-
 	it.each([
 		['/(app)/[slug=npub]/(tabs)/lists', 'lists'],
 		['/(app)/[slug=npub]/(tabs)/lists/[naddr=naddr]', 'lists'],

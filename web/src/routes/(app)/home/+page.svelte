@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { auth } from '$lib/auth.svelte';
-	import { resolveLandingPath } from '$lib/post-login-navigation';
 	import { goto } from '$app/navigation';
 	import { timeline } from '$lib/timelines/HomeTimeline';
 	import { applyTimelieFilter } from '$lib/TimelineFilter';
@@ -26,7 +25,7 @@
 			return;
 		}
 		initialized = true;
-		if (resolveLandingPath() === '/public') {
+		if (!auth.isAuthenticated) {
 			goto('/public');
 			return;
 		}
@@ -71,7 +70,7 @@
 		<span class="home-title">{$_('layout.header.home')}</span>
 		<a
 			class="mobile-logo logo-icon"
-			href={auth.pubkey === undefined ? '/' : resolveLandingPath(true)}
+			href={auth.isAuthenticated ? '/home' : '/'}
 			aria-label={$_('layout.header.home')}
 		>
 			<NostterLogoIcon />
