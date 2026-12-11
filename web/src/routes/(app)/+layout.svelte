@@ -276,5 +276,10 @@
 			padding-bottom: var(--app-shell-mobile-bottom-offset);
 			border-inline: none;
 		}
+
+		:global(.card) {
+			border-radius: 0;
+			border: none;
+		}
 	}
 </style>
