@@ -3,7 +3,8 @@ import { e2eRelayUrl } from './tests/e2e-relay-url';
 
 const config: PlaywrightTestConfig = {
 	webServer: {
-		command: 'npm run build && npm run preview',
+		command:
+			'npm run build && NODE_OPTIONS="--import=./tests/mock-preview-api.mjs" npm run preview',
 		port: 4173,
 		timeout: 300000,
 		env: {
