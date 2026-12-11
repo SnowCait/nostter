@@ -34,6 +34,7 @@ for (const follows of ['empty', 'self', 'other'] as const) {
 				await expect(page.locator('main .mobile-logo')).toHaveAttribute('href', '/home');
 			}
 			await page.goto('/public');
+			await expect(homeLink).toHaveAttribute('href', '/home');
 			await homeLink.click();
 			await expect(page).toHaveURL('/home');
 		}

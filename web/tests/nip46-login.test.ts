@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import { generateSecretKey, getPublicKey } from 'nostr-tools';
 import { toBunkerURL } from 'nostr-tools/nip46';
 import { e2eRelayUrl } from './e2e-relay-url';
-import { expectLoggedInHome, expectSigningSession, publishFollowList } from './login-helpers';
+import { expectLoggedInHome, expectSigningSession } from './login-helpers';
 import { startTestBunker } from './nip46-test-bunker';
 
 test('logs in with a NIP-46 bunker and restores the login on startup', async ({
@@ -19,8 +19,6 @@ test('logs in with a NIP-46 bunker and restores the login on startup', async ({
 		relays: [e2eRelayUrl],
 		secret: null
 	});
-
-	await publishFollowList(userSecretKey, [getPublicKey(generateSecretKey())]);
 
 	const stopTestBunker = await startTestBunker(remoteSignerSecretKey, userSecretKey);
 	try {
