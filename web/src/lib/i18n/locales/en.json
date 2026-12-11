@@ -15,6 +15,13 @@
 			"preferences": "Preferences"
 		}
 	},
+	"home": {
+		"discovery": {
+			"title": "Find people to follow",
+			"description": "When you follow someone, their posts appear on your Home timeline.",
+			"link": "View the public timeline"
+		}
+	},
 	"bookmarks": {
 		"old_format": "Old format",
 		"private": "Private",

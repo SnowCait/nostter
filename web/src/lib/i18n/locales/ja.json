@@ -15,6 +15,13 @@
 			"preferences": "設定"
 		}
 	},
+	"home": {
+		"discovery": {
+			"title": "興味のあるユーザーを見つけよう",
+			"description": "ユーザーをフォローすると、そのユーザーの投稿がホームに表示されます。",
+			"link": "パブリックタイムラインを見る"
+		}
+	},
 	"bookmarks": {
 		"old_format": "旧形式",
 		"private": "プライベート",
