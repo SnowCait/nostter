@@ -201,7 +201,12 @@
 					]
 				});
 				const eventSubscription = rxNostr
-					.use(eventReq)
+					.use(eventReq, {
+						on: {
+							defaultReadRelays: true,
+							relays: data.relays
+						}
+					})
 					.pipe(
 						tie,
 						uniq(),
