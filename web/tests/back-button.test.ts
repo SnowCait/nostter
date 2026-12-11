@@ -89,6 +89,8 @@ test('uses the post author as the fallback when opened directly', async ({ page 
 	await expect(page.getByText(post.content, { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Back', exact: true }).click();
 	await expect(page).toHaveURL(profilePath);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page).toHaveURL('/');
 });
 
 test('updates the fallback when navigating to another post', async ({ page }) => {

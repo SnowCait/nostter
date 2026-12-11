@@ -7,7 +7,7 @@
 
 	function back(): void {
 		if ('navigation' in window && !window.navigation.canGoBack) {
-			void goto(fallback);
+			void goto(fallback, { replaceState: true });
 		} else {
 			history.back();
 		}
