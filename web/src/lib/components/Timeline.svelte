@@ -217,7 +217,6 @@
 
 	button.new {
 		width: 100%;
-		border: none;
 		border-radius: 0;
 		background: var(--accent-foreground);
 		color: var(--secondary-accent);

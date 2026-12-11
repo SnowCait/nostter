@@ -77,7 +77,6 @@
 	.channel {
 		display: flex;
 		flex-direction: column;
-		background: var(--surface);
 		color: var(--surface-foreground);
 		min-height: 100dvh;
 	}
