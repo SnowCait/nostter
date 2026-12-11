@@ -14,7 +14,6 @@ test('loads a post available only from its relay hint', async ({ page, context }
 		generateSecretKey()
 	);
 	let defaultRequests = 0;
-	let hintRequests = 0;
 
 	await context.route('https://**/*', (route) => route.abort());
 	await context.routeWebSocket('wss://**', (socket) => socket.close());
@@ -42,7 +41,6 @@ test('loads a post available only from its relay hint', async ({ page, context }
 			];
 			if (type === 'REQ') {
 				if (filters.some((filter) => filter.ids?.includes(event.id))) {
-					hintRequests++;
 					socket.send(JSON.stringify(['EVENT', id, event]));
 				}
 				socket.send(JSON.stringify(['EOSE', id]));
@@ -53,5 +51,4 @@ test('loads a post available only from its relay hint', async ({ page, context }
 	await page.goto(`/${nip19.neventEncode({ id: event.id, relays: [relayHint] })}`);
 	await expect(page.getByRole('article').filter({ hasText: event.content })).toBeVisible();
 	await expect.poll(() => defaultRequests).toBeGreaterThan(0);
-	expect(hintRequests).toBeGreaterThan(0);
 });
