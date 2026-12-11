@@ -114,6 +114,9 @@
 		align-items: flex-start;
 		gap: 0.5rem;
 		margin-bottom: 0.5rem;
+		border: none;
+		border-bottom: var(--default-border);
+		border-radius: 0;
 	}
 
 	.follow-discovery h2,
@@ -129,6 +132,7 @@
 		display: flex;
 		flex-direction: column;
 		margin: 0.5rem 0;
+		padding-inline: 1rem;
 		gap: 0.5rem;
 	}
 

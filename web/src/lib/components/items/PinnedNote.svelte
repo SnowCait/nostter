@@ -91,6 +91,8 @@
 <style>
 	section {
 		padding: 0;
+		border-inline: none;
+		border-radius: 0;
 	}
 
 	header {

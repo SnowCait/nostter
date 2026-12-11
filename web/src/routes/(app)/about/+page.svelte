@@ -84,6 +84,12 @@
 </section>
 
 <style>
+	section.card {
+		border: none;
+		border-bottom: var(--default-border);
+		border-radius: 0;
+	}
+
 	h2 {
 		margin-top: 1rem;
 	}

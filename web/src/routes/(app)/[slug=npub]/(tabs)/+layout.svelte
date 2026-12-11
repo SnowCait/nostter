@@ -25,6 +25,12 @@
 {@render children()}
 
 <style>
+	section.card {
+		border: none;
+		border-bottom: var(--default-border);
+		border-radius: 0;
+	}
+
 	.profile-title {
 		display: block;
 		overflow: hidden;

@@ -178,6 +178,12 @@
 </section>
 
 <style>
+	section.card {
+		border: none;
+		border-bottom: var(--default-border);
+		border-radius: 0;
+	}
+
 	div {
 		margin: 1em auto;
 	}

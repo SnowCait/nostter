@@ -552,6 +552,9 @@
 
 	div.card {
 		padding: 0;
+		border: none;
+		border-bottom: var(--default-border);
+		border-radius: 0;
 	}
 
 	.counter {

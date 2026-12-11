@@ -228,6 +228,14 @@
 		max-width: 598px;
 		min-width: 0;
 		width: 100%;
+		min-height: 100dvh;
+		background: var(--surface);
+		border-inline: var(--default-border);
+	}
+
+	main > :global(.card:not(.counter)) {
+		border-inline: none;
+		border-radius: 0;
 	}
 
 	@keyframes -global-rotation {
@@ -253,7 +261,7 @@
 
 	@media screen and (max-width: 600px) {
 		.app {
-			margin: 0 auto var(--app-shell-mobile-bottom-bar-height) 0;
+			margin: 0 auto;
 			padding: 0;
 			display: block;
 		}
@@ -270,8 +278,8 @@
 
 		main {
 			margin-left: auto;
-			padding-bottom: var(--app-shell-mobile-bottom-bar-height);
-			height: auto;
+			padding-bottom: var(--app-shell-mobile-bottom-offset);
+			border-inline: none;
 		}
 
 		:global(.card) {

@@ -34,7 +34,8 @@
 		display: flex;
 		flex-direction: column;
 		max-height: 100dvh;
-		background: var(--background);
+		background: var(--surface);
+		border-bottom: var(--default-border);
 	}
 
 	.bar {
@@ -43,7 +44,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 3.125rem;
-		padding-block: 3px;
+		padding: 3px 1rem;
 	}
 
 	.left,

@@ -217,9 +217,8 @@
 
 	button.new {
 		width: 100%;
-		border: var(--default-border);
-		border-bottom: none;
-		border-radius: var(--radius) var(--radius) 0 0;
+		border: none;
+		border-radius: 0;
 		background: var(--accent-foreground);
 		color: var(--secondary-accent);
 	}
@@ -242,8 +241,8 @@
 	section {
 		margin: 0;
 		padding: 0;
+		border: none;
 		border-radius: 0;
-		border-bottom: none;
 		position: relative;
 		overflow: visible;
 	}
