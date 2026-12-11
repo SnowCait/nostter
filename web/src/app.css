@@ -652,7 +652,7 @@ code {
 	user-select: none;
 
 	border-radius: 0;
-	background-color: var(--background);
+	background-color: var(--surface);
 
 	flex: 1;
 	position: relative;

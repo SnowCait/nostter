@@ -256,7 +256,6 @@
 
 	@media screen and (max-width: 600px) {
 		.app {
-			margin: 0 auto;
 			padding: 0;
 			display: block;
 		}
@@ -272,7 +271,6 @@
 		}
 
 		main {
-			margin-left: auto;
 			padding-bottom: var(--app-shell-mobile-bottom-offset);
 			border-inline: none;
 		}
