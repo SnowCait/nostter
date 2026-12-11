@@ -18,19 +18,13 @@
 	<span class="profile-title"><ProfileDisplayName pubkey={data.pubkey} {metadata} /></span>
 </PageHeader>
 
-<section class="card">
+<section class="page-section">
 	<Profile {slug} pubkey={data.pubkey} {metadata} relays={data.relays} />
 </section>
 
 {@render children()}
 
 <style>
-	section.card {
-		border: none;
-		border-bottom: var(--default-border);
-		border-radius: 0;
-	}
-
 	.profile-title {
 		display: block;
 		overflow: hidden;

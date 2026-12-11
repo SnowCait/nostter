@@ -151,7 +151,7 @@
 	{:else if loading}
 		<Loading />
 	{:else}
-		<p class="card">{$_('lists.none')}</p>
+		<p class="page-section">{$_('lists.none')}</p>
 	{/if}
 </div>
 

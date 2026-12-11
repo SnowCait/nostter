@@ -124,7 +124,7 @@
 	<meta property="og:image" content={data.icon} />
 </svelte:head>
 
-<section class="card profile-wrapper">
+<section class="page-section profile-wrapper">
 	<Relay {...data} />
 </section>
 

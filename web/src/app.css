@@ -559,6 +559,11 @@ button.clear {
 	overflow: hidden;
 }
 
+.page-section {
+	padding: 1rem;
+	border-bottom: var(--default-border);
+}
+
 a {
 	color: var(--accent-gray);
 }

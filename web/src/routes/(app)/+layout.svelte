@@ -233,11 +233,6 @@
 		border-inline: var(--default-border);
 	}
 
-	main > :global(.card:not(.counter)) {
-		border-inline: none;
-		border-radius: 0;
-	}
-
 	@keyframes -global-rotation {
 		0% {
 			transform: rotate(0);
@@ -280,11 +275,6 @@
 			margin-left: auto;
 			padding-bottom: var(--app-shell-mobile-bottom-offset);
 			border-inline: none;
-		}
-
-		:global(.card) {
-			border-radius: 0;
-			border: none;
 		}
 	}
 </style>

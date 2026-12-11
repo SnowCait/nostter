@@ -179,7 +179,7 @@
 	<button onclick={newer} class="new">{$_('timeline.update')}</button>
 {/if}
 
-<section class="card">
+<section>
 	{#if scrollY.current! > 0}
 		<div class="scroll-to-top">
 			<button onclick={scrollToTop} class="scroll-to-top">
@@ -239,12 +239,7 @@
 	}
 
 	section {
-		margin: 0;
-		padding: 0;
-		border: none;
-		border-radius: 0;
 		position: relative;
-		overflow: visible;
 	}
 
 	section div:not(.scroll-to-top) {

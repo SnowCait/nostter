@@ -99,7 +99,7 @@
 
 <h1>{$_('thread.reposts.after.title')}</h1>
 
-<article class="card">
+<article class="page-section">
 	{#if item === undefined}
 		<NotFound />
 	{:else}

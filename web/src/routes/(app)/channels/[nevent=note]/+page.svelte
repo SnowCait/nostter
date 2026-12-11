@@ -84,8 +84,7 @@
 
 	@media screen and (max-width: 600px) {
 		.channel {
-			min-height: calc(100dvh - var(--app-shell-mobile-bottom-bar-height));
-			margin-bottom: calc(-1 * var(--app-shell-mobile-bottom-bar-height));
+			min-height: calc(100dvh - var(--app-shell-mobile-bottom-offset));
 		}
 	}
 </style>

@@ -55,7 +55,7 @@
 </script>
 
 {#if eventId}
-	<section class="card">
+	<section>
 		<header>
 			<IconPinnedFilled size={18} />
 			<span>{$_('pinned-notes.profile')}</span>
@@ -90,9 +90,7 @@
 
 <style>
 	section {
-		padding: 0;
-		border-inline: none;
-		border-radius: 0;
+		border-bottom: var(--default-border);
 	}
 
 	header {

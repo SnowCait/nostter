@@ -6,12 +6,12 @@
 	}
 </script>
 
-<section class="card">
+<section class="page-section">
 	<h3>Local storage</h3>
 	<code>{JSON.stringify(localStorage, maskNsec, 2)}</code>
 </section>
 
-<section class="card">
+<section class="page-section">
 	<h3>Session storage</h3>
 	<code>{JSON.stringify(sessionStorage, null, 2)}</code>
 </section>

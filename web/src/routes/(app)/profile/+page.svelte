@@ -188,7 +188,7 @@
 		</form>
 	</ModalDialog>
 
-	<form class="card" onsubmit={save}>
+	<form class="page-section" onsubmit={save}>
 		<div class="banner">
 			<label for="banner">{$_('profile.banner')}</label>
 			<div>

@@ -59,7 +59,7 @@
 </script>
 
 {#if visibleItems.length > 0}
-	<section class="card">
+	<section>
 		<WindowVirtualizer data={visibleItems} getKey={(item) => item.event.id}>
 			{#snippet children(data)}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -88,13 +88,6 @@
 {/if}
 
 <style>
-	section {
-		margin: 0;
-		padding: 0;
-		border: none;
-		border-radius: 0;
-	}
-
 	section div {
 		border-bottom: var(--default-border);
 

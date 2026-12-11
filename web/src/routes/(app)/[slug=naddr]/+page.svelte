@@ -83,7 +83,7 @@
 		</div>
 	</header>
 
-	<section class="card">
+	<section class="page-section">
 		<Content content={event.content} tags={event.tags} />
 	</section>
 {/if}
