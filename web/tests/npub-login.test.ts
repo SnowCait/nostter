@@ -1,14 +1,11 @@
 import { test } from '@playwright/test';
 import { generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
-import { expectLoggedInHome, publishFollowList } from './login-helpers';
+import { expectLoggedInHome } from './login-helpers';
 
 test('logs in with npub and restores the login on startup', async ({ context, page }) => {
 	const secretKey = generateSecretKey();
 	const pubkey = getPublicKey(secretKey);
 	const npub = nip19.npubEncode(pubkey);
-
-	// A non-empty follow list makes the app land on /home instead of /public.
-	await publishFollowList(secretKey, [getPublicKey(generateSecretKey())]);
 
 	await test.step('log in with npub from the login dialog', async () => {
 		await page.goto('/');

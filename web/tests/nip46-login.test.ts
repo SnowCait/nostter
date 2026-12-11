@@ -20,7 +20,6 @@ test('logs in with a NIP-46 bunker and restores the login on startup', async ({
 		secret: null
 	});
 
-	// A non-empty follow list makes the app land on /home instead of /public.
 	await publishFollowList(userSecretKey, [getPublicKey(generateSecretKey())]);
 
 	const stopTestBunker = await startTestBunker(remoteSignerSecretKey, userSecretKey);

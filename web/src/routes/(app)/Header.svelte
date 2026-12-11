@@ -3,7 +3,6 @@
 	import { _ } from 'svelte-i18n';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/auth.svelte';
-	import { resolveLandingPath } from '$lib/post-login-navigation';
 	import { getOpenNoteDialog } from '$lib/NoteDialogContext';
 	import NostterLogo from '$lib/components/logo/NostterLogo.svelte';
 	import NostterLogoIcon from '$lib/components/logo/NostterLogoIcon.svelte';
@@ -15,12 +14,12 @@
 		void openNoteDialog();
 	}
 
-	let homeLink = $derived(resolveLandingPath(true));
+	let homeLink = $derived(auth.isAuthenticated ? '/home' : '/public');
 </script>
 
 <div class="header">
 	<div id="logo-icon-wrapper">
-		<a href={auth.pubkey !== undefined ? homeLink : '/'} class="logo-icon">
+		<a href={auth.isAuthenticated ? '/home' : '/'} class="logo-icon">
 			<div class="logo-for-mobile">
 				<NostterLogoIcon />
 			</div>

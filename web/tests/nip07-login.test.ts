@@ -30,7 +30,6 @@ test('logs in with a NIP-07 extension and restores the login on startup', async 
 	const secretKey = generateSecretKey();
 	const pubkey = getPublicKey(secretKey);
 
-	// A non-empty follow list makes the app land on /home instead of /public.
 	await publishFollowList(secretKey, [getPublicKey(generateSecretKey())]);
 	await installNip07Extension(context, secretKey);
 

@@ -1,14 +1,11 @@
 import { test } from '@playwright/test';
 import { generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
-import { expectLoggedInHome, expectSigningSession, publishFollowList } from './login-helpers';
+import { expectLoggedInHome, expectSigningSession } from './login-helpers';
 
 test('logs in with nsec and restores the signing session on startup', async ({ context, page }) => {
 	const secretKey = generateSecretKey();
 	const pubkey = getPublicKey(secretKey);
 	const nsec = nip19.nsecEncode(secretKey);
-
-	// A non-empty follow list makes the app land on /home instead of /public.
-	await publishFollowList(secretKey, [getPublicKey(generateSecretKey())]);
 
 	await test.step('log in with nsec from the login dialog', async () => {
 		await page.goto('/');

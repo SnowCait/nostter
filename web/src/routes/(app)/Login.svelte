@@ -7,7 +7,6 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/auth.svelte';
-	import { gotoAfterLogin } from '$lib/post-login-navigation';
 	import { WebStorage } from '$lib/WebStorage';
 	import { setLoginStatus } from '$lib/stores/LoginStatus';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
@@ -135,7 +134,7 @@
 				throw new Error('Account registration did not establish a signing session');
 			}
 			await login.saveBasicInfo(name, signer);
-			await goto('/public');
+			await goto('/home');
 		} catch (error) {
 			console.error('[register failed]', error);
 			setLoginStatus('failed', 'error');
@@ -160,7 +159,7 @@
 			return false;
 		}
 
-		await gotoAfterLogin();
+		await goto('/home');
 		return true;
 	}
 
