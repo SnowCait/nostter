@@ -18,7 +18,7 @@
 	<span class="profile-title"><ProfileDisplayName pubkey={data.pubkey} {metadata} /></span>
 </PageHeader>
 
-<section class="card">
+<section class="page-section">
 	<Profile {slug} pubkey={data.pubkey} {metadata} relays={data.relays} />
 </section>
 

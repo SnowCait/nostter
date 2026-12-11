@@ -51,6 +51,6 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<article class="card">
+<article class="page-section">
 	<NoteComposer bind:this={composer} bind:content {afterPost} />
 </article>

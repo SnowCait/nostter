@@ -92,7 +92,7 @@
 <PageHeader>{$_('layout.header.preferences')}</PageHeader>
 
 {#if auth.signer !== undefined}
-	<section class="card">
+	<section class="page-section">
 		<h2>{$_('preferences.shared')}</h2>
 		<div>
 			<a href="/profile">{$_('pages.profile_edit')}</a>
@@ -140,7 +140,7 @@
 	</section>
 {/if}
 
-<section class="card">
+<section class="page-section">
 	<h2>{$_('preferences.device')}</h2>
 	<div><Theme /></div>
 	<div><Language /></div>
@@ -172,7 +172,7 @@
 	{/if}
 </section>
 
-<section class="card">
+<section class="page-section">
 	<h2>{$_('logout.logout')}</h2>
 	<div><Logout /></div>
 </section>

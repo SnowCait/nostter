@@ -77,17 +77,13 @@
 	.channel {
 		display: flex;
 		flex-direction: column;
-		background: var(--surface);
 		color: var(--surface-foreground);
 		min-height: 100dvh;
-		border: var(--default-border);
 	}
 
 	@media screen and (max-width: 600px) {
 		.channel {
-			min-height: calc(100dvh - var(--app-shell-mobile-bottom-bar-height));
-			margin-bottom: calc(-1 * var(--app-shell-mobile-bottom-bar-height));
-			border: none;
+			min-height: calc(100dvh - var(--app-shell-mobile-bottom-offset));
 		}
 	}
 </style>

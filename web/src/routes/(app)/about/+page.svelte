@@ -17,7 +17,7 @@
 </script>
 
 <PageHeader>{$_('about.title')}</PageHeader>
-<section class="card">
+<section class="page-section">
 	<div>
 		<span>GitHub:</span>
 		<a href="https://github.com/SnowCait/nostter" target="_blank" rel="noopener noreferrer">
@@ -77,7 +77,7 @@
 </section>
 
 <h2>{$_('about.others')}</h2>
-<section class="card">
+<section class="page-section">
 	<div>
 		<a href="/qrcode">{$_('qrcode.scan')}</a>
 	</div>

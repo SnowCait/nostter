@@ -354,6 +354,7 @@
 
 	.search-form {
 		margin-top: 0.5rem;
+		padding-inline: 1rem;
 	}
 
 	@media screen and (max-width: 600px) {

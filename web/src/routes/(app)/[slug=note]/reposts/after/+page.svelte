@@ -99,7 +99,7 @@
 
 <h1>{$_('thread.reposts.after.title')}</h1>
 
-<article class="card">
+<article>
 	{#if item === undefined}
 		<NotFound />
 	{:else}
@@ -115,7 +115,7 @@
 
 <style>
 	article {
-		padding: 0;
 		margin-bottom: 1rem;
+		border-bottom: var(--default-border);
 	}
 </style>

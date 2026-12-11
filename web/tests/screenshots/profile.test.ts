@@ -125,8 +125,8 @@ for (const [index, title] of ['own-profile', 'other-profile'].entries()) {
 		await expect(
 			page.locator('.relationships').getByRole('link', { name: '1', exact: true })
 		).toBeVisible();
-		await expect(page.locator('.card .banner img')).toHaveJSProperty('naturalWidth', 1200);
-		await expect(page.locator('.card .picture img').first()).toHaveJSProperty(
+		await expect(page.locator('main .banner img')).toHaveJSProperty('naturalWidth', 1200);
+		await expect(page.locator('main .picture img').first()).toHaveJSProperty(
 			'naturalWidth',
 			192
 		);

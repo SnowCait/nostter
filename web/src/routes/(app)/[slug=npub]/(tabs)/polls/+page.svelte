@@ -45,7 +45,7 @@
 
 <ProfileTabs tab="polls" {slug} />
 
-<section class="card polls">
+<section class="polls">
 	{#each events.slice(0, limit) as event (event.id)}
 		{@const item = new EventItem(event)}
 		<div>
@@ -55,11 +55,6 @@
 </section>
 
 <style>
-	section.polls {
-		margin: 0;
-		padding: 0;
-	}
-
 	section.polls div {
 		border-bottom: var(--default-border);
 

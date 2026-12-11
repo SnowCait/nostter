@@ -87,7 +87,7 @@
 	</PageHeader>
 
 	{#if auth.signer !== undefined && auth.followingPubkeys.length === 0}
-		<section class="card follow-discovery" aria-labelledby="follow-discovery-title">
+		<section class="page-section follow-discovery" aria-labelledby="follow-discovery-title">
 			<h2 id="follow-discovery-title">{$_('home.discovery.title')}</h2>
 			<p>{$_('home.discovery.description')}</p>
 			<a class="rounded-button primary" href="/public">{$_('home.discovery.link')}</a>
@@ -129,6 +129,7 @@
 		display: flex;
 		flex-direction: column;
 		margin: 0.5rem 0;
+		padding-inline: 1rem;
 		gap: 0.5rem;
 	}
 

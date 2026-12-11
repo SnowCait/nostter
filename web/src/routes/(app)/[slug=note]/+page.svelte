@@ -442,30 +442,27 @@
 	translationEnabled={true}
 />
 
-<!-- Scroll the wrapper because the card clips overflow. -->
-<div bind:this={focusedElement}>
-	<div class="card">
-		{#if item === undefined}
-			<NotFound />
-		{:else}
-			<EventComponent
-				{item}
-				readonly={false}
-				full={true}
-				translationEnabled={true}
-				{clientLinks}
-			/>
-		{/if}
-	</div>
+<div bind:this={focusedElement} class="focused-post">
+	{#if item === undefined}
+		<NotFound />
+	{:else}
+		<EventComponent
+			{item}
+			readonly={false}
+			full={true}
+			translationEnabled={true}
+			{clientLinks}
+		/>
+	{/if}
 </div>
 
-<section class="repost counter card">
+<section class="repost counter">
 	<span class="icon"><IconRepeat /></span>
 	<span class="count">{repostEventItems.length}</span>
 	<ProfileIconList metadataList={repostMetadataList} />
 </section>
 {#each [...reactionMetadataMap] as [content, metadataList]}
-	<section class="reaction counter card">
+	<section class="reaction counter">
 		<span class="icon" class:heart={content === '+' || content === '-'}>
 			{#if content === '+'}
 				<IconHeart />
@@ -488,7 +485,7 @@
 		/>
 	</section>
 {:else}
-	<section class="reaction counter card">
+	<section class="reaction counter">
 		<span class="icon heart">
 			<IconHeart />
 		</span>
@@ -499,7 +496,7 @@
 	</section>
 {/each}
 {#each [...zapEventItemsMap].sort( ([amountX], [amountY]) => (amountX === undefined ? -1 : amountY === undefined ? 1 : amountY - amountX) ) as [amount, zapEventItems]}
-	<section class="zap counter card">
+	<section class="zap counter">
 		<span class="icon"><IconBolt /></span>
 		{#if amount !== undefined}
 			<span class="amount">{amount.toLocaleString()}</span>
@@ -511,12 +508,12 @@
 		/>
 	</section>
 {:else}
-	<section class="zap counter card">
+	<section class="zap counter">
 		<span class="icon"><IconBolt /></span>
 		<span class="count">-</span>
 	</section>
 {/each}
-<nav class="card">
+<nav class="page-section">
 	{#if item !== undefined}
 		<div>
 			<DateLink
@@ -550,8 +547,9 @@
 		padding: 6px;
 	}
 
-	div.card {
-		padding: 0;
+	.focused-post,
+	.counter {
+		border-bottom: var(--default-border);
 	}
 
 	.counter {

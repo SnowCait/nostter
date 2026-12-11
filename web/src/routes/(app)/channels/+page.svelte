@@ -124,5 +124,13 @@
 	form,
 	div {
 		margin: 1rem auto;
+		padding-inline: 1rem;
+	}
+
+	@media screen and (max-width: 600px) {
+		form,
+		div {
+			padding-inline: 0.5rem;
+		}
 	}
 </style>

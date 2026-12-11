@@ -559,6 +559,11 @@ button.clear {
 	overflow: hidden;
 }
 
+.page-section {
+	padding: 1rem;
+	border-bottom: var(--default-border);
+}
+
 a {
 	color: var(--accent-gray);
 }
@@ -647,7 +652,7 @@ code {
 	user-select: none;
 
 	border-radius: 0;
-	background-color: var(--background);
+	background-color: var(--surface);
 
 	flex: 1;
 	position: relative;
