@@ -201,6 +201,9 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	await expect(
 		page.locator('.message:visible').getByRole('link', { name: 'Bob', exact: true }).first()
 	).toBeVisible();
+	for (const image of await page.locator('.message:visible > .left img').all()) {
+		await expect(image).toHaveJSProperty('naturalWidth', 192);
+	}
 	await capture('detail-few');
 
 	await page.getByTitle('Description', { exact: true }).click();
@@ -208,7 +211,9 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	await expect(details.getByRole('heading', { name: 'Mountain chat' })).toBeVisible();
 	await expect(details.getByText('A place to share mountain stories.')).toBeVisible();
 	await expect(details.getByText('Alice', { exact: true })).toBeVisible();
-	await expect(details.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+	for (const image of await details.locator('img').all()) {
+		await expect(image).toHaveJSProperty('naturalWidth', 192);
+	}
 	await capture('info-dialog');
 	await page.keyboard.press('Escape');
 	await expect(details).toBeHidden();
@@ -246,6 +251,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 			);
 		})
 		.toBe(true);
+	await expect(lastMessage.locator('.left img')).toHaveJSProperty('naturalWidth', 192);
 	await expect(page.getByPlaceholder('Message', { exact: true })).toBeVisible();
 	await capture('detail-many');
 });
