@@ -16,15 +16,18 @@ for (const mode of ['past', 'realtime'] as const) {
 	}) => {
 		const key = generateSecretKey();
 		const pubkey = getPublicKey(key);
-		let event = finalizeEvent(
-			{
-				kind: kinds.ShortTextNote,
-				created_at: Math.floor(Date.now() / 1000) + (mode === 'past' ? -60 : 1),
-				tags: [],
-				content: `${mode} search result for cache`
-			},
-			key
-		);
+		const template = {
+			kind: kinds.ShortTextNote,
+			tags: [],
+			content: `${mode} search result for cache`
+		};
+		let event!: ReturnType<typeof finalizeEvent>;
+		if (mode === 'past') {
+			event = finalizeEvent(
+				{ ...template, created_at: Math.floor(Date.now() / 1000) - 60 },
+				key
+			);
+		}
 		let searchEnabled = true;
 		const liveSubscriptions: { socket: WebSocketRoute; id: string }[] = [];
 		await context.route('https://**/*', (route) => route.abort());
@@ -56,7 +59,10 @@ for (const mode of ['past', 'realtime'] as const) {
 		await page.getByRole('button', { name: 'OK', exact: true }).click();
 		if (mode === 'realtime') {
 			await expect.poll(() => liveSubscriptions.length).toBeGreaterThan(0);
-			event = finalizeEvent({ ...event, created_at: Math.floor(Date.now() / 1000) + 1 }, key);
+			event = finalizeEvent(
+				{ ...template, created_at: Math.floor(Date.now() / 1000) + 1 },
+				key
+			);
 			for (const { socket, id } of liveSubscriptions) {
 				socket.send(JSON.stringify(['EVENT', id, event]));
 			}
