@@ -87,6 +87,14 @@
 		{/snippet}
 	</PageHeader>
 
+	{#if auth.signer !== undefined && auth.followingPubkeys.length === 0}
+		<section class="card follow-discovery" aria-labelledby="follow-discovery-title">
+			<h2 id="follow-discovery-title">{$_('home.discovery.title')}</h2>
+			<p>{$_('home.discovery.description')}</p>
+			<a class="rounded-button primary" href="/public">{$_('home.discovery.link')}</a>
+		</section>
+	{/if}
+
 	{#if auth.isReady}
 		<Timeline {timeline} scrollToTopTarget="/home" />
 	{/if}
@@ -99,6 +107,23 @@
 
 	.options-button {
 		color: var(--foreground);
+	}
+
+	.follow-discovery {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.follow-discovery h2,
+	.follow-discovery p {
+		margin: 0;
+	}
+
+	.follow-discovery h2 {
+		font-size: 1.2rem;
 	}
 
 	.filter {
