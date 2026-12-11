@@ -5,6 +5,7 @@ import { EventItem } from './Items';
 import { referencesReqEmit } from './timelines/MainTimeline';
 import { fetchEvents } from './nostr/relay/event-operations';
 import { auth } from './auth.svelte';
+import { storeEventItem } from './cache/Events';
 
 export const searchScopes = ['all', 'nostr', 'following', 'mine'] as const;
 export type SearchScope = (typeof searchScopes)[number];
@@ -191,6 +192,7 @@ export class Search {
 		);
 		console.debug('[search events]', events);
 		for (const event of events) {
+			storeEventItem(event);
 			referencesReqEmit(event);
 			authorActionReqEmit(event);
 		}

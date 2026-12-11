@@ -9,6 +9,7 @@
 	import { minTimelineLength, searchRelays } from '$lib/Constants';
 	import { followingHashtags } from '$lib/Interest';
 	import { EventItem } from '$lib/Items';
+	import { storeEventItem } from '$lib/cache/Events';
 	import TimelineView from '../TimelineView.svelte';
 	import SearchForm from './SearchForm.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
@@ -183,7 +184,10 @@
 			items.unshift(
 				...searchTimeline.events
 					.filter(clientFilter)
-					.map((event) => new EventItem(event))
+					.map((event) => {
+						storeEventItem(event);
+						return new EventItem(event);
+					})
 					.filter((item) => !items.some((i) => i.id === item.id))
 			);
 			searchTimeline.events = [];

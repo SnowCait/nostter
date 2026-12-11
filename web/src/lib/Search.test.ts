@@ -1,5 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { nip19 } from 'nostr-tools';
+import { finalizeEvent, nip19 } from 'nostr-tools';
+import { get } from 'svelte/store';
+import { eventItemStore } from './cache/Events';
 import {
 	buildSearchQuery,
 	decodeToPubkey,
@@ -28,6 +30,23 @@ describe('Search.fetch relay selection', () => {
 		const filter = { kinds: [1] };
 		await new Search().fetch(filter);
 		expect(fetchEvents).toHaveBeenCalledExactlyOnceWith([filter], { defaultReadRelays: true });
+	});
+
+	it('stores fetched posts for reuse by event ID', async () => {
+		const event = finalizeEvent(
+			{ kind: 1, created_at: 1, tags: [], content: 'A search result' },
+			new Uint8Array(32).fill(7)
+		);
+		eventItemStore.update((items) => {
+			items.delete(event.id);
+			return items;
+		});
+		vi.mocked(fetchEvents).mockResolvedValue([event]);
+
+		const results = await new Search().fetch({ kinds: [1] });
+
+		expect(results.map((item) => item.event)).toEqual([event]);
+		expect(get(eventItemStore).get(event.id)?.event).toEqual(event);
 	});
 
 	it('keeps keyword searches on the search relays', async () => {
