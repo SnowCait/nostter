@@ -10,6 +10,8 @@ test.afterEach(async ({ page }, testInfo) => {
 	if (testInfo.status !== 'passed') {
 		return;
 	}
+	await page.mouse.move(0, 0);
+	await expect(page.locator('button:hover')).toHaveCount(0);
 	const screen = testInfo.project.name.slice('screenshots-'.length);
 	const feature = parse(testInfo.file).name.replace(/\.test$/, '');
 	const path = resolve(

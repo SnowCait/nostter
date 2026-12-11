@@ -167,7 +167,8 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 			await settings.screenshot({
 				path,
 				animations: 'disabled',
-				style: 'main > header { position: static !important; }'
+				// The header is outside the capture; removing it avoids a half-device-pixel clip origin.
+				style: 'main > header { display: none !important; }'
 			});
 		}
 	});
