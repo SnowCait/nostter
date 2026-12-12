@@ -31,18 +31,7 @@ sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	event.waitUntil(
 		(async () => {
-			const clients = await sw.clients.matchAll({
-				type: 'window',
-				includeUncontrolled: true
-			});
-			const notificationsClient = clients.find(
-				(client) => new URL(client.url).pathname === '/notifications'
-			);
-			if (notificationsClient) {
-				await notificationsClient.focus();
-				return;
-			}
-
+			const clients = await sw.clients.matchAll({ type: 'window' });
 			if (clients[0]) {
 				const client = await clients[0].navigate('/notifications');
 				if (client) {
