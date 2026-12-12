@@ -29,7 +29,31 @@ sw.addEventListener('push', (event) => {
 
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
-	event.waitUntil(sw.clients.openWindow('/notifications'));
+	event.waitUntil(
+		(async () => {
+			const clients = await sw.clients.matchAll({
+				type: 'window',
+				includeUncontrolled: true
+			});
+			const notificationsClient = clients.find(
+				(client) => new URL(client.url).pathname === '/notifications'
+			);
+			if (notificationsClient) {
+				await notificationsClient.focus();
+				return;
+			}
+
+			if (clients[0]) {
+				const client = await clients[0].navigate('/notifications');
+				if (client) {
+					await client.focus();
+					return;
+				}
+			}
+
+			await sw.clients.openWindow('/notifications');
+		})()
+	);
 });
 
 sw.addEventListener('fetch', (event) => {
