@@ -129,7 +129,9 @@ test('channel pages', async ({ page, context }, testInfo) => {
 				contentType: 'image/svg+xml'
 			});
 		}
-		if (url.origin === 'http://localhost:4173') return route.continue();
+		if (url.origin === 'http://localhost:4173') {
+			return route.continue();
+		}
 		return route.abort();
 	});
 	await context.routeWebSocket('wss://**', (socket) => socket.close());
@@ -147,8 +149,11 @@ test('channel pages', async ({ page, context }, testInfo) => {
 		await page.mouse.move(0, 0);
 		for (const colorScheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme });
-			if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass('dark');
-			else await expect(page.locator('html')).not.toHaveClass('dark');
+			if (colorScheme === 'dark') {
+				await expect(page.locator('html')).toHaveClass('dark');
+			} else {
+				await expect(page.locator('html')).not.toHaveClass('dark');
+			}
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
