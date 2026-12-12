@@ -131,8 +131,10 @@ jobs:
           gh run download 49019969557 --name lcd-one-pixel --dir /tmp/lcd/one-pixel
       - name: Compare using the existing Playwright test
         working-directory: web
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: test-results/ui-report
         run: |
-          mkdir -p /tmp/lcd-results
+          mkdir -p /tmp/lcd-results test-results
           for pair in A-1_A-2 A-1_A-3 A-2_A-3 B-1_B-2 B-1_B-3 B-2_B-3 A-1_B-1 A-2_B-2 A-3_B-3 B-2_one-pixel; do
             baseline=${pair%_*}
             current=${pair#*_}
