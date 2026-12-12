@@ -22,6 +22,7 @@ const config: PlaywrightTestConfig = {
 			name: 'screenshots-desktop',
 			testMatch: 'screenshots/**/*.test.ts',
 			use: {
+				launchOptions: { args: process.env.LCD_EXPERIMENT === 'B' ? ['--disable-lcd-text'] : [] },
 				browserName: 'chromium',
 				viewport: { width: 1280, height: 800 },
 				colorScheme: 'light'
@@ -30,7 +31,12 @@ const config: PlaywrightTestConfig = {
 		{
 			name: 'screenshots-mobile',
 			testMatch: 'screenshots/**/*.test.ts',
-			use: { ...devices['Pixel 5'], locale: 'en-US', colorScheme: 'light' }
+			use: {
+				...devices['Pixel 5'],
+				locale: 'en-US',
+				colorScheme: 'light',
+				launchOptions: { args: process.env.LCD_EXPERIMENT === 'B' ? ['--disable-lcd-text'] : [] }
+			}
 		}
 	],
 	testDir: 'tests'
