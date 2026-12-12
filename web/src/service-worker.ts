@@ -23,6 +23,28 @@ sw.addEventListener('activate', (event) => {
 	);
 });
 
+sw.addEventListener('push', (event) => {
+	event.waitUntil(sw.registration.showNotification('nostter', { body: event.data?.text() }));
+});
+
+sw.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	event.waitUntil(
+		(async () => {
+			const clients = await sw.clients.matchAll({ type: 'window' });
+			if (clients[0]) {
+				const client = await clients[0].navigate('/notifications');
+				if (client) {
+					await client.focus();
+					return;
+				}
+			}
+
+			await sw.clients.openWindow('/notifications');
+		})()
+	);
+});
+
 sw.addEventListener('fetch', (event) => {
 	const request = event.request;
 	const url = new URL(request.url);
