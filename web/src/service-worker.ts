@@ -23,6 +23,15 @@ sw.addEventListener('activate', (event) => {
 	);
 });
 
+sw.addEventListener('push', (event) => {
+	event.waitUntil(sw.registration.showNotification('nostter', { body: event.data?.text() }));
+});
+
+sw.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	event.waitUntil(sw.clients.openWindow('/notifications'));
+});
+
 sw.addEventListener('fetch', (event) => {
 	const request = event.request;
 	const url = new URL(request.url);
