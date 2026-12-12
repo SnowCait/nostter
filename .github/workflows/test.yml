@@ -75,12 +75,12 @@ jobs:
 
   e2e-test:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
     timeout-minutes: 30
     services:
       relay:
         image: scsibug/nostr-rs-relay:0.10.0@sha256:48d54c2d2781577cf3ed2951112f0953dc2c5e7c9d2ea20c64e8c0fa37d16e4d
-        ports:
-          - 8080:8080
         # The image has no HEALTHCHECK, curl or wget, so check that 8080/TCP (1F90) is in the LISTEN (0A) state.
         options: >-
           --health-cmd "while read -r _ addr _ state _; do [ $state = 0A ] && [ ${addr##*:} = 1F90 ] && exit 0; done < /proc/net/tcp; exit 1"
@@ -92,11 +92,14 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: "24.x"
+      - name: Install screenshot fonts
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends fonts-dejavu-core=2.37-8build1 fonts-dejavu-mono=2.37-8build1
       - run: npm ci
-      - run: npm exec -w web -- playwright install chromium --only-shell
       - run: npm run test:e2e -w web
         env:
-          E2E_RELAY_URL: ws://127.0.0.1:8080/
+          E2E_RELAY_URL: ws://relay:8080/
 
       - name: Upload UI screenshots
         if: always()
