@@ -107,3 +107,28 @@ jobs:
         with:
           name: ui-screenshots
           path: web/test-results/ui-screenshots/
+
+  lcd-argument-check:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24.x"
+      - run: npm ci
+      - name: Check actual Chromium launch arguments
+        env:
+          DEBUG: pw:browser
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          for (const [condition, args] of [['A', []], ['B', ['--disable-lcd-text']]]) {
+            console.log(`CONDITION ${condition}`);
+            const browser = await chromium.launch({ args });
+            console.log(`Chromium ${browser.version()}`);
+            await browser.close();
+          }
+          JS
