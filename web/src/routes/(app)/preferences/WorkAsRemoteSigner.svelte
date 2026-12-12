@@ -217,7 +217,7 @@
 		min-width: 0;
 	}
 	.clients h4 {
-		margin: 1rem 0 0.5rem;
+		margin: 1rem 0 0.5rem 1px;
 	}
 	ul {
 		border: var(--default-border);

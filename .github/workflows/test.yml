@@ -108,47 +108,13 @@ jobs:
           name: ui-screenshots
           path: web/test-results/ui-screenshots/
 
-  lcd-argument-check:
+  lcd-layout-detection:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "24.x"
-      - run: npm ci
-      - name: Check actual Chromium launch arguments
-        env:
-          DEBUG: pw:browser
-        run: |
-          node --input-type=module <<'JS'
-          import { chromium } from 'playwright';
-          for (const [condition, args] of [['A', []], ['B', ['--disable-lcd-text']]]) {
-            console.log(`CONDITION ${condition}`);
-            const browser = await chromium.launch({ args });
-            console.log(`Chromium ${browser.version()}`);
-            await browser.close();
-          }
-          JS
-
-  lcd-screenshots:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [1, 2, 3]
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
-    timeout-minutes: 30
+    timeout-minutes: 20
     services:
-      relay-a:
-        image: scsibug/nostr-rs-relay:0.10.0@sha256:48d54c2d2781577cf3ed2951112f0953dc2c5e7c9d2ea20c64e8c0fa37d16e4d
-        options: >-
-          --health-cmd "while read -r _ addr _ state _; do [ $state = 0A ] && [ ${addr##*:} = 1F90 ] && exit 0; done < /proc/net/tcp; exit 1"
-          --health-interval 2s --health-timeout 5s --health-retries 30
-      relay-b:
+      relay:
         image: scsibug/nostr-rs-relay:0.10.0@sha256:48d54c2d2781577cf3ed2951112f0953dc2c5e7c9d2ea20c64e8c0fa37d16e4d
         options: >-
           --health-cmd "while read -r _ addr _ state _; do [ $state = 0A ] && [ ${addr##*:} = 1F90 ] && exit 0; done < /proc/net/tcp; exit 1"
@@ -163,29 +129,14 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends fonts-dejavu-core=2.37-8build1 fonts-dejavu-mono=2.37-8build1
       - run: npm ci
-      - name: Capture A
+      - name: Capture the one-pixel layout change
         env:
-          E2E_RELAY_URL: ws://relay-a:8080/
-          LCD_EXPERIMENT: A
-          DEBUG: pw:browser
-        run: |
-          npm run test:e2e -w web -- --project=screenshots-desktop --project=screenshots-mobile --workers=2
-          mv web/test-results/ui-screenshots /tmp/lcd-screenshots-a
-      - name: Capture B
-        env:
-          E2E_RELAY_URL: ws://relay-b:8080/
+          E2E_RELAY_URL: ws://relay:8080/
           LCD_EXPERIMENT: B
           DEBUG: pw:browser
-        run: |
-          npm run test:e2e -w web -- --project=screenshots-desktop --project=screenshots-mobile --workers=2
-          mv web/test-results/ui-screenshots /tmp/lcd-screenshots-b
+        run: npm run test:e2e -w web -- --project=screenshots-desktop --grep 'signer-empty' --workers=2
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: lcd-A-${{ matrix.runner }}
-          path: /tmp/lcd-screenshots-a/
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: lcd-B-${{ matrix.runner }}
-          path: /tmp/lcd-screenshots-b/
+          name: lcd-one-pixel
+          path: web/test-results/ui-screenshots/
