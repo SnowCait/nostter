@@ -69,7 +69,7 @@
 <ProfileTabs tab="lists" {slug} />
 
 {#if listEvent !== undefined}
-	<div>
+	<div class="page-section">
 		<h2>{title} ({pubkeys.length})</h2>
 		<FollowAllButton {pubkeys} />
 	</div>
@@ -82,13 +82,21 @@
 
 <style>
 	h2 {
-		margin: 0.4rem;
+		margin: 0;
 		font-size: 1.5rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	div {
 		display: flex;
+		align-items: flex-start;
 		justify-content: space-between;
-		margin: 0.5rem auto;
+		gap: 0.5rem;
+	}
+
+	div > :global(button) {
+		flex-shrink: 0;
+		white-space: nowrap;
 	}
 </style>

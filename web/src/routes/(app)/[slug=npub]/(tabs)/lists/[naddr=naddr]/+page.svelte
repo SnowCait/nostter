@@ -71,7 +71,7 @@
 
 <ProfileTabs tab="lists" {slug} />
 
-<h2>
+<h2 class="page-section">
 	<span>{title}</span>
 	{#if $event !== undefined}
 		<a class="members" href="/{slug}/lists/{data.naddr}/members">
@@ -85,8 +85,9 @@
 
 <style>
 	h2 {
-		margin: 0.4rem;
+		margin: 0;
 		font-size: 1.5rem;
+		overflow-wrap: anywhere;
 	}
 
 	.members {
