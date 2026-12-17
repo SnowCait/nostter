@@ -463,7 +463,11 @@
 </section>
 {#each [...reactionMetadataMap] as [content, metadataList]}
 	<section class="reaction counter">
-		<span class="icon" class:heart={content === '+' || content === '-'}>
+		<span
+			class="icon"
+			class:heart={content === '+' || content === '-'}
+			class:reaction-text={content !== '+' && content !== '-' && !URL.canParse(content)}
+		>
 			{#if content === '+'}
 				<IconHeart />
 			{:else if content === '-'}
@@ -560,6 +564,17 @@
 	.icon {
 		margin-right: 0.5rem;
 		height: 24px;
+	}
+
+	.reaction-text {
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.reaction .count {
+		flex-shrink: 0;
 	}
 
 	.count,
