@@ -563,9 +563,7 @@
 	}
 
 	.reaction-text {
-		flex: 1 1 0;
-		/* Reserve room for an emoji and an ellipsis when profile icons wrap. */
-		min-width: 2lh;
+		flex: 1 0 2lh;
 		max-width: max-content;
 		overflow: hidden;
 		white-space: nowrap;
