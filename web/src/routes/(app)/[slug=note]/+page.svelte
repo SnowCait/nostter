@@ -463,22 +463,22 @@
 </section>
 {#each [...reactionMetadataMap] as [content, metadataList]}
 	<section class="reaction counter">
-		<span class="icon" class:heart={content === '+' || content === '-'}>
-			{#if content === '+'}
-				<IconHeart />
-			{:else if content === '-'}
-				<IconHeartBroken />
-			{:else if URL.canParse(content)}
+		{#if content === '+'}
+			<span class="icon heart"><IconHeart /></span>
+		{:else if content === '-'}
+			<span class="icon heart"><IconHeartBroken /></span>
+		{:else if URL.canParse(content)}
+			<span class="icon">
 				<CustomEmojiPopup
 					url={content}
 					text={customEmojiData.get(content)!.shortcode}
 					address={customEmojiData.get(content)!.address}
 					event={item?.event}
 				/>
-			{:else}
-				<span>{content}</span>
-			{/if}
-		</span>
+			</span>
+		{:else}
+			<span class="icon reaction-text">{content}</span>
+		{/if}
 		<span class="count">{metadataList.length}</span>
 		<ProfileIconList
 			metadataList={metadataList.map((item) => $metadataStore.get(item.event.pubkey))}
@@ -560,6 +560,18 @@
 	.icon {
 		margin-right: 0.5rem;
 		height: 24px;
+	}
+
+	.reaction-text {
+		flex: 1 0 2lh;
+		max-width: max-content;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.reaction .count {
+		flex-shrink: 0;
 	}
 
 	.count,
