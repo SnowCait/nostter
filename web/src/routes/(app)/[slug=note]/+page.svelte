@@ -15,8 +15,9 @@
 	import { fetchEvent, inThread } from '$lib/Thread';
 	import { EventItem, Metadata, ZapEventItem } from '$lib/Items';
 	import ProfileIconList from './ProfileIconList.svelte';
+	import { groupReactions } from './reaction-groups';
 	import { appName } from '$lib/app';
-	import { chronological, chronologicalItem, emojisetAddressRegexp } from '$lib/Constants';
+	import { chronological, chronologicalItem } from '$lib/Constants';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import CustomEmojiPopup from '$lib/components/content/CustomEmojiPopup.svelte';
 	import { IconBolt, IconHeart, IconHeartBroken, IconRepeat } from '@tabler/icons-svelte-runes';
@@ -50,8 +51,6 @@
 	let repostEventItems: EventItem[] = $state([]);
 	let reactionEventItems: EventItem[] = $state([]);
 	let zapEventItemsMap = new SvelteMap<number | undefined, ZapEventItem[]>();
-
-	let customEmojiData = $state(new Map<string, { shortcode: string; address?: string }>());
 
 	let clientLinks = $state<ClientLinks>();
 
@@ -168,7 +167,6 @@
 		repostEventItems = [];
 		reactionEventItems = [];
 		zapEventItemsMap.clear();
-		customEmojiData = new Map<string, { shortcode: string; address?: string }>();
 	}
 
 	onMount(() => {
@@ -333,48 +331,7 @@
 			.map((x) => $metadataStore.get(x.event.pubkey))
 			.filter((x): x is Metadata => x !== undefined)
 	);
-	let reactionMetadataMap = $derived(
-		reactionEventItems.reduce((map, item) => {
-			let content = item.event.content;
-			if (content === '') {
-				content = '+';
-			} else if (content.startsWith(':')) {
-				const emojiTag = item.event.tags.find(
-					([tagName, shortcode, url]) =>
-						tagName === 'emoji' &&
-						`:${shortcode}:` === content &&
-						url !== undefined &&
-						url !== ''
-				);
-				if (emojiTag !== undefined) {
-					const [, shortcode, url, address] = emojiTag;
-					try {
-						new URL(url);
-						content = url;
-						if (!customEmojiData.has(url)) {
-							customEmojiData.set(url, {
-								shortcode,
-								address:
-									typeof address === 'string' &&
-									emojisetAddressRegexp.test(address)
-										? address
-										: undefined
-							});
-						}
-					} catch (error) {
-						console.error('[custom emoji invalid]', item, error);
-					}
-				}
-			}
-			const items = map.get(content);
-			if (items !== undefined) {
-				items.push(item);
-			} else {
-				map.set(content, [item]);
-			}
-			return map;
-		}, new Map<string, EventItem[]>())
-	);
+	let reactionGroups = $derived(groupReactions(reactionEventItems));
 	$effect(() => {
 		const targetItem = item;
 
@@ -461,23 +418,23 @@
 	<span class="count">{repostEventItems.length}</span>
 	<ProfileIconList metadataList={repostMetadataList} />
 </section>
-{#each [...reactionMetadataMap] as [content, metadataList]}
+{#each reactionGroups as { reaction, items: metadataList }}
 	<section class="reaction counter">
-		{#if content === '+'}
+		{#if reaction.type === 'like'}
 			<span class="icon heart"><IconHeart /></span>
-		{:else if content === '-'}
+		{:else if reaction.type === 'dislike'}
 			<span class="icon heart"><IconHeartBroken /></span>
-		{:else if URL.canParse(content)}
+		{:else if reaction.type === 'emoji'}
 			<span class="icon">
 				<CustomEmojiPopup
-					url={content}
-					text={customEmojiData.get(content)!.shortcode}
-					address={customEmojiData.get(content)!.address}
+					url={reaction.url}
+					text={reaction.shortcode}
+					address={reaction.address}
 					event={item?.event}
 				/>
 			</span>
 		{:else}
-			<span class="icon reaction-text">{content}</span>
+			<span class="icon reaction-text">{reaction.content}</span>
 		{/if}
 		<span class="count">{metadataList.length}</span>
 		<ProfileIconList

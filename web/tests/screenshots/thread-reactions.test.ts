@@ -38,6 +38,7 @@ for (const count of [2, 30]) {
 			...reactors.map((key) => ({ content: longReaction, key, tags: [] as string[][] })),
 			...reactors.map((key) => ({ content: '👍', key, tags: [] as string[][] })),
 			{ content: '+', key: keys[0], tags: [] as string[][] },
+			{ content: emojiUrl, key: keys[0], tags: [] as string[][] },
 			{ content: ':example:', key: keys[0], tags: [['emoji', 'example', emojiUrl]] }
 		].map(({ content, key, tags }, index) =>
 			finalizeEvent(
@@ -94,6 +95,7 @@ for (const count of [2, 30]) {
 		await expect(rows.filter({ hasText: '👍' }).locator('.count')).toHaveText(String(count));
 		await expect(rows.filter({ hasText: '👍' }).locator('.icon')).toHaveText('👍');
 		await expect(rows.locator('.heart svg')).toHaveCount(1);
+		await expect(rows.filter({ hasText: emojiUrl }).locator('.icon')).toHaveText(emojiUrl);
 		const custom = rows.getByRole('button').filter({ has: page.getByAltText('example') });
 		await expect(custom).toBeVisible();
 

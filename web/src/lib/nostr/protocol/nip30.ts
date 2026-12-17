@@ -1,3 +1,6 @@
+import { Emojisets } from 'nostr-tools/kinds';
+
+export const emojisetAddressRegexp = new RegExp(`^${Emojisets}:[0-9a-f]{64}:.*$`);
 export const shortcodeRegexp = /^[\w-]+$/;
 
 export const filterEmojiTags = (tags: string[][]): string[][] => {

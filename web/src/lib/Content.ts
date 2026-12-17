@@ -2,8 +2,7 @@ import { nip19 } from 'nostr-tools';
 import { unique } from './array';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LinkifyIt } from 'linkify-it';
-import { emojisetAddressRegexp } from './Constants';
-import { shortcodeRegexp } from './nostr/protocol/nip30';
+import { emojisetAddressRegexp, shortcodeRegexp } from './nostr/protocol/nip30';
 
 type TextToken = {
 	type: 'text';
