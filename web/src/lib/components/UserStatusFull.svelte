@@ -2,6 +2,7 @@
 	import type { Event } from 'nostr-tools';
 	import { chronological } from '$lib/Constants';
 	import { findIdentifier } from '$lib/nostr/protocol/event-address';
+	import { findUserStatusLink } from '$lib/nostr/protocol/nip38';
 	import { userStatusesMap } from '$lib/UserStatus';
 	import { auth } from '$lib/auth.svelte';
 	import { IconMusic, IconUser } from '@tabler/icons-svelte-runes';
@@ -17,8 +18,12 @@
 
 	let generalEvent = $state<Event>();
 	let musicEvent = $state<Event>();
-	let generalLink = $state<URL>();
-	let musicLink = $state<URL>();
+	let generalLink = $derived(
+		generalEvent === undefined ? undefined : findUserStatusLink(generalEvent.tags)
+	);
+	let musicLink = $derived(
+		musicEvent === undefined ? undefined : findUserStatusLink(musicEvent.tags)
+	);
 
 	let isAuthor = $derived(pubkey === auth.pubkey);
 	let hasGeneral = $derived(generalEvent !== undefined && generalEvent.content !== '');
@@ -30,25 +35,6 @@
 		statuses.sort(chronological);
 		generalEvent = statuses.findLast((event) => findIdentifier(event.tags) === 'general');
 		musicEvent = statuses.findLast((event) => findIdentifier(event.tags) === 'music');
-	});
-
-	$effect(() => {
-		const generalLinkTag = generalEvent?.tags.find(
-			([tagName, url]) => tagName === 'r' && url !== undefined
-		);
-		const musicLinkTag = musicEvent?.tags.find(
-			([tagName, url]) => tagName === 'r' && url !== undefined
-		);
-		try {
-			if (generalLinkTag !== undefined) {
-				generalLink = new URL(generalLinkTag[1]);
-			}
-			if (musicLinkTag !== undefined) {
-				musicLink = new URL(musicLinkTag[1]);
-			}
-		} catch (error) {
-			console.error('[user status link error]', error, generalLinkTag, musicLinkTag);
-		}
 	});
 </script>
 
