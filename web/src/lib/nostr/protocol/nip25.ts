@@ -1,6 +1,5 @@
 import { isValidEventId } from './event-id';
-import { filterEmojiTags } from './nip30';
-import { emojisetAddressRegexp } from '$lib/Constants';
+import { emojisetAddressRegexp, filterEmojiTags } from './nip30';
 
 export type Reaction =
 	| { type: 'like' }

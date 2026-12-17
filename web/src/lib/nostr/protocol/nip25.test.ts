@@ -117,11 +117,12 @@ describe('classifyReaction', () => {
 	});
 
 	it('falls back to text when no valid emoji tag matches', () => {
-		for (const [content, tags] of [
+		const cases: [string, string[][]][] = [
 			[':bad!:', [['emoji', 'bad!', url]]],
 			[':smile:', [['emoji', 'smile', 'not a url']]],
 			[':smile:', [['emoji', 'other', url]]]
-		] as [string, string[][]][]) {
+		];
+		for (const [content, tags] of cases) {
 			expect(classifyReaction(content, tags)).toEqual({ type: 'text', content });
 		}
 	});
