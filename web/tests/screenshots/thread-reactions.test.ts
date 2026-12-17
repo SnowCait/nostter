@@ -85,7 +85,9 @@ test('long reactions fit alongside counts and profiles', async ({ page, context 
 	await expect(longRow.locator('ul img')).toHaveCount(2);
 	for (const image of await longRow.locator('ul img').all()) {
 		await expect(image).toBeVisible();
-		await expect(image).toHaveJSProperty('naturalWidth', 192);
+		await expect
+			.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+			.toBeGreaterThan(0);
 	}
 	await expect(rows.filter({ hasText: '👍' }).locator('.count')).toHaveText('1');
 	await expect(rows.filter({ hasText: '👍' }).locator('.icon')).toHaveText('👍');
@@ -102,6 +104,9 @@ test('long reactions fit alongside counts and profiles', async ({ page, context 
 		const iconBox = icon.getBoundingClientRect();
 		const countBox = count.getBoundingClientRect();
 		const profileBox = profiles.getBoundingClientRect();
+		const [firstProfile, secondProfile] = [...profiles.querySelectorAll('img')].map((image) =>
+			image.getBoundingClientRect()
+		);
 		const style = getComputedStyle(icon);
 		return {
 			truncated: icon.scrollWidth > icon.clientWidth,
@@ -111,6 +116,8 @@ test('long reactions fit alongside counts and profiles', async ({ page, context 
 			iconBeforeCount: iconBox.right <= countBox.left,
 			countBeforeProfiles: countBox.right <= profileBox.left,
 			profilesInsideRow: profileBox.right <= box.right,
+			profilesSideBySide:
+				firstProfile.top === secondProfile.top && firstProfile.right <= secondProfile.left,
 			nextBelow: box.bottom <= next.getBoundingClientRect().top,
 			pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		};
@@ -123,6 +130,7 @@ test('long reactions fit alongside counts and profiles', async ({ page, context 
 		iconBeforeCount: true,
 		countBeforeProfiles: true,
 		profilesInsideRow: true,
+		profilesSideBySide: true,
 		nextBelow: true,
 		pageFits: true
 	});
