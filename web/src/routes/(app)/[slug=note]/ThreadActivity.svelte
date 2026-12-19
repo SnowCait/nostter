@@ -6,6 +6,9 @@
 	import { IconBolt, IconHeart, IconHeartBroken, IconRepeat } from '@tabler/icons-svelte-runes';
 	import { ZapEventItem, type EventItem } from '$lib/Items';
 	import type { Reaction } from '$lib/nostr/protocol/nip25';
+	import { isValidPubkey } from '$lib/nostr/protocol/pubkey';
+	import { metadataStore } from '$lib/cache/Events';
+	import { getSeenOnRelays } from '$lib/timelines/MainTimeline';
 	import ProfileIcon from '$lib/components/profile/ProfileIcon.svelte';
 	import ProfileName from '$lib/components/profile/ProfileName.svelte';
 	import CustomEmoji from '$lib/components/content/CustomEmoji.svelte';
@@ -13,7 +16,7 @@
 
 	interface Props {
 		reposts: EventItem[];
-		reactions: { reaction: Reaction; items: EventItem[] }[];
+		reactions: { key: string; reaction: Reaction; items: EventItem[] }[];
 		zaps: ZapEventItem[];
 		event?: Nostr.Event;
 	}
@@ -27,7 +30,25 @@
 		<Dialog.Overlay class="thread-activity-overlay" />
 		<Dialog.Content class="thread-activity-dialog card" aria-describedby={undefined}>
 			<div class="dialog-heading">
-				<Dialog.Title level={2}>{title}</Dialog.Title>
+				<Dialog.Title level={2} class="activity-title">
+					{title}{#if reaction}
+						{` · ${entries.length}`}
+						<span class="reaction-detail">
+							{#if reaction.type === 'like'}<span
+									role="img"
+									aria-label={$_('thread.activity.like')}
+									><IconHeart size={20} /></span
+								>
+							{:else if reaction.type === 'dislike'}<span
+									role="img"
+									aria-label={$_('thread.activity.dislike')}
+									><IconHeartBroken size={20} /></span
+								>
+							{:else if reaction.type === 'emoji'}:{reaction.shortcode}:
+							{:else}{reaction.content}{/if}
+						</span>
+					{/if}
+				</Dialog.Title>
 				<Dialog.Close class="button-outlined">{$_('thread.activity.close')}</Dialog.Close>
 			</div>
 			{#if zapList}
@@ -37,14 +58,6 @@
 					})}
 				</p>
 			{/if}
-			{#if reaction?.type === 'emoji'}
-				<CustomEmojiPopup
-					url={reaction.url}
-					text={reaction.shortcode}
-					address={reaction.address}
-					{event}
-				/>
-			{/if}
 			<ul class="clear activity-users">
 				{#each entries as entry (entry.event.id)}
 					{@const pubkey =
@@ -52,10 +65,23 @@
 							? (entry.requestEvent?.pubkey ?? entry.event.pubkey)
 							: entry.event.pubkey}
 					<li>
-						<a class="profile" href="/{nip19.npubEncode(pubkey)}">
-							<ProfileIcon {pubkey} width="36px" height="36px" />
-							<ProfileName {pubkey} />
-						</a>
+						{#if isValidPubkey(pubkey)}
+							{@const metadata = $metadataStore.get(pubkey)}
+							<a
+								class="profile"
+								href="/{metadata === undefined
+									? nip19.npubEncode(pubkey)
+									: nip19.nprofileEncode({
+											pubkey,
+											relays: getSeenOnRelays(metadata.event.id)
+										})}"
+							>
+								<ProfileIcon {pubkey} width="36px" height="36px" />
+								<ProfileName {pubkey} />
+							</a>
+						{:else}
+							<span>{$_('thread.activity.unknown-user')}</span>
+						{/if}
 						{#if entry instanceof ZapEventItem}
 							<div class="zap-details">
 								<span
@@ -69,6 +95,14 @@
 					</li>
 				{/each}
 			</ul>
+			{#if reaction?.type === 'emoji'}
+				<CustomEmojiPopup
+					url={reaction.url}
+					text={reaction.shortcode}
+					address={reaction.address}
+					{event}
+				/>
+			{/if}
 		</Dialog.Content>
 	</Dialog.Portal>
 {/snippet}
@@ -86,7 +120,7 @@
 				{@render panel($_('thread.activity.reposts'), reposts)}
 			</Dialog.Root>
 		{/if}
-		{#each reactions as { reaction, items }}
+		{#each reactions as { key, reaction, items } (key)}
 			<Dialog.Root>
 				<Dialog.Trigger
 					class="activity-pill reaction"
@@ -182,6 +216,16 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 1rem;
+	}
+	:global(.activity-title) {
+		min-width: 0;
+	}
+	.reaction-detail {
+		display: block;
+		max-height: 25dvh;
+		overflow-y: auto;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
 	}
 	.activity-users {
 		min-height: 0;

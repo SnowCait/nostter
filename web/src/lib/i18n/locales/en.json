@@ -434,8 +434,11 @@
 		"activity": {
 			"reposts": "Reposts",
 			"reactions": "Reactions",
+			"like": "Like",
+			"dislike": "Dislike",
 			"zaps": "Zaps",
 			"unknown": "Unknown amount",
+			"unknown-user": "Unknown user",
 			"close": "Close",
 			"zap-summary": "{amount} sats · {count} zaps"
 		},

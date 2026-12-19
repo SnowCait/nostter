@@ -24,7 +24,6 @@
 	import EventComponent from '$lib/components/items/EventComponent.svelte';
 	import BackButton from '$lib/components/BackButton.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import {
 		resolveClientLinks,
 		type ClientLinks
@@ -47,7 +46,7 @@
 	let repliedToEventItems: EventItem[] = $state([]);
 	let repostEventItems: EventItem[] = $state([]);
 	let reactionEventItems: EventItem[] = $state([]);
-	let zapEventItemsMap = new SvelteMap<number | undefined, ZapEventItem[]>();
+	let zapEventItems: ZapEventItem[] = $state([]);
 
 	let clientLinks = $state<ClientLinks>();
 
@@ -162,7 +161,7 @@
 		repliedToEventItems = [];
 		repostEventItems = [];
 		reactionEventItems = [];
-		zapEventItemsMap.clear();
+		zapEventItems = [];
 	}
 
 	onMount(() => {
@@ -304,9 +303,18 @@
 				}
 
 				const eventItem = new ZapEventItem(packet.event);
-				let eventItems = zapEventItemsMap.get(eventItem.amount) ?? [];
-				eventItems.push(eventItem);
-				zapEventItemsMap.set(eventItem.amount, eventItems);
+				zapEventItems.push(eventItem);
+				zapEventItems.sort((x, y) => {
+					const amountX = x.amount;
+					const amountY = y.amount;
+					return amountX === amountY
+						? 0
+						: amountX === undefined
+							? -1
+							: amountY === undefined
+								? 1
+								: amountY - amountX;
+				});
 			});
 			subscriptions.add(zapsSubscription);
 		});
@@ -323,11 +331,6 @@
 			: undefined
 	);
 	let reactionGroups = $derived(groupReactions(reactionEventItems));
-	let zapItems = $derived(
-		[...zapEventItemsMap]
-			.sort(([x], [y]) => (x === undefined ? -1 : y === undefined ? 1 : y - x))
-			.flatMap(([, items]) => items)
-	);
 	$effect(() => {
 		const targetItem = item;
 
@@ -412,7 +415,7 @@
 <ThreadActivity
 	reposts={repostEventItems}
 	reactions={reactionGroups}
-	zaps={zapItems}
+	zaps={zapEventItems}
 	event={item?.event}
 />
 

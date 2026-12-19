@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import {
 	finalizeEvent,
 	getPublicKey,
@@ -10,6 +10,18 @@ import {
 	type Filter
 } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
+
+type RelayMessage = ['REQ', string, ...Filter[]] | ['EVENT', Event] | ['CLOSE', string];
+
+async function expectLoaded(image: Locator) {
+	await expect
+		.poll(() =>
+			image.evaluate(
+				(element: HTMLImageElement) => element.complete && element.naturalWidth > 0
+			)
+		)
+		.toBe(true);
+}
 
 const keys = Array.from({ length: 30 }, (_, index) => new Uint8Array(32).fill(index + 1));
 const createdAt = 1735689600;
@@ -43,23 +55,26 @@ test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
 for (const count of [0, 2, 30]) {
 	test(`thread activity with ${count} reactors`, async ({ page, context }, testInfo) => {
 		const reactors = keys.slice(0, count);
-		const metadata = keys.map((key, index) =>
-			finalizeEvent(
-				{
-					kind: kinds.Metadata,
-					created_at: createdAt,
-					tags: [],
-					content: JSON.stringify({ name: `reactor-${index}`, picture })
-				},
-				key
-			)
-		);
+		const metadata = keys
+			.filter((_, index) => count !== 2 || index !== 29)
+			.map((key, index) =>
+				finalizeEvent(
+					{
+						kind: kinds.Metadata,
+						created_at: createdAt,
+						tags: [],
+						content: JSON.stringify({ name: `reactor-${index}`, picture })
+					},
+					key
+				)
+			);
 		const reactions = [
 			...reactors.map((key) => ({ content: longReaction, key, tags: [] as string[][] })),
 			...reactors.map((key) => ({ content: '👍', key, tags: [] as string[][] })),
 			...(count
 				? [
 						{ content: '+', key: keys[0], tags: [] as string[][] },
+						{ content: '-', key: keys[0], tags: [] as string[][] },
 						{ content: emojiUrl, key: keys[0], tags: [] as string[][] },
 						{
 							content: ':example:',
@@ -93,7 +108,7 @@ for (const count of [0, 2, 30]) {
 				)
 			: [];
 		const zaps = count
-			? [undefined, invoice1000, invoice].map((bolt11, index) => {
+			? [undefined, invoice1000, invoice, invoice].map((bolt11, index) => {
 					const request = finalizeEvent(
 						{
 							kind: 9734,
@@ -103,6 +118,9 @@ for (const count of [0, 2, 30]) {
 						},
 						keys[index]
 					);
+					if (index === 0) {
+						request.pubkey = 'invalid';
+					}
 					return finalizeEvent(
 						{
 							kind: 9735,
@@ -128,6 +146,7 @@ for (const count of [0, 2, 30]) {
 			keys[1]
 		);
 		const sent: Event[] = [];
+		let deliverReaction: ((event: Event) => void) | undefined;
 		await context.route('https://**/*', (route) =>
 			[picture, emojiUrl].includes(route.request().url())
 				? route.fulfill({
@@ -139,12 +158,16 @@ for (const count of [0, 2, 30]) {
 		await context.routeWebSocket('wss://**', (socket) => socket.close());
 		await context.routeWebSocket(e2eRelayUrl, (socket) => {
 			socket.onMessage((message) => {
-				const [type, id, ...filters] = JSON.parse(message.toString()) as [
-					string,
-					string,
-					...Filter[]
-				];
-				if (type === 'REQ') {
+				const parsed = JSON.parse(message.toString()) as RelayMessage;
+				if (parsed[0] === 'REQ') {
+					const [, id, ...filters] = parsed;
+					const related = filters.some(
+						(filter) => filter.kinds?.includes(9735) && filter['#e']?.includes(note.id)
+					);
+					if (related) {
+						deliverReaction = (event) =>
+							socket.send(JSON.stringify(['EVENT', id, event]));
+					}
 					for (const event of [
 						note,
 						...metadata,
@@ -158,9 +181,11 @@ for (const count of [0, 2, 30]) {
 							socket.send(JSON.stringify(['EVENT', id, event]));
 						}
 					}
-					socket.send(JSON.stringify(['EOSE', id]));
-				} else if (type === 'EVENT') {
-					const event = id as unknown as Event;
+					if (!related || count !== 2) {
+						socket.send(JSON.stringify(['EOSE', id]));
+					}
+				} else if (parsed[0] === 'EVENT') {
+					const event = parsed[1];
 					sent.push(event);
 					socket.send(JSON.stringify(['OK', event.id, true, '']));
 				}
@@ -173,6 +198,16 @@ for (const count of [0, 2, 30]) {
 		await page.goto(`/${nip19.noteEncode(note.id)}`);
 		await page.getByRole('button', { name: 'OK', exact: true }).click();
 		await expect(page.getByText('A reply in the thread.').first()).toBeVisible();
+		await expect(
+			page.locator('.focused-post').getByText('reactor-0', { exact: true }).first()
+		).toBeVisible();
+		await expectLoaded(page.locator('.focused-post img').first());
+		const replyArticle = page
+			.getByRole('article')
+			.filter({ hasText: 'A reply in the thread.' })
+			.first();
+		await expect(replyArticle.getByText('reactor-1', { exact: true }).first()).toBeVisible();
+		await expectLoaded(replyArticle.locator('img').first());
 		const activity = page.locator('.thread-activity');
 		const links = page.locator('.thread-links');
 		await expect(links.getByRole('link', { name: 'Previous and next notes' })).toBeVisible();
@@ -205,9 +240,11 @@ for (const count of [0, 2, 30]) {
 		const long = activity.getByRole('button', { name: `Reactions: ${longReaction}, ${count}` });
 		const regular = activity.getByRole('button', { name: `Reactions: 👍, ${count}` });
 		const custom = activity.getByRole('button', { name: 'Reactions: example, 1' });
-		const zap = activity.getByRole('button', { name: 'Zaps: 3,000 sats' });
+		const zap = activity.getByRole('button', { name: 'Zaps: 5,000 sats' });
 		await expect(long.locator('.count')).toHaveText(String(count));
 		await expect(regular).toBeVisible();
+		await expect(custom).toBeVisible();
+		await expectLoaded(custom.getByAltText('example'));
 		await expect(
 			activity.getByRole('button', { name: `Reactions: ${emojiUrl}, 1` })
 		).toBeVisible();
@@ -249,20 +286,68 @@ for (const count of [0, 2, 30]) {
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('reactor-1');
 		await expect(dialog.getByRole('link').first()).toHaveAttribute(
 			'href',
-			`/${nip19.npubEncode(getPublicKey(keys[0]))}`
+			`/${nip19.nprofileEncode({ pubkey: getPublicKey(keys[0]) })}`
 		);
+		await expectLoaded(dialog.locator('.activity-users img').first());
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		if (count === 2) {
 			await repost.click();
 			await dialog.getByRole('link').first().click();
-			await expect(page).toHaveURL(`/${nip19.npubEncode(getPublicKey(keys[0]))}`);
+			await expect(page).toHaveURL(
+				`/${nip19.nprofileEncode({ pubkey: getPublicKey(keys[0]) })}`
+			);
 			await page.goBack();
 			await expect(long).toBeVisible();
+			await expectLoaded(page.locator('.focused-post img').first());
+			await expectLoaded(replyArticle.locator('img').first());
 		}
 		await long.click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.locator('.activity-users li')).toHaveCount(count);
+		await expect
+			.poll(() =>
+				dialog
+					.locator('.activity-users li')
+					.evaluateAll((items) =>
+						items.every((item) => item.textContent?.includes('reactor-'))
+					)
+			)
+			.toBe(true);
+		await expect(
+			dialog.getByRole('heading', { name: `Reactions · ${count} ${longReaction}` })
+		).toBeVisible();
+		await expect(dialog.locator('.reaction-detail')).toHaveText(longReaction);
+		expect(
+			await dialog.locator('.reaction-detail').evaluate((element) => {
+				if (element.scrollHeight <= element.clientHeight) {
+					return false;
+				}
+				element.scrollTop = element.scrollHeight;
+				return element.scrollTop > 0 && element.scrollWidth <= element.clientWidth;
+			})
+		).toBe(true);
 		await expect(dialog.getByText('reactor-0', { exact: true })).toBeVisible();
+		if (count === 2) {
+			await expect.poll(() => deliverReaction !== undefined).toBe(true);
+			for (const index of [0, 1]) {
+				const event = finalizeEvent(
+					{
+						kind: 7,
+						created_at: createdAt - 2 + index,
+						tags: [['e', note.id]],
+						content: 'new reaction'
+					},
+					keys[29]
+				);
+				deliverReaction!(event);
+			}
+			await expect(
+				activity.locator('.reaction-text').filter({ hasText: 'new reaction' })
+			).toHaveCount(1);
+			await expect(activity.locator('button.reaction').first()).toContainText('new reaction');
+			await expect(dialog.locator('.reaction-detail')).toHaveText(longReaction);
+			await expect(dialog.locator('.activity-users li')).toHaveCount(count);
+		}
 		if (count === 30) {
 			expect(
 				await dialog
@@ -277,6 +362,28 @@ for (const count of [0, 2, 30]) {
 			await dialog.locator('.activity-users li').last().scrollIntoViewIfNeeded();
 			await expect(dialog.getByText('reactor-29', { exact: true })).toBeVisible();
 		}
+		await expectLoaded(dialog.locator('.activity-users img').last());
+		await expect
+			.poll(() =>
+				dialog.locator('.activity-users img').evaluateAll((images) => {
+					const list = images[0]?.closest('ul')?.getBoundingClientRect();
+					if (!list) {
+						return false;
+					}
+					return images
+						.filter((image) => {
+							const rect = image.getBoundingClientRect();
+							return rect.bottom > list.top && rect.top < list.bottom;
+						})
+						.every(
+							(image) =>
+								image instanceof HTMLImageElement &&
+								image.complete &&
+								image.naturalWidth > 0
+						);
+				})
+			)
+			.toBe(true);
 		await page.screenshot({
 			path: resolve(
 				testInfo.project.outputDir,
@@ -287,27 +394,45 @@ for (const count of [0, 2, 30]) {
 			animations: 'disabled'
 		});
 		await dialog.getByRole('button', { name: 'Close' }).click();
+		for (const [type, label] of [
+			['like', 'Like'],
+			['dislike', 'Dislike']
+		]) {
+			await activity.getByRole('button', { name: `Reactions: ${type}, 1` }).click();
+			await expect(
+				page.getByRole('heading', { name: `Reactions · 1 ${label}` })
+			).toBeVisible();
+			await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+		}
 		await zap.click();
 		dialog = page.getByRole('dialog');
-		await expect(dialog.getByText('3,000 sats · 3 zaps')).toBeVisible();
-		await expect(dialog.locator('.activity-users li')).toHaveCount(3);
+		await expect(dialog.getByText('5,000 sats · 4 zaps')).toBeVisible();
+		await expect(dialog.locator('.activity-users li')).toHaveCount(4);
 		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Unknown amount');
+		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Unknown user');
+		await expect(dialog.locator('.activity-users li').nth(0).getByRole('link')).toHaveCount(0);
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('2,000 sats');
-		await expect(dialog.locator('.activity-users li').nth(2)).toContainText('1,000 sats');
-		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('reactor-0');
+		await expect(dialog.locator('.activity-users li').nth(2)).toContainText('2,000 sats');
+		await expect(dialog.locator('.activity-users li').nth(3)).toContainText('1,000 sats');
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('reactor-2');
-		await expect(dialog.locator('.activity-users li').nth(2)).toContainText('reactor-1');
+		await expect(dialog.locator('.activity-users li').nth(2)).toContainText('reactor-3');
+		await expect(dialog.locator('.activity-users li').nth(3)).toContainText('reactor-1');
 		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Zap comment 0');
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('Zap comment 2');
-		await page.screenshot({
-			path: resolve(
-				testInfo.project.outputDir,
-				'ui-screenshots',
-				'thread',
-				`activity-zaps.${screen}.png`
-			),
-			animations: 'disabled'
-		});
+		for (const image of await dialog.locator('.activity-users img').all()) {
+			await expectLoaded(image);
+		}
+		if (count === 2) {
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-zaps.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+		}
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await custom.click();
 		dialog = page.getByRole('dialog');
@@ -316,6 +441,34 @@ for (const count of [0, 2, 30]) {
 			.filter({ has: page.getByAltText('example') })
 			.click();
 		await expect(dialog.getByText('Example set')).toBeVisible();
+		for (const image of await dialog.locator('img').all()) {
+			await expectLoaded(image);
+		}
+		const popup = dialog.locator('.popover');
+		await expect(popup).toBeVisible();
+		await expect(popup.getByText('reactor-0', { exact: true })).toBeVisible();
+		expect(
+			await popup.evaluate((element) => {
+				const rect = element.getBoundingClientRect();
+				return (
+					rect.left >= 0 &&
+					rect.top >= 0 &&
+					rect.right <= innerWidth &&
+					rect.bottom <= innerHeight
+				);
+			})
+		).toBe(true);
+		if (count === 2) {
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-emoji.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+		}
 		await dialog.getByRole('button', { name: 'React with the same emoji' }).click();
 		await expect
 			.poll(() =>
@@ -327,5 +480,13 @@ for (const count of [0, 2, 30]) {
 				)
 			)
 			.toBe(true);
+		if (count === 2) {
+			await dialog.getByRole('button', { name: 'Close' }).click();
+			await activity.getByRole('button', { name: 'Reactions: new reaction, 2' }).click();
+			await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
+				'href',
+				`/${nip19.npubEncode(getPublicKey(keys[29]))}`
+			);
+		}
 	});
 }

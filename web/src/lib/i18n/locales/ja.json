@@ -433,8 +433,11 @@
 		"activity": {
 			"reposts": "リポスト",
 			"reactions": "リアクション",
+			"like": "いいね",
+			"dislike": "よくないね",
 			"zaps": "Zap",
 			"unknown": "金額不明",
+			"unknown-user": "不明なユーザー",
 			"close": "閉じる",
 			"zap-summary": "{amount} sats · {count} 件の Zap"
 		},
