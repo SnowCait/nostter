@@ -95,7 +95,14 @@
 			"bunker_failed": "リモート署名に接続できませんでした",
 			"invalid_key": "鍵の形式が正しくありません",
 			"fetching_profile": "プロフィールを取得しています",
-			"failed": "ログインに失敗しました"
+			"failed": "ログインに失敗しました",
+			"with_method": "{status}（{method}）"
+		},
+		"method": {
+			"NIP-07": "拡張機能",
+			"NIP-46": "リモート署名",
+			"nsec": "秘密鍵",
+			"npub": "公開鍵"
 		}
 	},
 	"logout": {
