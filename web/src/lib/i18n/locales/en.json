@@ -439,7 +439,9 @@
 			"zaps": "Zaps",
 			"unknown": "Unknown amount",
 			"unknown-user": "Unknown user",
-			"emoji-details": "Emoji details",
+			"emoji-details": "Emoji set",
+			"react": "React",
+			"times": "{count} times",
 			"close": "Close",
 			"zap-summary": "{amount} sats · {count} zaps"
 		},

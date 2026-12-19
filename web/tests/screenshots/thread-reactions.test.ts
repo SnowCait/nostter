@@ -43,7 +43,8 @@ const emojiSet = finalizeEvent(
 		tags: [
 			['d', 'set'],
 			['title', 'Example set'],
-			['emoji', 'example', emojiUrl]
+			['emoji', 'example', emojiUrl],
+			...Array.from({ length: 50 }, (_, i) => ['emoji', `extra${i}`, emojiUrl])
 		],
 		content: ''
 	},
@@ -74,6 +75,8 @@ for (const count of [0, 2, 30]) {
 			...(count
 				? [
 						{ content: '+', key: keys[0], tags: [] as string[][] },
+						{ content: '', key: keys[0], tags: [] as string[][] },
+						{ content: '👍', key: keys[0], tags: [] as string[][] },
 						{ content: '-', key: keys[0], tags: [] as string[][] },
 						{ content: emojiUrl, key: keys[0], tags: [] as string[][] },
 						{
@@ -82,6 +85,13 @@ for (const count of [0, 2, 30]) {
 							tags: [['emoji', 'example', emojiUrl, address]]
 						}
 					]
+				: []),
+			...(count === 30
+				? reactors.slice(1).map((key) => ({
+						content: ':example:',
+						key,
+						tags: [['emoji', 'example', emojiUrl, address]]
+					}))
 				: [])
 		].map(({ content, key, tags }, index) =>
 			finalizeEvent(
@@ -243,7 +253,9 @@ for (const count of [0, 2, 30]) {
 		const repost = activity.getByRole('button', { name: 'Reposts: 2' });
 		const long = activity.getByRole('button', { name: `Reactions: ${longReaction}, ${count}` });
 		const regular = activity.getByRole('button', { name: `Reactions: 👍, ${count}` });
-		const custom = activity.getByRole('button', { name: 'Reactions: example, 1' });
+		const custom = activity.getByRole('button', {
+			name: `Reactions: example, ${count === 30 ? 30 : 1}`
+		});
 		const zap = activity.getByRole('button', { name: 'Zaps: 5,000 sats' });
 		await expect(long.locator('.count')).toHaveText(String(count));
 		await expect(regular).toBeVisible();
@@ -455,49 +467,39 @@ for (const count of [0, 2, 30]) {
 			});
 		}
 		await dialog.getByRole('button', { name: 'Close' }).click();
+		await regular.click();
+		dialog = page.getByRole('dialog');
+		await expect(dialog.locator('.activity-users li')).toHaveCount(count);
+		await expect(dialog.locator('.activity-users li').first()).toContainText('2 times');
+		await expect(dialog.locator('.activity-users li').nth(1)).not.toContainText('times');
+		await dialog.getByRole('button', { name: 'React', exact: true }).click();
+		await expect
+			.poll(() => sent.some((event) => event.kind === 7 && event.content === '👍'))
+			.toBe(true);
+		await page.screenshot({
+			path: resolve(
+				testInfo.project.outputDir,
+				'ui-screenshots',
+				'thread',
+				`activity-regular-${count}.${screen}.png`
+			),
+			animations: 'disabled'
+		});
+		await dialog.getByRole('button', { name: 'Close' }).click();
+		await activity.getByRole('button', { name: 'Reactions: like, 1' }).click();
+		dialog = page.getByRole('dialog');
+		await expect(dialog.locator('.activity-users li')).toHaveCount(1);
+		await expect(dialog.locator('.activity-users li').first()).toContainText('2 times');
+		await dialog.getByRole('button', { name: 'React', exact: true }).click();
+		await expect
+			.poll(() => sent.some((event) => event.kind === 7 && event.content === '+'))
+			.toBe(true);
+		await dialog.getByRole('button', { name: 'Close' }).click();
 		await custom.click();
 		dialog = page.getByRole('dialog');
-		const emojiTrigger = dialog
-			.getByRole('button')
-			.filter({ has: page.getByAltText('example') });
-		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'false');
-		await emojiTrigger.click();
-		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(dialog.getByText('Example set')).toBeVisible();
-		for (const image of await dialog.locator('img').all()) {
-			await expectLoaded(image);
-		}
-		const popup = dialog.locator('.popover');
-		await expect(popup).toBeVisible();
-		await expect(popup.getByText('reactor-0', { exact: true })).toBeVisible();
-		await popup.scrollIntoViewIfNeeded();
-		expect(
-			await popup.evaluate((element) => {
-				const rect = element.getBoundingClientRect();
-				const body = element.closest('.dialog-body')!.getBoundingClientRect();
-				return (
-					rect.left >= 0 &&
-					rect.top >= 0 &&
-					rect.right <= innerWidth &&
-					rect.bottom <= innerHeight &&
-					rect.top >= body.top &&
-					rect.bottom <= body.bottom
-				);
-			})
-		).toBe(true);
-		if (count === 2) {
-			await page.screenshot({
-				path: resolve(
-					testInfo.project.outputDir,
-					'ui-screenshots',
-					'thread',
-					`activity-emoji.${screen}.png`
-				),
-				animations: 'disabled'
-			});
-		}
-		await dialog.getByRole('button', { name: 'React with the same emoji' }).click();
-		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'false');
+		await expect(dialog.getByText(':example:', { exact: true })).toBeVisible();
+		await expect(dialog.locator('.activity-users li')).toHaveCount(count === 30 ? 30 : 1);
+		await dialog.getByRole('button', { name: 'React', exact: true }).click();
 		await expect
 			.poll(() =>
 				sent.some(
@@ -508,9 +510,24 @@ for (const count of [0, 2, 30]) {
 				)
 			)
 			.toBe(true);
+		await dialog.getByText('Emoji set', { exact: true }).click();
+		await expect(dialog.getByText('Example set')).toBeVisible();
+		await expectLoaded(dialog.locator('.activity-users img').first());
+		await page.screenshot({
+			path: resolve(
+				testInfo.project.outputDir,
+				'ui-screenshots',
+				'thread',
+				`activity-emoji-${count}.${screen}.png`
+			),
+			animations: 'disabled'
+		});
+		await dialog.getByText('Emoji set', { exact: true }).click();
+		await expect(dialog.getByText('Example set')).not.toBeVisible();
+		await expect(dialog.locator('.activity-users li').first()).toBeVisible();
 		if (count === 2) {
 			await dialog.getByRole('button', { name: 'Close' }).click();
-			await activity.getByRole('button', { name: 'Reactions: new reaction, 2' }).click();
+			await activity.getByRole('button', { name: 'Reactions: new reaction, 1' }).click();
 			await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
 				'href',
 				`/${nip19.npubEncode(getPublicKey(keys[29]))}`

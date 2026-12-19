@@ -86,32 +86,31 @@
 	//#endregion
 </script>
 
-<button
-	class="clear"
-	aria-expanded={inline ? popover.open : undefined}
-	{...inline ? { onclick: () => (popover.open = !popover.open) } : popover.trigger}
->
-	<CustomEmoji {text} {url} />
-</button><!-- Workaround to eliminate extra whitespace -->{#if popover.open}
-	<div {...inline ? {} : popover.content} class="popover" class:inline>
-		{#if !inline}<div {...popover.arrow}></div>{/if}
-
-		<img src={url} alt={text} title={text} decoding="async" />
-
-		{#if $developerMode}
-			<div>{shortcode}</div>
-		{/if}
-
-		{#if event && auth.signer !== undefined}
-			<button onclick={reaction}>{$_('actions.reaction.same')}</button>
-		{/if}
-
-		{#if emojisetEvent}
-			<blockquote>
-				<EventComponent item={new EventItem(emojisetEvent)} readonly={false} />
-			</blockquote>
-		{/if}
-	</div>
+{#if inline}
+	{#if emojisetEvent}
+		<details class="emoji-set">
+			<summary>{$_('thread.activity.emoji-details')}</summary>
+			<EventComponent item={new EventItem(emojisetEvent)} readonly={false} />
+		</details>
+	{/if}
+{:else}
+	<button class="clear" {...popover.trigger}>
+		<CustomEmoji {text} {url} />
+	</button><!-- Workaround to eliminate extra whitespace -->{#if popover.open}
+		<div {...popover.content} class="popover">
+			<div {...popover.arrow}></div>
+			<img src={url} alt={text} title={text} decoding="async" />
+			{#if $developerMode}<div>{shortcode}</div>{/if}
+			{#if event && auth.signer !== undefined}
+				<button onclick={reaction}>{$_('actions.reaction.same')}</button>
+			{/if}
+			{#if emojisetEvent}
+				<blockquote>
+					<EventComponent item={new EventItem(emojisetEvent)} readonly={false} />
+				</blockquote>
+			{/if}
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -135,7 +134,15 @@
 		margin: 0 auto;
 	}
 
-	.popover.inline {
+	.emoji-set {
+		margin-bottom: 0.75rem;
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+	}
+	.emoji-set summary {
+		cursor: pointer;
+	}
+	.emoji-set :global(article) {
 		margin-top: 0.5rem;
 	}
 

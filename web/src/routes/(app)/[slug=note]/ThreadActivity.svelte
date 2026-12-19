@@ -3,8 +3,16 @@
 	import { _ } from 'svelte-i18n';
 	import * as nip19 from 'nostr-tools/nip19';
 	import type * as Nostr from 'nostr-typedef';
-	import { IconBolt, IconHeart, IconHeartBroken, IconRepeat } from '@tabler/icons-svelte-runes';
+	import {
+		IconBolt,
+		IconHeart,
+		IconHeartBroken,
+		IconRepeat,
+		IconX
+	} from '@tabler/icons-svelte-runes';
 	import { ZapEventItem, type EventItem } from '$lib/Items';
+	import { auth } from '$lib/auth.svelte';
+	import { sendReaction } from '$lib/author/Reaction';
 	import type { Reaction } from '$lib/nostr/protocol/nip25';
 	import { isValidPubkey } from '$lib/nostr/protocol/pubkey';
 	import { metadataStore } from '$lib/cache/Events';
@@ -22,17 +30,57 @@
 	}
 
 	let { reposts, reactions, zaps, event }: Props = $props();
+	function reactionUsers(items: EventItem[]) {
+		const users = new Map<string, { entry: EventItem; count: number }>();
+		for (const entry of items) {
+			const user = users.get(entry.event.pubkey);
+			if (user) {
+				user.count++;
+			} else {
+				users.set(entry.event.pubkey, { entry, count: 1 });
+			}
+		}
+		return [...users.values()];
+	}
+
+	async function react(reaction: Reaction) {
+		const signer = auth.signer;
+		if (!event || !signer) {
+			return;
+		}
+		const content =
+			reaction.type === 'like'
+				? '+'
+				: reaction.type === 'dislike'
+					? '-'
+					: reaction.type === 'emoji'
+						? `:${reaction.shortcode}:`
+						: reaction.content;
+		await sendReaction(
+			(template) => signer.signEvent(template),
+			event,
+			content,
+			reaction.type === 'emoji' ? reaction.url : undefined
+		);
+	}
+
 	let total = $derived(zaps.reduce((sum, zap) => sum + (zap.amount ?? 0), 0));
 </script>
 
-{#snippet panel(title: string, entries: EventItem[], reaction?: Reaction, zapList = false)}
+{#snippet panel(
+	title: string,
+	entries: EventItem[],
+	reaction?: Reaction,
+	zapList = false,
+	users = entries.map((entry) => ({ entry, count: 1 }))
+)}
 	<Dialog.Portal>
 		<Dialog.Overlay class="thread-activity-overlay" />
 		<Dialog.Content class="thread-activity-dialog card" aria-describedby={undefined}>
 			<div class="dialog-heading">
 				<Dialog.Title level={2} class="activity-title">
 					{title}{#if reaction}
-						{` · ${entries.length}`}
+						{` · ${users.length}`}
 						<span class="reaction-detail">
 							{#if reaction.type === 'like'}<span
 									role="img"
@@ -44,16 +92,34 @@
 									aria-label={$_('thread.activity.dislike')}
 									><IconHeartBroken size={20} /></span
 								>
-							{:else if reaction.type === 'emoji'}:{reaction.shortcode}:
+							{:else if reaction.type === 'emoji'}<CustomEmoji
+									url={reaction.url}
+									text={reaction.shortcode}
+								/> :{reaction.shortcode}:
 							{:else}{reaction.content}{/if}
 						</span>
 					{/if}
 				</Dialog.Title>
-				<Dialog.Close class="button-outlined activity-close"
-					>{$_('thread.activity.close')}</Dialog.Close
-				>
+				<Dialog.Close class="clear activity-close" aria-label={$_('thread.activity.close')}>
+					<IconX size={20} />
+				</Dialog.Close>
 			</div>
 			<div class="dialog-body">
+				{#if reaction}
+					{#if event && auth.signer}
+						<button class="react-button" onclick={() => react(reaction)}
+							>{$_('thread.activity.react')}</button
+						>
+					{/if}
+					{#if reaction.type === 'emoji' && reaction.address}
+						<CustomEmojiPopup
+							url={reaction.url}
+							text={reaction.shortcode}
+							address={reaction.address}
+							inline
+						/>
+					{/if}
+				{/if}
 				{#if zapList}
 					<p class="zap-summary">
 						{$_('thread.activity.zap-summary', {
@@ -62,7 +128,7 @@
 					</p>
 				{/if}
 				<ul class="clear activity-users">
-					{#each entries as entry (entry.event.id)}
+					{#each users as { entry, count } (entry.event.id)}
 						{@const pubkey =
 							entry instanceof ZapEventItem
 								? (entry.requestEvent?.pubkey ?? entry.event.pubkey)
@@ -86,6 +152,11 @@
 								{:else}
 									<span>{$_('thread.activity.unknown-user')}</span>
 								{/if}
+								{#if reaction && count > 1}
+									<span class="reaction-count"
+										>{$_('thread.activity.times', { values: { count } })}</span
+									>
+								{/if}
 								{#if entry instanceof ZapEventItem}
 									<span class="zap-amount"
 										>{entry.amount === undefined
@@ -102,18 +173,6 @@
 						</li>
 					{/each}
 				</ul>
-				{#if reaction?.type === 'emoji'}
-					<div class="emoji-details">
-						<span class="emoji-label">{$_('thread.activity.emoji-details')}</span>
-						<CustomEmojiPopup
-							url={reaction.url}
-							text={reaction.shortcode}
-							address={reaction.address}
-							{event}
-							inline
-						/>
-					</div>
-				{/if}
 			</div>
 		</Dialog.Content>
 	</Dialog.Portal>
@@ -133,6 +192,7 @@
 			</Dialog.Root>
 		{/if}
 		{#each reactions as { key, reaction, items } (key)}
+			{@const users = reactionUsers(items)}
 			<Dialog.Root>
 				<Dialog.Trigger
 					class="activity-pill reaction"
@@ -140,7 +200,7 @@
 						? reaction.content
 						: reaction.type === 'emoji'
 							? reaction.shortcode
-							: reaction.type}, {items.length}"
+							: reaction.type}, {users.length}"
 				>
 					{#if reaction.type === 'like'}<IconHeart size={16} />
 					{:else if reaction.type === 'dislike'}<IconHeartBroken size={16} />
@@ -149,9 +209,9 @@
 							text={reaction.shortcode}
 						/>
 					{:else}<span class="reaction-text">{reaction.content}</span>{/if}
-					<span class="count">{items.length}</span>
+					<span class="count">{users.length}</span>
 				</Dialog.Trigger>
-				{@render panel($_('thread.activity.reactions'), items, reaction)}
+				{@render panel($_('thread.activity.reactions'), items, reaction, false, users)}
 			</Dialog.Root>
 		{/each}
 		{#if zaps.length}
@@ -254,10 +314,11 @@
 	}
 	.dialog-heading :global(.activity-close) {
 		flex-shrink: 0;
-		min-height: 2rem;
-		padding: 0.25rem 0.75rem;
-		font-size: 0.875rem;
-		font-weight: 500;
+		width: 2rem;
+		height: 2rem;
+		display: grid;
+		place-items: center;
+		color: var(--accent-gray);
 	}
 	.reaction-detail {
 		display: block;
@@ -306,6 +367,7 @@
 	.profile :global(img) {
 		flex-shrink: 0;
 	}
+	.reaction-count,
 	.zap-amount {
 		flex-shrink: 0;
 		color: var(--accent-gray);
@@ -321,25 +383,8 @@
 	.zap-comment.with-profile {
 		margin-left: 44px;
 	}
-	.emoji-details {
-		padding-top: 0.75rem;
-		border-top: var(--default-border);
-	}
-	.emoji-label {
-		margin-right: 0.5rem;
-		color: var(--accent-gray);
-		font-size: 0.875rem;
-	}
-	.emoji-details > :global(button.clear) {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 2rem;
-		min-height: 2rem;
-		padding: 0.25rem;
-		border-radius: var(--radius);
-		background: var(--accent-surface-low);
-		vertical-align: middle;
+	.react-button {
+		margin: 0.75rem 0;
 	}
 	@media (max-width: 600px) {
 		.thread-activity {
