@@ -412,25 +412,27 @@
 	{/if}
 </div>
 
-<ThreadActivity
-	reposts={repostEventItems}
-	reactions={reactionGroups}
-	zaps={zapEventItems}
-	event={item?.event}
-/>
+<div class="thread-summary">
+	<ThreadActivity
+		reposts={repostEventItems}
+		reactions={reactionGroups}
+		zaps={zapEventItems}
+		event={item?.event}
+	/>
 
-<nav class="thread-links">
-	{#if item !== undefined}
-		<DateLink
-			slug={nip19.npubEncode(item.event.pubkey)}
-			date={new Date(item.event.created_at * 1000)}>{$_('thread.date')}</DateLink
-		>
-	{/if}
-	{#if repostEventItems.length > 0}
-		<a href="/{page.params.slug}/reposts/after">{$_('thread.reposts.after.title')}</a>
-	{/if}
-	<a href="/{page.params.slug}/quotes">{$_('thread.quotes.title')}</a>
-</nav>
+	<nav class="thread-links">
+		{#if item !== undefined}
+			<DateLink
+				slug={nip19.npubEncode(item.event.pubkey)}
+				date={new Date(item.event.created_at * 1000)}>{$_('thread.date')}</DateLink
+			>
+		{/if}
+		{#if repostEventItems.length > 0}
+			<a href="/{page.params.slug}/reposts/after">{$_('thread.reposts.after.title')}</a>
+		{/if}
+		<a href="/{page.params.slug}/quotes">{$_('thread.quotes.title')}</a>
+	</nav>
+</div>
 
 <TimelineView
 	items={repliedToEventItems}
@@ -440,15 +442,27 @@
 />
 
 <style>
+	.thread-summary {
+		border-block: var(--default-border);
+	}
+
 	.thread-links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1rem;
-		padding: 0.5rem 16px;
+		gap: 0.35rem 1rem;
+		padding: 0.5rem 16px 0.75rem;
+		font-size: 0.875rem;
 	}
 
-	.thread-links a {
+	.thread-links :global(a) {
 		text-decoration: underline;
+		text-decoration-color: var(--separator-color);
+		text-underline-offset: 0.2em;
+	}
+
+	.thread-links :global(a:hover),
+	.thread-links :global(a:focus-visible) {
+		text-decoration-color: currentColor;
 	}
 
 	@media (max-width: 600px) {

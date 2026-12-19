@@ -49,60 +49,72 @@
 						</span>
 					{/if}
 				</Dialog.Title>
-				<Dialog.Close class="button-outlined">{$_('thread.activity.close')}</Dialog.Close>
+				<Dialog.Close class="button-outlined activity-close"
+					>{$_('thread.activity.close')}</Dialog.Close
+				>
 			</div>
-			{#if zapList}
-				<p>
-					{$_('thread.activity.zap-summary', {
-						values: { amount: total.toLocaleString(), count: zaps.length }
-					})}
-				</p>
-			{/if}
-			<ul class="clear activity-users">
-				{#each entries as entry (entry.event.id)}
-					{@const pubkey =
-						entry instanceof ZapEventItem
-							? (entry.requestEvent?.pubkey ?? entry.event.pubkey)
-							: entry.event.pubkey}
-					<li>
-						{#if isValidPubkey(pubkey)}
-							{@const metadata = $metadataStore.get(pubkey)}
-							<a
-								class="profile"
-								href="/{metadata === undefined
-									? nip19.npubEncode(pubkey)
-									: nip19.nprofileEncode({
-											pubkey,
-											relays: getSeenOnRelays(metadata.event.id)
-										})}"
-							>
-								<ProfileIcon {pubkey} width="36px" height="36px" />
-								<ProfileName {pubkey} />
-							</a>
-						{:else}
-							<span>{$_('thread.activity.unknown-user')}</span>
-						{/if}
-						{#if entry instanceof ZapEventItem}
-							<div class="zap-details">
-								<span
-									>{entry.amount === undefined
-										? $_('thread.activity.unknown')
-										: `${entry.amount.toLocaleString()} sats`}</span
-								>
-								{#if entry.comment}<p>{entry.comment}</p>{/if}
+			<div class="dialog-body">
+				{#if zapList}
+					<p class="zap-summary">
+						{$_('thread.activity.zap-summary', {
+							values: { amount: total.toLocaleString(), count: zaps.length }
+						})}
+					</p>
+				{/if}
+				<ul class="clear activity-users">
+					{#each entries as entry (entry.event.id)}
+						{@const pubkey =
+							entry instanceof ZapEventItem
+								? (entry.requestEvent?.pubkey ?? entry.event.pubkey)
+								: entry.event.pubkey}
+						<li>
+							<div class="entry-heading">
+								{#if isValidPubkey(pubkey)}
+									{@const metadata = $metadataStore.get(pubkey)}
+									<a
+										class="profile"
+										href="/{metadata === undefined
+											? nip19.npubEncode(pubkey)
+											: nip19.nprofileEncode({
+													pubkey,
+													relays: getSeenOnRelays(metadata.event.id)
+												})}"
+									>
+										<ProfileIcon {pubkey} width="36px" height="36px" />
+										<ProfileName {pubkey} />
+									</a>
+								{:else}
+									<span>{$_('thread.activity.unknown-user')}</span>
+								{/if}
+								{#if entry instanceof ZapEventItem}
+									<span class="zap-amount"
+										>{entry.amount === undefined
+											? $_('thread.activity.unknown')
+											: `${entry.amount.toLocaleString()} sats`}</span
+									>
+								{/if}
 							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-			{#if reaction?.type === 'emoji'}
-				<CustomEmojiPopup
-					url={reaction.url}
-					text={reaction.shortcode}
-					address={reaction.address}
-					{event}
-				/>
-			{/if}
+							{#if entry instanceof ZapEventItem && entry.comment}
+								<p class="zap-comment" class:with-profile={isValidPubkey(pubkey)}>
+									{entry.comment}
+								</p>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+				{#if reaction?.type === 'emoji'}
+					<div class="emoji-details">
+						<span class="emoji-label">{$_('thread.activity.emoji-details')}</span>
+						<CustomEmojiPopup
+							url={reaction.url}
+							text={reaction.shortcode}
+							address={reaction.address}
+							{event}
+							inline
+						/>
+					</div>
+				{/if}
+			</div>
 		</Dialog.Content>
 	</Dialog.Portal>
 {/snippet}
@@ -115,7 +127,7 @@
 					class="activity-pill repost"
 					aria-label="{$_('thread.activity.reposts')}: {reposts.length}"
 				>
-					<IconRepeat size={18} /> <span>{reposts.length}</span>
+					<IconRepeat size={16} /> <span>{reposts.length}</span>
 				</Dialog.Trigger>
 				{@render panel($_('thread.activity.reposts'), reposts)}
 			</Dialog.Root>
@@ -130,8 +142,8 @@
 							? reaction.shortcode
 							: reaction.type}, {items.length}"
 				>
-					{#if reaction.type === 'like'}<IconHeart size={18} />
-					{:else if reaction.type === 'dislike'}<IconHeartBroken size={18} />
+					{#if reaction.type === 'like'}<IconHeart size={16} />
+					{:else if reaction.type === 'dislike'}<IconHeartBroken size={16} />
 					{:else if reaction.type === 'emoji'}<CustomEmoji
 							url={reaction.url}
 							text={reaction.shortcode}
@@ -148,7 +160,7 @@
 					class="activity-pill zap"
 					aria-label="{$_('thread.activity.zaps')}: {total.toLocaleString()} sats"
 				>
-					<IconBolt size={18} /> <span>{total.toLocaleString()} sats</span>
+					<IconBolt size={16} /> <span>{total.toLocaleString()} sats</span>
 				</Dialog.Trigger>
 				{@render panel($_('thread.activity.zaps'), zaps, undefined, true)}
 			</Dialog.Root>
@@ -160,25 +172,38 @@
 	.thread-activity {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		padding: 0.5rem 16px 0;
+		gap: 0.375rem;
+		padding: 0.625rem 16px 0;
 	}
 	.thread-activity :global(.activity-pill) {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.3rem;
 		max-width: 100%;
 		min-width: 0;
-		padding: 0.25rem 0.6rem;
+		min-height: 2rem;
+		padding: 0.2rem 0.55rem;
 		border: var(--default-border);
 		border-radius: 9999px;
 		background: var(--surface);
-		color: var(--surface-foreground);
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.25;
 		cursor: pointer;
 	}
 	.thread-activity :global(.activity-pill svg),
 	.count {
 		flex-shrink: 0;
+	}
+	.thread-activity :global(.activity-pill:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.thread-activity :global(.reaction img) {
+		width: 1rem;
+		height: 1rem;
+		object-fit: contain;
 	}
 	.thread-activity :global(.repost svg) {
 		color: var(--green);
@@ -190,6 +215,7 @@
 		color: var(--yellow);
 	}
 	.reaction-text {
+		max-width: min(8rem, 40vw);
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
@@ -214,41 +240,106 @@
 	.dialog-heading {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
+		align-items: flex-start;
 		gap: 1rem;
+		padding-bottom: 0.75rem;
+		border-bottom: var(--default-border);
 	}
-	:global(.activity-title) {
+	.dialog-heading :global(.activity-title) {
 		min-width: 0;
+		flex: 1;
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+	.dialog-heading :global(.activity-close) {
+		flex-shrink: 0;
+		min-height: 2rem;
+		padding: 0.25rem 0.75rem;
+		font-size: 0.875rem;
+		font-weight: 500;
 	}
 	.reaction-detail {
 		display: block;
-		max-height: 25dvh;
+		max-height: min(5.25rem, 16dvh);
+		margin-top: 0.35rem;
+		padding: 0.4rem 0.5rem;
+		border-radius: var(--radius);
+		background: var(--accent-surface-low);
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+		font-weight: 400;
 		overflow-y: auto;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
-	.activity-users {
+	.dialog-body {
 		min-height: 0;
 		overflow-y: auto;
 	}
+	.zap-summary {
+		padding: 0.75rem 0 0.25rem;
+		font-size: 0.875rem;
+		color: var(--accent-gray);
+	}
 	.activity-users li {
-		padding: 0.5rem 0;
+		padding: 0.625rem 0;
+	}
+	.activity-users li + li {
+		border-top: var(--default-border);
+	}
+	.entry-heading {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
 	}
 	.profile {
 		display: flex;
+		flex: 1;
+		min-width: 0;
 		align-items: center;
 		gap: 0.5rem;
+		color: var(--surface-foreground);
+		text-decoration: none;
 		overflow-wrap: anywhere;
 	}
 	.profile :global(img) {
 		flex-shrink: 0;
 	}
-	.zap-details {
-		margin-left: 44px;
-		overflow-wrap: anywhere;
+	.zap-amount {
+		flex-shrink: 0;
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+		font-weight: 600;
 	}
-	.zap-details p {
+	.zap-comment {
+		margin-top: 0.25rem;
+		font-size: 0.875rem;
+		overflow-wrap: anywhere;
 		white-space: pre-wrap;
+	}
+	.zap-comment.with-profile {
+		margin-left: 44px;
+	}
+	.emoji-details {
+		padding-top: 0.75rem;
+		border-top: var(--default-border);
+	}
+	.emoji-label {
+		margin-right: 0.5rem;
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+	}
+	.emoji-details > :global(button.clear) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2rem;
+		min-height: 2rem;
+		padding: 0.25rem;
+		border-radius: var(--radius);
+		background: var(--accent-surface-low);
+		vertical-align: middle;
 	}
 	@media (max-width: 600px) {
 		.thread-activity {

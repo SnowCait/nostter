@@ -140,8 +140,11 @@ for (const count of [0, 2, 30]) {
 			{
 				kind: 1,
 				created_at: createdAt + 100,
-				tags: [['e', note.id]],
-				content: 'A reply in the thread.'
+				tags: [
+					['e', note.id],
+					['emoji', 'example', emojiUrl, address]
+				],
+				content: 'A reply in the thread. :example:'
 			},
 			keys[1]
 		);
@@ -208,6 +211,7 @@ for (const count of [0, 2, 30]) {
 			.first();
 		await expect(replyArticle.getByText('reactor-1', { exact: true }).first()).toBeVisible();
 		await expectLoaded(replyArticle.locator('img').first());
+		await expectLoaded(replyArticle.getByAltText('example').first());
 		const activity = page.locator('.thread-activity');
 		const links = page.locator('.thread-links');
 		await expect(links.getByRole('link', { name: 'Previous and next notes' })).toBeVisible();
@@ -300,6 +304,7 @@ for (const count of [0, 2, 30]) {
 			await expect(long).toBeVisible();
 			await expectLoaded(page.locator('.focused-post img').first());
 			await expectLoaded(replyArticle.locator('img').first());
+			await expectLoaded(replyArticle.getByAltText('example').first());
 		}
 		await long.click();
 		dialog = page.getByRole('dialog');
@@ -317,6 +322,13 @@ for (const count of [0, 2, 30]) {
 			dialog.getByRole('heading', { name: `Reactions · ${count} ${longReaction}` })
 		).toBeVisible();
 		await expect(dialog.locator('.reaction-detail')).toHaveText(longReaction);
+		const longCloseOffset = await dialog
+			.getByRole('button', { name: 'Close' })
+			.evaluate(
+				(button) =>
+					button.getBoundingClientRect().top -
+					button.closest('[role=dialog]')!.getBoundingClientRect().top
+			);
 		expect(
 			await dialog.locator('.reaction-detail').evaluate((element) => {
 				if (element.scrollHeight <= element.clientHeight) {
@@ -351,7 +363,7 @@ for (const count of [0, 2, 30]) {
 		if (count === 30) {
 			expect(
 				await dialog
-					.locator('.activity-users')
+					.locator('.dialog-body')
 					.evaluate(
 						(el) =>
 							el.scrollHeight > el.clientHeight &&
@@ -366,7 +378,7 @@ for (const count of [0, 2, 30]) {
 		await expect
 			.poll(() =>
 				dialog.locator('.activity-users img').evaluateAll((images) => {
-					const list = images[0]?.closest('ul')?.getBoundingClientRect();
+					const list = images[0]?.closest('.dialog-body')?.getBoundingClientRect();
 					if (!list) {
 						return false;
 					}
@@ -402,6 +414,15 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('heading', { name: `Reactions · 1 ${label}` })
 			).toBeVisible();
+			const closeOffset = await page
+				.getByRole('dialog')
+				.getByRole('button', { name: 'Close' })
+				.evaluate(
+					(button) =>
+						button.getBoundingClientRect().top -
+						button.closest('[role=dialog]')!.getBoundingClientRect().top
+				);
+			expect(Math.abs(closeOffset - longCloseOffset)).toBeLessThan(1);
 			await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 		}
 		await zap.click();
@@ -436,10 +457,12 @@ for (const count of [0, 2, 30]) {
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await custom.click();
 		dialog = page.getByRole('dialog');
-		await dialog
+		const emojiTrigger = dialog
 			.getByRole('button')
-			.filter({ has: page.getByAltText('example') })
-			.click();
+			.filter({ has: page.getByAltText('example') });
+		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'false');
+		await emojiTrigger.click();
+		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'true');
 		await expect(dialog.getByText('Example set')).toBeVisible();
 		for (const image of await dialog.locator('img').all()) {
 			await expectLoaded(image);
@@ -447,14 +470,18 @@ for (const count of [0, 2, 30]) {
 		const popup = dialog.locator('.popover');
 		await expect(popup).toBeVisible();
 		await expect(popup.getByText('reactor-0', { exact: true })).toBeVisible();
+		await popup.scrollIntoViewIfNeeded();
 		expect(
 			await popup.evaluate((element) => {
 				const rect = element.getBoundingClientRect();
+				const body = element.closest('.dialog-body')!.getBoundingClientRect();
 				return (
 					rect.left >= 0 &&
 					rect.top >= 0 &&
 					rect.right <= innerWidth &&
-					rect.bottom <= innerHeight
+					rect.bottom <= innerHeight &&
+					rect.top >= body.top &&
+					rect.bottom <= body.bottom
 				);
 			})
 		).toBe(true);
@@ -470,6 +497,7 @@ for (const count of [0, 2, 30]) {
 			});
 		}
 		await dialog.getByRole('button', { name: 'React with the same emoji' }).click();
+		await expect(emojiTrigger).toHaveAttribute('aria-expanded', 'false');
 		await expect
 			.poll(() =>
 				sent.some(
@@ -488,5 +516,15 @@ for (const count of [0, 2, 30]) {
 				`/${nip19.npubEncode(getPublicKey(keys[29]))}`
 			);
 		}
+		await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+		const replyEmoji = replyArticle
+			.getByRole('button')
+			.filter({ has: page.getByAltText('example') })
+			.first();
+		await replyEmoji.click();
+		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
+		await expect(replyArticle.locator('.popover')).toHaveAttribute('popover', 'manual');
+		await replyEmoji.click();
+		await expect(replyArticle.locator('.popover')).toHaveCount(0);
 	});
 }

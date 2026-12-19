@@ -438,6 +438,7 @@
 			"zaps": "Zap",
 			"unknown": "金額不明",
 			"unknown-user": "不明なユーザー",
+			"emoji-details": "絵文字の詳細",
 			"close": "閉じる",
 			"zap-summary": "{amount} sats · {count} 件の Zap"
 		},
