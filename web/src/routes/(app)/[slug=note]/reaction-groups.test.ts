@@ -29,14 +29,19 @@ describe('groupReactions', () => {
 			dislike
 		]);
 		expect(groups).toEqual([
-			{ reaction: { type: 'text', content: url }, items: [textUrl] },
+			{ key: `text:${url}`, reaction: { type: 'text', content: url }, items: [textUrl] },
 			{
+				key: `emoji:${url}`,
 				reaction: { type: 'emoji', shortcode: 'one', url, address },
 				items: [firstEmoji, secondEmoji]
 			},
-			{ reaction: { type: 'like' }, items: [like, secondLike] },
-			{ reaction: { type: 'text', content: '👍' }, items: [text, secondText] },
-			{ reaction: { type: 'dislike' }, items: [dislike] }
+			{ key: 'like', reaction: { type: 'like' }, items: [like, secondLike] },
+			{
+				key: 'text:👍',
+				reaction: { type: 'text', content: '👍' },
+				items: [text, secondText]
+			},
+			{ key: 'dislike', reaction: { type: 'dislike' }, items: [dislike] }
 		]);
 	});
 });

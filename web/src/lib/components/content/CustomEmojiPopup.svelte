@@ -19,9 +19,10 @@
 		url: string;
 		address?: string; // kind 30030 address
 		event?: Nostr.Event;
+		inline?: boolean;
 	}
 
-	let { text = '', url, address, event }: Props = $props();
+	let { text = '', url, address, event, inline = false }: Props = $props();
 
 	// Workaround for inconsistent shortcodes
 	let shortcode = $derived(text.startsWith(':') ? text : `:${text}:`);
@@ -85,11 +86,15 @@
 	//#endregion
 </script>
 
-<button class="clear" {...popover.trigger}>
+<button
+	class="clear"
+	aria-expanded={inline ? popover.open : undefined}
+	{...inline ? { onclick: () => (popover.open = !popover.open) } : popover.trigger}
+>
 	<CustomEmoji {text} {url} />
 </button><!-- Workaround to eliminate extra whitespace -->{#if popover.open}
-	<div {...popover.content} class="popover">
-		<div {...popover.arrow}></div>
+	<div {...inline ? {} : popover.content} class="popover" class:inline>
+		{#if !inline}<div {...popover.arrow}></div>{/if}
 
 		<img src={url} alt={text} title={text} decoding="async" />
 
@@ -128,6 +133,10 @@
 
 	.popover > * {
 		margin: 0 auto;
+	}
+
+	.popover.inline {
+		margin-top: 0.5rem;
 	}
 
 	img {

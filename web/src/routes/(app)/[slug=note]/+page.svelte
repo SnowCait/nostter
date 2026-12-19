@@ -13,20 +13,17 @@
 	import TimelineView from '../TimelineView.svelte';
 	import { extractThreadReferenceTags } from '$lib/nostr/protocol/nip10';
 	import { fetchEvent, inThread } from '$lib/Thread';
-	import { EventItem, Metadata, ZapEventItem } from '$lib/Items';
-	import ProfileIconList from './ProfileIconList.svelte';
+	import { EventItem, ZapEventItem } from '$lib/Items';
+	import ThreadActivity from './ThreadActivity.svelte';
 	import { groupReactions } from './reaction-groups';
 	import { appName } from '$lib/app';
 	import { chronological, chronologicalItem } from '$lib/Constants';
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
-	import CustomEmojiPopup from '$lib/components/content/CustomEmojiPopup.svelte';
-	import { IconBolt, IconHeart, IconHeartBroken, IconRepeat } from '@tabler/icons-svelte-runes';
 	import NotFound from '$lib/components/items/NotFound.svelte';
 	import DateLink from '$lib/components/DateLink.svelte';
 	import EventComponent from '$lib/components/items/EventComponent.svelte';
 	import BackButton from '$lib/components/BackButton.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import {
 		resolveClientLinks,
 		type ClientLinks
@@ -44,13 +41,12 @@
 	let item: EventItem | undefined = $state(
 		data.event !== undefined ? new EventItem(data.event) : undefined
 	);
-	let items: EventItem[] = $state([]);
 
 	let replyToEventItems: EventItem[] = $state([]);
 	let repliedToEventItems: EventItem[] = $state([]);
 	let repostEventItems: EventItem[] = $state([]);
 	let reactionEventItems: EventItem[] = $state([]);
-	let zapEventItemsMap = new SvelteMap<number | undefined, ZapEventItem[]>();
+	let zapEventItems: ZapEventItem[] = $state([]);
 
 	let clientLinks = $state<ClientLinks>();
 
@@ -161,12 +157,11 @@
 	}
 
 	function clear() {
-		items = [];
 		replyToEventItems = [];
 		repliedToEventItems = [];
 		repostEventItems = [];
 		reactionEventItems = [];
-		zapEventItemsMap.clear();
+		zapEventItems = [];
 	}
 
 	onMount(() => {
@@ -308,9 +303,18 @@
 				}
 
 				const eventItem = new ZapEventItem(packet.event);
-				let eventItems = zapEventItemsMap.get(eventItem.amount) ?? [];
-				eventItems.push(eventItem);
-				zapEventItemsMap.set(eventItem.amount, eventItems);
+				zapEventItems.push(eventItem);
+				zapEventItems.sort((x, y) => {
+					const amountX = x.amount;
+					const amountY = y.amount;
+					return amountX === amountY
+						? 0
+						: amountX === undefined
+							? -1
+							: amountY === undefined
+								? 1
+								: amountY - amountX;
+				});
 			});
 			subscriptions.add(zapsSubscription);
 		});
@@ -325,11 +329,6 @@
 					author: item.event.pubkey
 				})}`
 			: undefined
-	);
-	let repostMetadataList = $derived(
-		repostEventItems
-			.map((x) => $metadataStore.get(x.event.pubkey))
-			.filter((x): x is Metadata => x !== undefined)
 	);
 	let reactionGroups = $derived(groupReactions(reactionEventItems));
 	$effect(() => {
@@ -413,83 +412,27 @@
 	{/if}
 </div>
 
-<section class="repost counter">
-	<span class="icon"><IconRepeat /></span>
-	<span class="count">{repostEventItems.length}</span>
-	<ProfileIconList metadataList={repostMetadataList} />
-</section>
-{#each reactionGroups as { reaction, items: metadataList }}
-	<section class="reaction counter">
-		{#if reaction.type === 'like'}
-			<span class="icon heart"><IconHeart /></span>
-		{:else if reaction.type === 'dislike'}
-			<span class="icon heart"><IconHeartBroken /></span>
-		{:else if reaction.type === 'emoji'}
-			<span class="icon">
-				<CustomEmojiPopup
-					url={reaction.url}
-					text={reaction.shortcode}
-					address={reaction.address}
-					event={item?.event}
-				/>
-			</span>
-		{:else}
-			<span class="icon reaction-text">{reaction.content}</span>
-		{/if}
-		<span class="count">{metadataList.length}</span>
-		<ProfileIconList
-			metadataList={metadataList.map((item) => $metadataStore.get(item.event.pubkey))}
-		/>
-	</section>
-{:else}
-	<section class="reaction counter">
-		<span class="icon heart">
-			<IconHeart />
-		</span>
-		<span class="count">0</span>
-		<ProfileIconList
-			metadataList={items.map((item) => $metadataStore.get(item.event.pubkey))}
-		/>
-	</section>
-{/each}
-{#each [...zapEventItemsMap].sort( ([amountX], [amountY]) => (amountX === undefined ? -1 : amountY === undefined ? 1 : amountY - amountX) ) as [amount, zapEventItems]}
-	<section class="zap counter">
-		<span class="icon"><IconBolt /></span>
-		{#if amount !== undefined}
-			<span class="amount">{amount.toLocaleString()}</span>
-		{/if}
-		<ProfileIconList
-			metadataList={zapEventItems.map((item) =>
-				$metadataStore.get(item.requestEvent?.pubkey ?? item.event.pubkey)
-			)}
-		/>
-	</section>
-{:else}
-	<section class="zap counter">
-		<span class="icon"><IconBolt /></span>
-		<span class="count">-</span>
-	</section>
-{/each}
-<nav class="page-section">
-	{#if item !== undefined}
-		<div>
+<div class="thread-summary">
+	<ThreadActivity
+		reposts={repostEventItems}
+		reactions={reactionGroups}
+		zaps={zapEventItems}
+		event={item?.event}
+	/>
+
+	<nav class="thread-links">
+		{#if item !== undefined}
 			<DateLink
 				slug={nip19.npubEncode(item.event.pubkey)}
-				date={new Date(item.event.created_at * 1000)}
+				date={new Date(item.event.created_at * 1000)}>{$_('thread.date')}</DateLink
 			>
-				{$_('thread.date')}
-			</DateLink>
-		</div>
-	{/if}
-	{#if repostEventItems.length > 0}
-		<div>
+		{/if}
+		{#if repostEventItems.length > 0}
 			<a href="/{page.params.slug}/reposts/after">{$_('thread.reposts.after.title')}</a>
-		</div>
-	{/if}
-	<div>
+		{/if}
 		<a href="/{page.params.slug}/quotes">{$_('thread.quotes.title')}</a>
-	</div>
-</nav>
+	</nav>
+</div>
 
 <TimelineView
 	items={repliedToEventItems}
@@ -499,60 +442,32 @@
 />
 
 <style>
-	section {
-		margin: 0.5rem auto;
-		padding: 6px;
+	.thread-summary {
+		border-block: var(--default-border);
 	}
 
-	.focused-post,
-	.counter {
-		border-bottom: var(--default-border);
-	}
-
-	.counter {
+	.thread-links {
 		display: flex;
-		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.35rem 1rem;
+		padding: 0.5rem 16px 0.75rem;
+		font-size: 0.875rem;
 	}
 
-	.icon {
-		margin-right: 0.5rem;
-		height: 24px;
-	}
-
-	.reaction-text {
-		flex: 1 0 2lh;
-		max-width: max-content;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.reaction .count {
-		flex-shrink: 0;
-	}
-
-	.count,
-	.amount {
-		margin-right: 0.5rem;
-	}
-
-	.repost .icon {
-		color: var(--green);
-	}
-
-	.heart {
-		color: var(--pink);
-	}
-
-	.zap .icon {
-		color: var(--yellow);
-	}
-
-	nav div + div {
-		margin-top: 0.5rem;
-	}
-
-	a {
+	.thread-links :global(a) {
 		text-decoration: underline;
+		text-decoration-color: var(--separator-color);
+		text-underline-offset: 0.2em;
+	}
+
+	.thread-links :global(a:hover),
+	.thread-links :global(a:focus-visible) {
+		text-decoration-color: currentColor;
+	}
+
+	@media (max-width: 600px) {
+		.thread-links {
+			padding-inline: 8px;
+		}
 	}
 </style>

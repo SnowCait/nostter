@@ -431,6 +431,18 @@
 		"send": "Send"
 	},
 	"thread": {
+		"activity": {
+			"reposts": "Reposts",
+			"reactions": "Reactions",
+			"like": "Like",
+			"dislike": "Dislike",
+			"zaps": "Zaps",
+			"unknown": "Unknown amount",
+			"unknown-user": "Unknown user",
+			"emoji-details": "Emoji details",
+			"close": "Close",
+			"zap-summary": "{amount} sats · {count} zaps"
+		},
 		"date": "Previous and next notes",
 		"reposts": {
 			"after": {
