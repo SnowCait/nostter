@@ -82,7 +82,7 @@ export class Login {
 		console.debug('Login with NIP-07');
 		console.time('NIP-07');
 
-		setLoginStatus('getting_pubkey');
+		setLoginStatus('getting_pubkey', 'info', 'NIP-07');
 
 		const signer = new BrowserSigner();
 		let pubkey: string;
@@ -95,7 +95,7 @@ export class Login {
 		} catch (error) {
 			console.error('[NIP-07 getPublicKey()]', error);
 			console.timeEnd('NIP-07');
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', 'NIP-07');
 			return;
 		}
 
@@ -110,7 +110,7 @@ export class Login {
 		console.debug('Login with NIP-46');
 		console.time('NIP-46');
 
-		setLoginStatus('connecting_bunker');
+		setLoginStatus('connecting_bunker', 'info', 'NIP-46');
 
 		let signer: SigningSigner;
 		try {
@@ -118,7 +118,7 @@ export class Login {
 		} catch {
 			console.timeEnd('NIP-46 error');
 			console.error('Failed to connect to NIP-46 bunker');
-			setLoginStatus('bunker_failed', 'error');
+			setLoginStatus('bunker_failed', 'error', 'NIP-46');
 			return false;
 		}
 
@@ -141,7 +141,7 @@ export class Login {
 		const { type, data: seckey } = nip19.decode(key);
 		if (type !== 'nsec') {
 			console.error('Invalid nsec');
-			setLoginStatus('invalid_key', 'error');
+			setLoginStatus('invalid_key', 'error', 'nsec');
 			return;
 		}
 
@@ -159,7 +159,7 @@ export class Login {
 		console.debug(type, data);
 		if (type !== 'npub' || typeof data !== 'string') {
 			console.error(`Invalid npub: ${key}`);
-			setLoginStatus('invalid_key', 'error');
+			setLoginStatus('invalid_key', 'error', 'npub');
 			return;
 		}
 
@@ -171,7 +171,7 @@ export class Login {
 
 	private async fetchAuthor(pubkey: string, loginMethod: LoginMethod, signer?: SigningSigner) {
 		console.time('fetch author');
-		setLoginStatus('fetching_profile');
+		setLoginStatus('fetching_profile', 'info', loginMethod);
 
 		const decryptPrivateListContent = signer ? createListContentDecrypter(signer) : undefined;
 		const prepared = await prepareAccountInitialization(pubkey, decryptPrivateListContent);
@@ -220,6 +220,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function tryLogin(): Promise<boolean> {
+	let loginMethod: LoginMethod | undefined;
 	try {
 		const storage = new WebStorage(localStorage);
 		const savedLogin = storage.get('login');
@@ -232,24 +233,28 @@ export async function tryLogin(): Promise<boolean> {
 
 		const login = new Login();
 		if (savedLogin === 'NIP-07') {
-			setLoginStatus('waiting_extension');
+			loginMethod = 'NIP-07';
+			setLoginStatus('waiting_extension', 'info', loginMethod);
 			const { waitNostr } = await import('nip07-awaiter');
 			const nostr = await waitNostr(10000);
 			console.debug('[NIP-07]', nostr);
 			if (nostr === undefined) {
 				console.error('Browser Extension was not found');
-				setLoginStatus('extension_not_found', 'error');
+				setLoginStatus('extension_not_found', 'error', loginMethod);
 				return false;
 			}
 			await login.withNip07();
 		} else if (savedLogin.startsWith('bunker://')) {
+			loginMethod = 'NIP-46';
 			const success = await login.withNip46(savedLogin);
 			if (!success) {
 				return false;
 			}
 		} else if (savedLogin.startsWith('nsec')) {
+			loginMethod = 'nsec';
 			await login.withNsec(savedLogin);
 		} else if (savedLogin.startsWith('npub')) {
+			loginMethod = 'npub';
 			await login.withNpub(savedLogin);
 		} else {
 			console.error('[login logic error]');
@@ -260,7 +265,7 @@ export async function tryLogin(): Promise<boolean> {
 		return auth.status === 'authenticated';
 	} catch (error) {
 		console.error('[tryLogin()]', error);
-		setLoginStatus('failed', 'error');
+		setLoginStatus('failed', 'error', loginMethod);
 		return false;
 	} finally {
 		if (auth.status !== 'authenticated') {
