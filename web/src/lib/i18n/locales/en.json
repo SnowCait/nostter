@@ -431,6 +431,14 @@
 		"send": "Send"
 	},
 	"thread": {
+		"activity": {
+			"reposts": "Reposts",
+			"reactions": "Reactions",
+			"zaps": "Zaps",
+			"unknown": "Unknown amount",
+			"close": "Close",
+			"zap-summary": "{amount} sats · {count} zaps"
+		},
 		"date": "Previous and next notes",
 		"reposts": {
 			"after": {

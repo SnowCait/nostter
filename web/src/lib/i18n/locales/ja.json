@@ -430,6 +430,14 @@
 		"send": "送信"
 	},
 	"thread": {
+		"activity": {
+			"reposts": "リポスト",
+			"reactions": "リアクション",
+			"zaps": "Zap",
+			"unknown": "金額不明",
+			"close": "閉じる",
+			"zap-summary": "{amount} sats · {count} 件の Zap"
+		},
 		"date": "前後の投稿",
 		"reposts": {
 			"after": {
