@@ -747,7 +747,7 @@ for (const count of [0, 2, 30]) {
 				page.getByRole('button', { name: 'リアクション: いいね, 1' })
 			).toBeVisible();
 			await expect(
-				page.getByRole('button', { name: 'リアクション: よくないね, 1' })
+				page.getByRole('button', { name: 'リアクション: いまいち, 1' })
 			).toBeVisible();
 			await page.getByRole('button', { name: 'リアクション: いいね, 1' }).click();
 			await expect(
