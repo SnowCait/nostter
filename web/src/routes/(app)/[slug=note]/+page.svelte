@@ -286,25 +286,21 @@
 
 				console.debug('[thread kind 9735]', packet);
 
-				let event: Nostr.Event | undefined;
-				const description = packet.event.tags
-					.find(
-						([tagName, tagContent]) =>
-							tagName === 'description' && tagContent !== undefined
+				if (
+					!packet.event.tags.some(
+						([name, value]) => name === 'description' && value !== undefined
 					)
-					?.at(1);
-				if (description !== undefined) {
-					console.debug('[thread kind 9734]', description);
-					try {
-						event = JSON.parse(description) as Nostr.Event;
-						referencesReqEmit(event, true);
-					} catch (error) {
-						console.log('[zap description parse error]', description, error);
-					}
+				) {
+					return;
 				}
-
+				const event = eventItem.requestEvent;
 				if (event === undefined) {
 					return;
+				}
+				try {
+					referencesReqEmit(event, true);
+				} catch (error) {
+					console.log('[zap request references error]', error);
 				}
 
 				zapEventItems.push(eventItem);

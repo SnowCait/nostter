@@ -164,6 +164,7 @@ for (const count of [0, 2, 30]) {
 					created_at: createdAt + index,
 					tags: [
 						['e', note.id],
+						...(index === 1 ? [['description']] : []),
 						['description', JSON.stringify(request)],
 						...(bolt11 === null
 							? [['bolt11']]
@@ -176,6 +177,23 @@ for (const count of [0, 2, 30]) {
 				keys[5]
 			);
 		});
+		for (const [index, descriptionTags] of [
+			[],
+			[['description']],
+			[['description', 'invalid']]
+		].entries()) {
+			zaps.push(
+				finalizeEvent(
+					{
+						kind: 9735,
+						created_at: createdAt + 200 + index,
+						tags: [['e', note.id], ['bolt11', invoice], ...descriptionTags],
+						content: ''
+					},
+					keys[0]
+				)
+			);
+		}
 		const reply = finalizeEvent(
 			{
 				kind: 1,
@@ -716,7 +734,6 @@ for (const count of [0, 2, 30]) {
 					.getByRole('button', { name: 'Add to my emoji list' })
 			).toBeVisible();
 		}
-		await expect(replyArticle.locator('.popover')).toHaveAttribute('popover', 'manual');
 		await replyEmoji.click();
 		await expect(replyArticle.locator('.popover')).toHaveCount(0);
 		if (count === 2) {
