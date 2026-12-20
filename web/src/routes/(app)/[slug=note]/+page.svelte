@@ -279,6 +279,14 @@
 
 			// Zap
 			const zapsSubscription = observable.pipe(filterByKind(9735)).subscribe((packet) => {
+				if (
+					!packet.event.tags.some(
+						([name, invoice]) => name === 'bolt11' && invoice !== undefined
+					)
+				) {
+					return;
+				}
+
 				console.debug('[thread kind 9735]', packet);
 
 				let event: Nostr.Event | undefined;

@@ -78,10 +78,15 @@
 		<Dialog.Overlay class="thread-activity-overlay" />
 		<Dialog.Content class="thread-activity-dialog card" aria-describedby={undefined}>
 			<div class="dialog-heading">
-				<Dialog.Title level={2} class="activity-title">
-					{title}{#if reaction}
-						{` · ${users.length}`}
-						<span class="reaction-detail">
+				<Dialog.Title level={2} class="activity-title">{title}</Dialog.Title>
+				<Dialog.Close class="clear activity-close" aria-label={$_('thread.activity.close')}>
+					<IconX size={20} />
+				</Dialog.Close>
+			</div>
+			<div class="dialog-body">
+				{#if reaction}
+					<div class="reaction-summary">
+						<div class="reaction-detail">
 							{#if reaction.type === 'like'}<span
 									role="img"
 									aria-label={$_('thread.activity.like')}
@@ -97,20 +102,18 @@
 									text={reaction.shortcode}
 								/> :{reaction.shortcode}:
 							{:else}{reaction.content}{/if}
-						</span>
-					{/if}
-				</Dialog.Title>
-				<Dialog.Close class="clear activity-close" aria-label={$_('thread.activity.close')}>
-					<IconX size={20} />
-				</Dialog.Close>
-			</div>
-			<div class="dialog-body">
-				{#if reaction}
-					{#if event && auth.signer}
-						<button class="react-button" onclick={() => react(reaction)}
-							>{$_('thread.activity.react')}</button
+						</div>
+						<span class="reaction-people"
+							>{$_('thread.activity.people', {
+								values: { count: users.length }
+							})}</span
 						>
-					{/if}
+						{#if event && auth.signer}
+							<button class="react-button" onclick={() => react(reaction)}
+								>{$_('thread.activity.react')}</button
+							>
+						{/if}
+					</div>
 					{#if reaction.type === 'emoji' && reaction.address}
 						<CustomEmojiPopup
 							url={reaction.url}
@@ -320,20 +323,29 @@
 		place-items: center;
 		color: var(--accent-gray);
 	}
+	.reaction-summary {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.75rem 0;
+	}
 	.reaction-detail {
-		display: block;
+		min-width: 0;
 		max-height: min(5.25rem, 16dvh);
-		margin-top: 0.35rem;
-		padding: 0.4rem 0.5rem;
-		border-radius: var(--radius);
-		background: var(--accent-surface-low);
-		color: var(--accent-gray);
-		font-size: 0.875rem;
-		font-weight: 400;
 		overflow-y: auto;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
+	.reaction-people {
+		flex-shrink: 0;
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+	}
+	.react-button {
+		flex-shrink: 0;
+		margin-left: auto;
+	}
+
 	.dialog-body {
 		min-height: 0;
 		overflow-y: auto;
@@ -382,9 +394,6 @@
 	}
 	.zap-comment.with-profile {
 		margin-left: 44px;
-	}
-	.react-button {
-		margin: 0.75rem 0;
 	}
 	@media (max-width: 600px) {
 		.thread-activity {

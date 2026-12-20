@@ -440,6 +440,7 @@
 			"unknown": "Unknown amount",
 			"unknown-user": "Unknown user",
 			"emoji-details": "Emoji set",
+			"people": "{count, plural, one {# person} other {# people}}",
 			"react": "React",
 			"times": "{count} times",
 			"close": "Close",

@@ -88,7 +88,7 @@
 
 {#if inline}
 	{#if emojisetEvent}
-		<details class="emoji-set">
+		<details class="emoji-set" open>
 			<summary>{$_('thread.activity.emoji-details')}</summary>
 			<EventComponent item={new EventItem(emojisetEvent)} readonly={false} />
 		</details>

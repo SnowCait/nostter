@@ -78,6 +78,7 @@ for (const count of [0, 2, 30]) {
 						{ content: '', key: keys[0], tags: [] as string[][] },
 						{ content: '👍', key: keys[0], tags: [] as string[][] },
 						{ content: '-', key: keys[0], tags: [] as string[][] },
+						{ content: ':noset:', key: keys[0], tags: [['emoji', 'noset', picture]] },
 						{ content: emojiUrl, key: keys[0], tags: [] as string[][] },
 						{
 							content: ':example:',
@@ -117,35 +118,41 @@ for (const count of [0, 2, 30]) {
 					)
 				)
 			: [];
-		const zaps = count
-			? [undefined, invoice1000, invoice, invoice].map((bolt11, index) => {
-					const request = finalizeEvent(
-						{
-							kind: 9734,
-							created_at: createdAt + index,
-							tags: [['e', note.id]],
-							content: `Zap comment ${index}`
-						},
-						keys[index]
-					);
-					if (index === 0) {
-						request.pubkey = 'invalid';
-					}
-					return finalizeEvent(
-						{
-							kind: 9735,
-							created_at: createdAt + index,
-							tags: [
-								['e', note.id],
-								['description', JSON.stringify(request)],
-								...(bolt11 ? [['bolt11', bolt11]] : [])
-							],
-							content: ''
-						},
-						keys[5]
-					);
-				})
-			: [];
+		const zaps = (
+			count
+				? [undefined, invoice1000, invoice, invoice, 'invalid invoice', null]
+				: [undefined, null]
+		).map((bolt11, index) => {
+			const request = finalizeEvent(
+				{
+					kind: 9734,
+					created_at: createdAt + index,
+					tags: [['e', note.id]],
+					content: `Zap comment ${index}`
+				},
+				keys[index]
+			);
+			if (index === 4) {
+				request.pubkey = 'invalid';
+			}
+			return finalizeEvent(
+				{
+					kind: 9735,
+					created_at: createdAt + index,
+					tags: [
+						['e', note.id],
+						['description', JSON.stringify(request)],
+						...(bolt11 === null
+							? [['bolt11']]
+							: bolt11 === undefined
+								? []
+								: [['bolt11', bolt11]])
+					],
+					content: ''
+				},
+				keys[5]
+			);
+		});
 		const reply = finalizeEvent(
 			{
 				kind: 1,
@@ -330,9 +337,20 @@ for (const count of [0, 2, 30]) {
 					)
 			)
 			.toBe(true);
-		await expect(
-			dialog.getByRole('heading', { name: `Reactions · ${count} ${longReaction}` })
-		).toBeVisible();
+		await expect(dialog.getByRole('heading', { name: 'Reactions', exact: true })).toBeVisible();
+		await expect(dialog.getByText(`${count} people`, { exact: true })).toBeVisible();
+		expect(
+			await dialog.locator('.reaction-summary').evaluate((row) => {
+				const detail = row.querySelector('.reaction-detail')!.getBoundingClientRect();
+				const count = row.querySelector('.reaction-people')!.getBoundingClientRect();
+				const button = row.querySelector('button')!.getBoundingClientRect();
+				return (
+					detail.right <= count.left &&
+					count.right <= button.left &&
+					button.right <= row.getBoundingClientRect().right
+				);
+			})
+		).toBe(true);
 		await expect(dialog.locator('.reaction-detail')).toHaveText(longReaction);
 		const longCloseOffset = await dialog
 			.getByRole('button', { name: 'Close' })
@@ -424,7 +442,11 @@ for (const count of [0, 2, 30]) {
 		]) {
 			await activity.getByRole('button', { name: `Reactions: ${type}, 1` }).click();
 			await expect(
-				page.getByRole('heading', { name: `Reactions · 1 ${label}` })
+				page.getByRole('heading', { name: 'Reactions', exact: true })
+			).toBeVisible();
+			await expect(page.getByRole('dialog').getByRole('img', { name: label })).toBeVisible();
+			await expect(
+				page.getByRole('dialog').getByText('1 person', { exact: true })
 			).toBeVisible();
 			const closeOffset = await page
 				.getByRole('dialog')
@@ -450,7 +472,9 @@ for (const count of [0, 2, 30]) {
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('reactor-2');
 		await expect(dialog.locator('.activity-users li').nth(2)).toContainText('reactor-3');
 		await expect(dialog.locator('.activity-users li').nth(3)).toContainText('reactor-1');
-		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Zap comment 0');
+		await expect(dialog.getByText('Zap comment 0')).toHaveCount(0);
+		await expect(dialog.getByText('Zap comment 5')).toHaveCount(0);
+		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Zap comment 4');
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('Zap comment 2');
 		for (const image of await dialog.locator('.activity-users img').all()) {
 			await expectLoaded(image);
@@ -495,6 +519,11 @@ for (const count of [0, 2, 30]) {
 			.poll(() => sent.some((event) => event.kind === 7 && event.content === '+'))
 			.toBe(true);
 		await dialog.getByRole('button', { name: 'Close' }).click();
+		await activity.getByRole('button', { name: 'Reactions: noset, 1' }).click();
+		dialog = page.getByRole('dialog');
+		await expect(dialog.getByText(':noset:', { exact: true })).toBeVisible();
+		await expect(dialog.locator('.emoji-set')).toHaveCount(0);
+		await dialog.getByRole('button', { name: 'Close' }).click();
 		await custom.click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.getByText(':example:', { exact: true })).toBeVisible();
@@ -510,8 +539,8 @@ for (const count of [0, 2, 30]) {
 				)
 			)
 			.toBe(true);
-		await dialog.getByText('Emoji set', { exact: true }).click();
 		await expect(dialog.getByText('Example set')).toBeVisible();
+		await expect(dialog.locator('.emoji-set')).toHaveAttribute('open', '');
 		await expectLoaded(dialog.locator('.activity-users img').first());
 		await page.screenshot({
 			path: resolve(
@@ -525,6 +554,8 @@ for (const count of [0, 2, 30]) {
 		await dialog.getByText('Emoji set', { exact: true }).click();
 		await expect(dialog.getByText('Example set')).not.toBeVisible();
 		await expect(dialog.locator('.activity-users li').first()).toBeVisible();
+		await dialog.getByText('Emoji set', { exact: true }).click();
+		await expect(dialog.getByText('Example set')).toBeVisible();
 		if (count === 2) {
 			await dialog.getByRole('button', { name: 'Close' }).click();
 			await activity.getByRole('button', { name: 'Reactions: new reaction, 1' }).click();

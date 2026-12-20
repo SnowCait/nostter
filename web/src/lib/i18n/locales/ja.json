@@ -439,6 +439,7 @@
 			"unknown": "金額不明",
 			"unknown-user": "不明なユーザー",
 			"emoji-details": "絵文字セット",
+			"people": "{count}人",
 			"react": "リアクションする",
 			"times": "{count}回",
 			"close": "閉じる",
