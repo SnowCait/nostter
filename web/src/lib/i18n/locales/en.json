@@ -441,7 +441,8 @@
 			"unknown-user": "Unknown user",
 			"emoji-details": "Emoji set",
 			"people": "{count, plural, one {# person} other {# people}}",
-			"react": "React",
+			"react-label": "Send {reaction}",
+			"react-same": "Send the same reaction",
 			"times": "{count} times",
 			"close": "Close",
 			"zap-summary": "{amount} sats · {count} zaps"

@@ -372,14 +372,18 @@ for (const count of [0, 2, 30]) {
 				const detail = row.querySelector('.reaction-detail')!.getBoundingClientRect();
 				const count = row.querySelector('.reaction-people')!.getBoundingClientRect();
 				const button = row.querySelector('button')!.getBoundingClientRect();
+				const overlap = (a: DOMRect, b: DOMRect) =>
+					a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 				return (
-					detail.right <= count.left &&
-					count.right <= button.left &&
+					!overlap(detail, count) &&
+					!overlap(detail, button) &&
+					!overlap(count, button) &&
 					button.right <= row.getBoundingClientRect().right
 				);
 			})
 		).toBe(true);
 		await expect(dialog.locator('.reaction-detail')).toHaveText(longReaction);
+		await expect(dialog.getByRole('button', { name: 'Send the same reaction' })).toBeVisible();
 		const longCloseOffset = await dialog
 			.getByRole('button', { name: 'Close' })
 			.evaluate(
@@ -535,9 +539,13 @@ for (const count of [0, 2, 30]) {
 		await regular.click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.locator('.activity-users li')).toHaveCount(count);
+		await expect(dialog.locator('.reaction-native')).toHaveCSS('font-size', '48px');
 		await expect(dialog.locator('.activity-users li').first()).toContainText('2 times');
 		await expect(dialog.locator('.activity-users li').nth(1)).not.toContainText('times');
-		await dialog.getByRole('button', { name: 'React', exact: true }).click();
+		await expect(dialog.getByRole('button', { name: 'Send 👍', exact: true })).toHaveText(
+			'Send 👍'
+		);
+		await dialog.getByRole('button', { name: 'Send 👍', exact: true }).click();
 		await expect
 			.poll(() => sent.some((event) => event.kind === 7 && event.content === '👍'))
 			.toBe(true);
@@ -555,7 +563,7 @@ for (const count of [0, 2, 30]) {
 		dialog = page.getByRole('dialog');
 		await expect(dialog.locator('.activity-users li')).toHaveCount(1);
 		await expect(dialog.locator('.activity-users li').first()).toContainText('2 times');
-		await dialog.getByRole('button', { name: 'React', exact: true }).click();
+		await dialog.getByRole('button', { name: 'Send Like', exact: true }).click();
 		await expect
 			.poll(() => sent.some((event) => event.kind === 7 && event.content === '+'))
 			.toBe(true);
@@ -573,8 +581,16 @@ for (const count of [0, 2, 30]) {
 		await custom.click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.getByText(':example:', { exact: true })).toBeVisible();
+		await expect(dialog.locator('.reaction-image img')).toBeVisible();
+		await expect
+			.poll(() =>
+				dialog
+					.locator('.reaction-image img')
+					.evaluate((image) => image.getBoundingClientRect().height)
+			)
+			.toBe(48);
 		await expect(dialog.locator('.activity-users li')).toHaveCount(count === 30 ? 30 : 1);
-		await dialog.getByRole('button', { name: 'React', exact: true }).click();
+		await dialog.getByRole('button', { name: 'Send :example:', exact: true }).click();
 		await expect
 			.poll(() =>
 				sent.some(
@@ -609,6 +625,9 @@ for (const count of [0, 2, 30]) {
 			).toBeVisible();
 			await dialog.getByRole('button', { name: 'Close' }).click();
 			await activity.getByRole('button', { name: 'Reactions: new reaction, 1' }).click();
+			await expect(
+				page.getByRole('dialog').getByRole('button', { name: 'Send new reaction' })
+			).toHaveText('Send new reaction');
 			await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
 				'href',
 				`/${nip19.npubEncode(getPublicKey(keys[29]))}`
@@ -684,6 +703,48 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('button', { name: 'リアクション: よくないね, 1' })
 			).toBeVisible();
+			await page.getByRole('button', { name: 'リアクション: いいね, 1' }).click();
+			await expect(
+				page.getByRole('dialog').getByRole('button', { name: 'いいね を送る' })
+			).toBeVisible();
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-like-ja.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+			await page.getByRole('dialog').getByRole('button', { name: '閉じる' }).click();
+			await page.getByRole('button', { name: 'リアクション: 👍, 2' }).click();
+			await expect(
+				page.getByRole('dialog').getByRole('button', { name: '👍 を送る' })
+			).toHaveText('👍 を送る');
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-regular-ja.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+			await page.getByRole('dialog').getByRole('button', { name: '閉じる' }).click();
+			await page.getByRole('button', { name: 'リアクション: example, 1' }).click();
+			await expect(
+				page.getByRole('dialog').getByRole('button', { name: ':example: を送る' })
+			).toHaveText('を送る');
+			await expectLoaded(page.getByRole('dialog').locator('.reaction-image img'));
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-emoji-ja.${screen}.png`
+				),
+				animations: 'disabled'
+			});
 		}
 	});
 }

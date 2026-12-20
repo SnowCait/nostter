@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
+	import emojiData from '@emoji-mart/data/sets/15/native.json';
 	import { _ } from 'svelte-i18n';
 	import * as nip19 from 'nostr-tools/nip19';
 	import type * as Nostr from 'nostr-typedef';
@@ -85,24 +86,39 @@
 			</div>
 			<div class="dialog-body">
 				{#if reaction}
+					{@const text = reaction.type === 'text' ? reaction.content : ''}
+					{@const nativeEmoji =
+						text !== '' &&
+						Object.values(emojiData.emojis).some(({ skins }) =>
+							skins.some(({ native }) => native === text)
+						)}
+					{@const longText = reaction.type === 'text' && !nativeEmoji && text.length > 12}
 					<div class="reaction-summary">
-						<div class="reaction-detail">
+						<div
+							class="reaction-detail"
+							class:custom-reaction={reaction.type === 'emoji'}
+						>
 							{#if reaction.type === 'like'}<span
 									class="reaction-heart"
 									role="img"
 									aria-label={$_('thread.activity.like')}
-									><IconHeart size={20} /></span
+									><IconHeart size={48} /></span
 								>
 							{:else if reaction.type === 'dislike'}<span
 									class="reaction-heart"
 									role="img"
 									aria-label={$_('thread.activity.dislike')}
-									><IconHeartBroken size={20} /></span
+									><IconHeartBroken size={48} /></span
 								>
-							{:else if reaction.type === 'emoji'}<CustomEmoji
-									url={reaction.url}
-									text={reaction.shortcode}
-								/> :{reaction.shortcode}:
+							{:else if reaction.type === 'emoji'}<span class="reaction-image"
+									><CustomEmoji
+										url={reaction.url}
+										text={reaction.shortcode}
+									/></span
+								> <span class="reaction-shortcode">:{reaction.shortcode}:</span>
+							{:else if nativeEmoji}<span class="reaction-native"
+									>{reaction.content}</span
+								>
 							{:else}{reaction.content}{/if}
 						</div>
 						<span class="reaction-people"
@@ -111,9 +127,43 @@
 							})}</span
 						>
 						{#if event && auth.signer}
-							<button class="react-button" onclick={() => react(reaction)}
-								>{$_('thread.activity.react')}</button
+							<button
+								class="react-button"
+								onclick={() => react(reaction)}
+								aria-label={longText
+									? $_('thread.activity.react-same')
+									: $_('thread.activity.react-label', {
+											values: {
+												reaction:
+													reaction.type === 'like'
+														? $_('thread.activity.like')
+														: reaction.type === 'dislike'
+															? $_('thread.activity.dislike')
+															: reaction.type === 'emoji'
+																? `:${reaction.shortcode}:`
+																: reaction.content
+											}
+										})}
 							>
+								{#if longText}
+									{$_('thread.activity.react-same')}
+								{:else}
+									{@const label = $_('thread.activity.react-label', {
+										values: { reaction: '\uFFFC' }
+									}).split('\uFFFC')}
+									{label[0]}
+									{#if reaction.type === 'like'}<IconHeart size={16} />
+									{:else if reaction.type === 'dislike'}<IconHeartBroken
+											size={16}
+										/>
+									{:else if reaction.type === 'emoji'}<CustomEmoji
+											url={reaction.url}
+											text={reaction.shortcode}
+										/>
+									{:else}{reaction.content}{/if}
+									{label[1]}
+								{/if}
+							</button>
 						{/if}
 					</div>
 					{#if reaction.type === 'emoji' && reaction.address}
@@ -327,6 +377,7 @@
 	}
 	.reaction-summary {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem 0;
@@ -338,8 +389,26 @@
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
+	.reaction-detail.custom-reaction {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
 	.reaction-heart {
+		display: flex;
 		color: var(--pink);
+	}
+	.reaction-native {
+		font-size: 3rem;
+		line-height: 1;
+	}
+	.reaction-image :global(img) {
+		max-width: 3rem;
+		max-height: 3rem;
+		object-fit: contain;
+	}
+	.reaction-shortcode {
+		overflow-wrap: anywhere;
 	}
 	.reaction-people {
 		flex-shrink: 0;
@@ -347,8 +416,19 @@
 		font-size: 0.875rem;
 	}
 	.react-button {
-		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		min-height: 44px;
+		max-width: 100%;
+		padding: 0.35rem 0.75rem;
 		margin-left: auto;
+	}
+	.react-button :global(img) {
+		width: 1em;
+		height: 1em;
+		object-fit: contain;
 	}
 
 	.dialog-body {

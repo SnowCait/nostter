@@ -440,7 +440,8 @@
 			"unknown-user": "不明なユーザー",
 			"emoji-details": "絵文字セット",
 			"people": "{count}人",
-			"react": "リアクションする",
+			"react-label": "{reaction} を送る",
+			"react-same": "同じリアクションを送る",
 			"times": "{count}回",
 			"close": "閉じる",
 			"zap-summary": "{amount} sats · {count} 件の Zap"
