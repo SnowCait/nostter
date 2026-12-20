@@ -88,11 +88,13 @@
 					<div class="reaction-summary">
 						<div class="reaction-detail">
 							{#if reaction.type === 'like'}<span
+									class="reaction-heart"
 									role="img"
 									aria-label={$_('thread.activity.like')}
 									><IconHeart size={20} /></span
 								>
 							{:else if reaction.type === 'dislike'}<span
+									class="reaction-heart"
 									role="img"
 									aria-label={$_('thread.activity.dislike')}
 									><IconHeartBroken size={20} /></span
@@ -198,7 +200,9 @@
 						? reaction.content
 						: reaction.type === 'emoji'
 							? reaction.shortcode
-							: reaction.type}, {users.length}"
+							: reaction.type === 'like'
+								? $_('thread.activity.like')
+								: $_('thread.activity.dislike')}, {users.length}"
 				>
 					{#if reaction.type === 'like'}<IconHeart size={16} />
 					{:else if reaction.type === 'dislike'}<IconHeartBroken size={16} />
@@ -330,6 +334,9 @@
 		overflow-y: auto;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
+	}
+	.reaction-heart {
+		color: var(--pink);
 	}
 	.reaction-people {
 		flex-shrink: 0;

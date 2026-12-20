@@ -468,7 +468,7 @@ for (const count of [0, 2, 30]) {
 			['like', 'Like'],
 			['dislike', 'Dislike']
 		]) {
-			await activity.getByRole('button', { name: `Reactions: ${type}, 1` }).click();
+			await activity.getByRole('button', { name: `Reactions: ${label}, 1` }).click();
 			await expect(
 				page.getByRole('heading', { name: 'Reactions', exact: true })
 			).toBeVisible();
@@ -485,6 +485,17 @@ for (const count of [0, 2, 30]) {
 						button.closest('[role=dialog]')!.getBoundingClientRect().top
 				);
 			expect(Math.abs(closeOffset - longCloseOffset)).toBeLessThan(1);
+			if (count === 2) {
+				await page.screenshot({
+					path: resolve(
+						testInfo.project.outputDir,
+						'ui-screenshots',
+						'thread',
+						`activity-${type}.${screen}.png`
+					),
+					animations: 'disabled'
+				});
+			}
 			await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 		}
 		await zap.click();
@@ -540,7 +551,7 @@ for (const count of [0, 2, 30]) {
 			animations: 'disabled'
 		});
 		await dialog.getByRole('button', { name: 'Close' }).click();
-		await activity.getByRole('button', { name: 'Reactions: like, 1' }).click();
+		await activity.getByRole('button', { name: 'Reactions: Like, 1' }).click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.locator('.activity-users li')).toHaveCount(1);
 		await expect(dialog.locator('.activity-users li').first()).toContainText('2 times');
@@ -611,6 +622,21 @@ for (const count of [0, 2, 30]) {
 		await replyEmoji.click();
 		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
 		if (count === 2) {
+			for (const image of await replyArticle.locator('.popover img').all()) {
+				await expectLoaded(image);
+			}
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-popup.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+		}
+
+		if (count === 2) {
 			const addedAt = sent.findLast((event) => event.kind === 10030)!.created_at;
 			await expect
 				.poll(() => page.evaluate(() => Math.floor(Date.now() / 1000)))
@@ -650,6 +676,14 @@ for (const count of [0, 2, 30]) {
 							.length
 				)
 				.toBe(sentBefore + 1);
+			await page.evaluate(() => localStorage.setItem('nostter:language', 'ja'));
+			await page.goto(`/${nip19.noteEncode(note.id)}`);
+			await expect(
+				page.getByRole('button', { name: 'リアクション: いいね, 1' })
+			).toBeVisible();
+			await expect(
+				page.getByRole('button', { name: 'リアクション: よくないね, 1' })
+			).toBeVisible();
 		}
 	});
 }

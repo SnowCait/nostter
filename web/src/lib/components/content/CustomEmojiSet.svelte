@@ -69,6 +69,7 @@
 		margin-top: 0.5rem;
 	}
 	blockquote {
+		margin: 0 auto;
 		max-width: 600px;
 	}
 </style>
