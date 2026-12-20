@@ -127,7 +127,7 @@
 						>
 						{#if event && auth.signer}
 							<button
-								class="react-button"
+								class="react-button button-outlined"
 								onclick={() => react(reaction)}
 								aria-label={reaction.type === 'text' && !nativeEmoji
 									? $_('thread.activity.react-same')
@@ -419,7 +419,6 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.25rem;
-		min-height: 44px;
 		max-width: 100%;
 		padding: 0.35rem 0.75rem;
 		margin-left: auto;
