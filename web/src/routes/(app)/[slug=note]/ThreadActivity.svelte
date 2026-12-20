@@ -93,10 +93,7 @@
 							skins.some(({ native }) => native === text)
 						)}
 					<div class="reaction-summary">
-						<div
-							class="reaction-detail"
-							class:custom-reaction={reaction.type === 'emoji'}
-						>
+						<div class="reaction-detail">
 							{#if reaction.type === 'like'}<span
 									class="reaction-heart"
 									role="img"
@@ -114,17 +111,22 @@
 										url={reaction.url}
 										text={reaction.shortcode}
 									/></span
-								> <span class="reaction-shortcode">:{reaction.shortcode}:</span>
+								>
 							{:else if nativeEmoji}<span class="reaction-native"
 									>{reaction.content}</span
 								>
 							{:else}{reaction.content}{/if}
 						</div>
-						<span class="reaction-people"
-							>{$_('thread.activity.people', {
-								values: { count: users.length }
-							})}</span
-						>
+						<div class="reaction-meta">
+							{#if reaction.type === 'emoji'}
+								<div class="reaction-shortcode">:{reaction.shortcode}:</div>
+							{/if}
+							<span class="reaction-people"
+								>{$_('thread.activity.people', {
+									values: { count: users.length }
+								})}</span
+							>
+						</div>
 						{#if event && auth.signer}
 							<button
 								class="react-button button-outlined"
@@ -388,11 +390,6 @@
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
-	.reaction-detail.custom-reaction {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-	}
 	.reaction-heart {
 		display: flex;
 		color: var(--pink);
@@ -406,11 +403,12 @@
 		max-height: 3rem;
 		object-fit: contain;
 	}
-	.reaction-shortcode {
+	.reaction-meta {
+		flex-shrink: 0;
+		max-width: 100%;
 		overflow-wrap: anywhere;
 	}
 	.reaction-people {
-		flex-shrink: 0;
 		color: var(--accent-gray);
 		font-size: 0.875rem;
 	}

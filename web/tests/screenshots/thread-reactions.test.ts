@@ -582,6 +582,52 @@ for (const count of [0, 2, 30]) {
 		dialog = page.getByRole('dialog');
 		await expect(dialog.getByText(':example:', { exact: true })).toBeVisible();
 		await expect(dialog.locator('.reaction-image img')).toBeVisible();
+		if (count === 2) {
+			const viewport = page.viewportSize()!;
+			await page.setViewportSize({ width: 220, height: viewport.height });
+			await expect
+				.poll(() =>
+					dialog.locator('.reaction-summary').evaluate((row) => {
+						const image = row.querySelector('.reaction-image')!.getBoundingClientRect();
+						const shortcode = row
+							.querySelector('.reaction-shortcode')!
+							.getBoundingClientRect();
+						const people = row
+							.querySelector('.reaction-people')!
+							.getBoundingClientRect();
+						const button = row.querySelector('button')!.getBoundingClientRect();
+						const bounds = row.getBoundingClientRect();
+						const overlap = (a: DOMRect, b: DOMRect) =>
+							a.left < b.right &&
+							b.left < a.right &&
+							a.top < b.bottom &&
+							b.top < a.bottom;
+						return (
+							shortcode.bottom <= people.top &&
+							!overlap(image, shortcode) &&
+							!overlap(image, people) &&
+							!overlap(image, button) &&
+							!overlap(shortcode, button) &&
+							!overlap(people, button) &&
+							[image, shortcode, people, button].every(
+								(rect) => rect.left >= bounds.left && rect.right <= bounds.right
+							)
+						);
+					})
+				)
+				.toBe(true);
+			await page.screenshot({
+				path: resolve(
+					testInfo.project.outputDir,
+					'ui-screenshots',
+					'thread',
+					`activity-emoji-narrow.${screen}.png`
+				),
+				animations: 'disabled'
+			});
+			await page.setViewportSize(viewport);
+		}
+
 		await expect
 			.poll(() =>
 				dialog
