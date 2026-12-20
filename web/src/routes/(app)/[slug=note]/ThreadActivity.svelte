@@ -92,7 +92,6 @@
 						Object.values(emojiData.emojis).some(({ skins }) =>
 							skins.some(({ native }) => native === text)
 						)}
-					{@const longText = reaction.type === 'text' && !nativeEmoji && text.length > 12}
 					<div class="reaction-summary">
 						<div
 							class="reaction-detail"
@@ -130,7 +129,7 @@
 							<button
 								class="react-button"
 								onclick={() => react(reaction)}
-								aria-label={longText
+								aria-label={reaction.type === 'text' && !nativeEmoji
 									? $_('thread.activity.react-same')
 									: $_('thread.activity.react-label', {
 											values: {
@@ -145,7 +144,7 @@
 											}
 										})}
 							>
-								{#if longText}
+								{#if reaction.type === 'text' && !nativeEmoji}
 									{$_('thread.activity.react-same')}
 								{:else}
 									{@const label = $_('thread.activity.react-label', {

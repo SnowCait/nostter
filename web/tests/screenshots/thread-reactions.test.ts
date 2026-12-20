@@ -626,8 +626,8 @@ for (const count of [0, 2, 30]) {
 			await dialog.getByRole('button', { name: 'Close' }).click();
 			await activity.getByRole('button', { name: 'Reactions: new reaction, 1' }).click();
 			await expect(
-				page.getByRole('dialog').getByRole('button', { name: 'Send new reaction' })
-			).toHaveText('Send new reaction');
+				page.getByRole('dialog').getByRole('button', { name: 'Send the same reaction' })
+			).toHaveText('Send the same reaction');
 			await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
 				'href',
 				`/${nip19.npubEncode(getPublicKey(keys[29]))}`
