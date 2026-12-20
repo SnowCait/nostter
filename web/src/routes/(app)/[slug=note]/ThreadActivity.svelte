@@ -93,7 +93,10 @@
 							skins.some(({ native }) => native === text)
 						)}
 					<div class="reaction-summary">
-						<div class="reaction-detail">
+						<div
+							class="reaction-detail"
+							class:text-reaction={reaction.type === 'text' && !nativeEmoji}
+						>
 							{#if reaction.type === 'like'}<span
 									class="reaction-heart"
 									role="img"
@@ -385,6 +388,8 @@
 	}
 	.reaction-detail {
 		min-width: 0;
+	}
+	.reaction-detail.text-reaction {
 		max-height: min(5.25rem, 16dvh);
 		overflow-y: auto;
 		overflow-wrap: anywhere;
