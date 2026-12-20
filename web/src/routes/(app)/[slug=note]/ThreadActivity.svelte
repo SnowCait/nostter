@@ -303,7 +303,7 @@
 		min-height: 2rem;
 		padding: 0.2rem 0.55rem;
 		border: var(--default-border);
-		border-radius: 9999px;
+		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--accent-gray);
 		font-size: 0.875rem;
