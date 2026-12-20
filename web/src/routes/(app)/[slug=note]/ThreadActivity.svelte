@@ -127,7 +127,10 @@
 						})}
 					</p>
 				{/if}
-				<ul class="clear activity-users">
+				<ul
+					class="clear activity-users"
+					class:has-summary={reaction !== undefined || zapList}
+				>
 					{#each users as { entry, count } (entry.event.id)}
 						{@const pubkey =
 							entry instanceof ZapEventItem
@@ -353,9 +356,12 @@
 		overflow-y: auto;
 	}
 	.zap-summary {
-		padding: 0.75rem 0 0.25rem;
+		padding: 0.75rem 0;
 		font-size: 0.875rem;
 		color: var(--accent-gray);
+	}
+	.activity-users.has-summary {
+		border-top: var(--default-border);
 	}
 	.activity-users li {
 		padding: 0.625rem 0;
