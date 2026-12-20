@@ -279,11 +279,8 @@
 
 			// Zap
 			const zapsSubscription = observable.pipe(filterByKind(9735)).subscribe((packet) => {
-				if (
-					!packet.event.tags.some(
-						([name, invoice]) => name === 'bolt11' && invoice !== undefined
-					)
-				) {
+				const eventItem = new ZapEventItem(packet.event);
+				if (eventItem.invoice === undefined) {
 					return;
 				}
 
@@ -310,7 +307,6 @@
 					return;
 				}
 
-				const eventItem = new ZapEventItem(packet.event);
 				zapEventItems.push(eventItem);
 				zapEventItems.sort((x, y) => {
 					const amountX = x.amount;

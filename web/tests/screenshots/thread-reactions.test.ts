@@ -31,6 +31,7 @@ const longReaction = '😀'.repeat(200);
 const invoice =
 	'lnbc20u1p3y0x3hpp5743k2g0fsqqxj7n8qzuhns5gmkk4djeejk3wkp64ppevgekvc0jsdqcve5kzar2v9nr5gpqd4hkuetesp5ez2g297jduwc20t6lmqlsg3man0vf2jfd8ar9fh8fhn2g8yttfkqxqy9gcqcqzys9qrsgqrzjqtx3k77yrrav9hye7zar2rtqlfkytl094dsp0ms5majzth6gt7ca6uhdkxl983uywgqqqqlgqqqvx5qqjqrzjqd98kxkpyw0l9tyy8r8q57k7zpy9zjmh6sez752wj6gcumqnj3yxzhdsmg6qq56utgqqqqqqqqqqqeqqjq7jd56882gtxhrjm03c93aacyfy306m4fq0tskf83c0nmet8zc2lxyyg3saz8x6vwcp26xnrlagf9semau3qm2glysp7sv95693fphvsp54l567';
 const invoice1000 = invoice.replace('lnbc20u', 'lnbc10u').replace(/54l567$/, 'x6ks8f');
+const invoiceWithoutAmount = invoice.replace('lnbc20u', 'lnbc').replace(/54l567$/, 'p9vfs9');
 const note = finalizeEvent(
 	{ kind: 1, created_at: createdAt, tags: [], content: 'A thread with reactions.' },
 	keys[0]
@@ -120,8 +121,17 @@ for (const count of [0, 2, 30]) {
 			: [];
 		const zaps = (
 			count
-				? [undefined, invoice1000, invoice, invoice, 'invalid invoice', null]
-				: [undefined, null]
+				? [
+						undefined,
+						invoice1000,
+						invoice,
+						invoice,
+						invoiceWithoutAmount,
+						null,
+						'',
+						'invalid invoice'
+					]
+				: [undefined, null, '', 'invalid invoice']
 		).map((bolt11, index) => {
 			const request = finalizeEvent(
 				{
@@ -474,6 +484,8 @@ for (const count of [0, 2, 30]) {
 		await expect(dialog.locator('.activity-users li').nth(3)).toContainText('reactor-1');
 		await expect(dialog.getByText('Zap comment 0')).toHaveCount(0);
 		await expect(dialog.getByText('Zap comment 5')).toHaveCount(0);
+		await expect(dialog.getByText('Zap comment 6')).toHaveCount(0);
+		await expect(dialog.getByText('Zap comment 7')).toHaveCount(0);
 		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Zap comment 4');
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('Zap comment 2');
 		for (const image of await dialog.locator('.activity-users img').all()) {
