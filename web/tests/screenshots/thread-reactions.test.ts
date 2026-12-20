@@ -27,6 +27,7 @@ const keys = Array.from({ length: 30 }, (_, index) => new Uint8Array(32).fill(in
 const createdAt = 1735689600;
 const picture = 'https://profile-images.example/avatar.svg';
 const emojiUrl = 'https://profile-images.example/emoji.svg';
+const missingEmojiUrl = 'https://profile-images.example/missing.svg';
 const longReaction = '😀'.repeat(200);
 const invoice =
 	'lnbc20u1p3y0x3hpp5743k2g0fsqqxj7n8qzuhns5gmkk4djeejk3wkp64ppevgekvc0jsdqcve5kzar2v9nr5gpqd4hkuetesp5ez2g297jduwc20t6lmqlsg3man0vf2jfd8ar9fh8fhn2g8yttfkqxqy9gcqcqzys9qrsgqrzjqtx3k77yrrav9hye7zar2rtqlfkytl094dsp0ms5majzth6gt7ca6uhdkxl983uywgqqqqlgqqqvx5qqjqrzjqd98kxkpyw0l9tyy8r8q57k7zpy9zjmh6sez752wj6gcumqnj3yxzhdsmg6qq56utgqqqqqqqqqqqeqqjq7jd56882gtxhrjm03c93aacyfy306m4fq0tskf83c0nmet8zc2lxyyg3saz8x6vwcp26xnrlagf9semau3qm2glysp7sv95693fphvsp54l567';
@@ -80,6 +81,18 @@ for (const count of [0, 2, 30]) {
 						{ content: '👍', key: keys[0], tags: [] as string[][] },
 						{ content: '-', key: keys[0], tags: [] as string[][] },
 						{ content: ':noset:', key: keys[0], tags: [['emoji', 'noset', picture]] },
+						{
+							content: ':missing:',
+							key: keys[0],
+							tags: [
+								[
+									'emoji',
+									'missing',
+									missingEmojiUrl,
+									`30030:${getPublicKey(keys[0])}:missing`
+								]
+							]
+						},
 						{ content: emojiUrl, key: keys[0], tags: [] as string[][] },
 						{
 							content: ':example:',
@@ -177,8 +190,9 @@ for (const count of [0, 2, 30]) {
 		);
 		const sent: Event[] = [];
 		let deliverReaction: ((event: Event) => void) | undefined;
+		let missingSetRequested = false;
 		await context.route('https://**/*', (route) =>
-			[picture, emojiUrl].includes(route.request().url())
+			[picture, emojiUrl, missingEmojiUrl].includes(route.request().url())
 				? route.fulfill({
 						path: resolve('tests/screenshots/fixtures/avatar.svg'),
 						contentType: 'image/svg+xml'
@@ -191,6 +205,9 @@ for (const count of [0, 2, 30]) {
 				const parsed = JSON.parse(message.toString()) as RelayMessage;
 				if (parsed[0] === 'REQ') {
 					const [, id, ...filters] = parsed;
+					if (filters.some((filter) => filter['#d']?.includes('missing'))) {
+						missingSetRequested = true;
+					}
 					const related = filters.some(
 						(filter) => filter.kinds?.includes(9735) && filter['#e']?.includes(note.id)
 					);
@@ -205,7 +222,8 @@ for (const count of [0, 2, 30]) {
 						...reposts,
 						...zaps,
 						reply,
-						emojiSet
+						emojiSet,
+						...sent
 					]) {
 						if (matchFilters(filters, event)) {
 							socket.send(JSON.stringify(['EVENT', id, event]));
@@ -536,6 +554,11 @@ for (const count of [0, 2, 30]) {
 		await expect(dialog.getByText(':noset:', { exact: true })).toBeVisible();
 		await expect(dialog.locator('.emoji-set')).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Close' }).click();
+		await activity.getByRole('button', { name: 'Reactions: missing, 1' }).click();
+		dialog = page.getByRole('dialog');
+		await expect.poll(() => missingSetRequested).toBe(true);
+		await expect(dialog.locator('.emoji-set')).toHaveCount(0);
+		await dialog.getByRole('button', { name: 'Close' }).click();
 		await custom.click();
 		dialog = page.getByRole('dialog');
 		await expect(dialog.getByText(':example:', { exact: true })).toBeVisible();
@@ -569,6 +592,10 @@ for (const count of [0, 2, 30]) {
 		await dialog.getByText('Emoji set', { exact: true }).click();
 		await expect(dialog.getByText('Example set')).toBeVisible();
 		if (count === 2) {
+			await dialog.getByRole('button', { name: 'Add to my emoji list' }).click();
+			await expect(
+				dialog.getByRole('button', { name: 'Remove from my emoji list' })
+			).toBeVisible();
 			await dialog.getByRole('button', { name: 'Close' }).click();
 			await activity.getByRole('button', { name: 'Reactions: new reaction, 1' }).click();
 			await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
@@ -583,8 +610,46 @@ for (const count of [0, 2, 30]) {
 			.first();
 		await replyEmoji.click();
 		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
+		if (count === 2) {
+			const addedAt = sent.findLast((event) => event.kind === 10030)!.created_at;
+			await expect
+				.poll(() => page.evaluate(() => Math.floor(Date.now() / 1000)))
+				.toBeGreaterThan(addedAt);
+			await replyArticle
+				.locator('.popover')
+				.getByRole('button', { name: 'Remove from my emoji list' })
+				.click();
+			await expect(
+				replyArticle
+					.locator('.popover')
+					.getByRole('button', { name: 'Add to my emoji list' })
+			).toBeVisible();
+		}
 		await expect(replyArticle.locator('.popover')).toHaveAttribute('popover', 'manual');
 		await replyEmoji.click();
 		await expect(replyArticle.locator('.popover')).toHaveCount(0);
+		if (count === 2) {
+			const customReaction = reactions.find((event) => event.content === ':example:')!;
+			await page.goto(`/${nip19.noteEncode(customReaction.id)}`);
+			const reactionPost = page.locator('.focused-post');
+			await reactionPost
+				.getByRole('button')
+				.filter({ has: page.getByAltText('example') })
+				.first()
+				.click();
+			const popup = reactionPost.locator('.popover');
+			await expect(popup.getByText('Example set')).toBeVisible();
+			const sentBefore = sent.filter(
+				(event) => event.kind === 7 && event.content === ':example:'
+			).length;
+			await popup.getByRole('button', { name: 'React with the same emoji' }).click();
+			await expect
+				.poll(
+					() =>
+						sent.filter((event) => event.kind === 7 && event.content === ':example:')
+							.length
+				)
+				.toBe(sentBefore + 1);
+		}
 	});
 }

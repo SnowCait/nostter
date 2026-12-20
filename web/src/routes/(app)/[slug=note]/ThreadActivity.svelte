@@ -20,7 +20,7 @@
 	import ProfileIcon from '$lib/components/profile/ProfileIcon.svelte';
 	import ProfileName from '$lib/components/profile/ProfileName.svelte';
 	import CustomEmoji from '$lib/components/content/CustomEmoji.svelte';
-	import CustomEmojiPopup from '$lib/components/content/CustomEmojiPopup.svelte';
+	import CustomEmojiSet from '$lib/components/content/CustomEmojiSet.svelte';
 
 	interface Props {
 		reposts: EventItem[];
@@ -115,12 +115,7 @@
 						{/if}
 					</div>
 					{#if reaction.type === 'emoji' && reaction.address}
-						<CustomEmojiPopup
-							url={reaction.url}
-							text={reaction.shortcode}
-							address={reaction.address}
-							inline
-						/>
+						<CustomEmojiSet address={reaction.address} collapsible />
 					{/if}
 				{/if}
 				{#if zapList}
