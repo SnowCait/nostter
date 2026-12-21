@@ -794,6 +794,15 @@ for (const count of [0, 2, 30]) {
 			await expect(reactedHeart).toBeVisible();
 			await expect(postRepost).toHaveClass(/\breposted\b/);
 			await expect(
+				page.locator('.focused-post').getByText('reactor-0', { exact: true }).first()
+			).toBeVisible();
+			await expectLoaded(page.locator('.focused-post img').first());
+			await expect(
+				replyArticle.getByText('reactor-1', { exact: true }).first()
+			).toBeVisible();
+			await expectLoaded(replyArticle.locator('img').first());
+			await expectLoaded(replyArticle.getByAltText('example').first());
+			await expect(
 				page.getByRole('button', { name: 'リアクション: いいね, 1' })
 			).toBeVisible();
 			await expect(
@@ -803,6 +812,10 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('dialog').getByRole('button', { name: 'いいね を送る' })
 			).toBeVisible();
+			await expect(
+				page.getByRole('dialog').getByText('reactor-0', { exact: true })
+			).toBeVisible();
+			await expectLoaded(page.getByRole('dialog').locator('.activity-users img').first());
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
@@ -817,6 +830,15 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('dialog').getByRole('button', { name: '👍 を送る' })
 			).toHaveText('👍 を送る');
+			await expect(
+				page.getByRole('dialog').getByText('reactor-1', { exact: true })
+			).toBeVisible();
+			for (const image of await page
+				.getByRole('dialog')
+				.locator('.activity-users img')
+				.all()) {
+				await expectLoaded(image);
+			}
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
@@ -832,6 +854,7 @@ for (const count of [0, 2, 30]) {
 				page.getByRole('dialog').getByRole('button', { name: ':example: を送る' })
 			).toHaveText('を送る');
 			await expectLoaded(page.getByRole('dialog').locator('.reaction-image img'));
+			await expectLoaded(page.getByRole('dialog').locator('.activity-users img').first());
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
