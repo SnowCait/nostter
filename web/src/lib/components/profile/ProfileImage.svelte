@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { parseSet4Url, renderCat } from '@nostter/robohash';
+	import { catSize, parseSet4Url, renderCat } from '@nostter/robohash';
 	import { npubEncode } from 'nostr-tools/nip19';
 
 	interface Props {
@@ -23,75 +23,65 @@
 	}: Props = $props();
 
 	let cat = $derived(picture ? parseSet4Url(picture) : undefined);
-	let external = $derived(cat ? undefined : picture || undefined);
-	let identity = $derived([pubkey, picture]);
+	let identity = $derived({ pubkey, picture });
+	let failed = $state.raw<typeof identity>();
+	let external = $derived(cat || failed === identity ? undefined : picture || undefined);
 
-	function loadCat(img: HTMLImageElement) {
+	function checkImage(img: HTMLImageElement) {
+		// An SSR image can fail before its error handler is attached.
+		if (img.complete && img.naturalWidth === 0) {
+			failed = identity;
+		}
+	}
+
+	function loadCat(canvas: HTMLCanvasElement) {
 		const options = cat;
 		const author = pubkey;
-		let observer: IntersectionObserver | undefined;
-		let active = true;
-		let objectUrl: string | undefined;
-
-		function observe() {
-			img.removeEventListener('error', observe);
-			observer = new IntersectionObserver(([entry]) => {
-				if (entry.isIntersecting) {
-					observer?.disconnect();
-					void generate();
-				}
-			});
-			observer.observe(img);
-		}
-
-		async function generate() {
-			try {
-				const canvas = await renderCat(options ?? { seed: npubEncode(author) });
-				if (active) {
-					canvas.toBlob((blob) => {
-						if (blob && active) {
-							objectUrl = URL.createObjectURL(blob);
-							img.src = objectUrl;
-						}
-					});
-				}
-			} catch {
-				// An unavailable part leaves the avatar blank.
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) {
+				observer.disconnect();
+				void renderCat(options ?? { seed: npubEncode(author) }, canvas).catch(() => {
+					// An unavailable part leaves the avatar blank.
+				});
 			}
-		}
-
-		if (external && !(img.complete && img.naturalWidth === 0)) {
-			img.addEventListener('error', observe, { once: true });
-		} else {
-			observe();
-		}
-
-		return () => {
-			active = false;
-			img.removeEventListener('error', observe);
-			observer?.disconnect();
-			if (objectUrl) {
-				URL.revokeObjectURL(objectUrl);
-			}
-		};
+		});
+		observer.observe(canvas);
+		return () => observer.disconnect();
 	}
 </script>
 
 {#key identity}
-	<img
-		src={external}
-		{alt}
-		{title}
-		class={className}
-		style="width: {width}; height: {height};"
-		loading="lazy"
-		decoding="async"
-		{@attach loadCat}
-	/>
+	{#if external}
+		<img
+			src={external}
+			{alt}
+			{title}
+			class={className}
+			style:width
+			style:height
+			loading="lazy"
+			decoding="async"
+			onerror={() => (failed = identity)}
+			{@attach checkImage}
+		/>
+	{:else}
+		<canvas
+			width={catSize}
+			height={catSize}
+			aria-label={alt || undefined}
+			aria-hidden={alt ? undefined : true}
+			{title}
+			class={className}
+			style:width
+			style:height
+			{@attach loadCat}>{alt}</canvas
+		>
+	{/if}
 {/key}
 
 <style>
-	img {
+	img,
+	canvas {
 		border-radius: 50%;
 		object-fit: cover;
 		vertical-align: text-bottom;

@@ -25,7 +25,8 @@
 		height: 100%;
 	}
 
-	dialog :global(img) {
+	dialog :global(img),
+	dialog :global(canvas) {
 		max-width: 60vw;
 		max-height: 60vh;
 		border-radius: 0;

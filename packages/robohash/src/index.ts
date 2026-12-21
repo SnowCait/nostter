@@ -1,4 +1,4 @@
-const partSize = 120;
+export const catSize = 120;
 
 // Set4 uses the same order for selection and painting.
 const layers = [
@@ -139,12 +139,10 @@ export async function selectCatParts(seed: string): Promise<string[]> {
 	});
 }
 
-export async function renderCat({
-	seed,
-	width = partSize,
-	height = partSize,
-	opaque = false
-}: Cat): Promise<HTMLCanvasElement> {
+export async function renderCat(
+	{ seed, width = catSize, height = catSize, opaque = false }: Cat,
+	canvas = document.createElement('canvas')
+): Promise<HTMLCanvasElement> {
 	const parts = await selectCatParts(seed);
 	const images = await Promise.all(
 		parts.map(async (part) => {
@@ -155,9 +153,8 @@ export async function renderCat({
 		})
 	);
 
-	const canvas = document.createElement('canvas');
 	// Keep the requested proportions within the resolution of the bundled parts.
-	const scale = Math.min(1, partSize / Math.max(width, height));
+	const scale = Math.min(1, catSize / Math.max(width, height));
 	canvas.width = Math.max(1, Math.round(width * scale));
 	canvas.height = Math.max(1, Math.round(height * scale));
 	const context = canvas.getContext('2d', { alpha: !opaque });
