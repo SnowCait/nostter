@@ -9,10 +9,10 @@ const targetB = 'c'.repeat(64);
 const mocks = vi.hoisted(() => ({
 	cached: new Map<string, Nostr.Event>(),
 	validations: new Map<string, () => Promise<Nostr.Event | undefined>>(),
-	cacheAccountEvent: vi.fn(async (event: Nostr.Event) => {
+	cacheAccountEvent: async (event: Nostr.Event) => {
 		mocks.cached.set(event.tags[0][1], event);
 		return true;
-	}),
+	},
 	send: vi.fn<(event: Nostr.Event) => Observable<{ ok: boolean }>>(() => of({ ok: true })),
 	completeLocalKindMute: vi.fn()
 }));
@@ -46,7 +46,7 @@ function capabilities() {
 		})),
 		nip44: {
 			encrypt: vi.fn(async (_pubkey: string, plaintext: string) => plaintext),
-			decrypt: vi.fn(async (_pubkey: string, ciphertext: string) => ciphertext)
+			decrypt: async (_pubkey: string, ciphertext: string) => ciphertext
 		}
 	};
 }
@@ -101,11 +101,17 @@ describe('kind mute scheduling', () => {
 			muteByKind(caps, 16, targetA)
 		]);
 		expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
-		expect(signedIdentifiers(caps).sort()).toEqual(['16', '6']);
-		for (const [, muteKind, , privateTags] of mocks.completeLocalKindMute.mock.calls) {
-			expect([6, 16]).toContain(muteKind);
-			expect(privateTags).toEqual([['p', targetA]]);
-		}
+		expect(mocks.send.mock.calls.map(([event]) => event.tags[0][1]).sort()).toEqual([
+			'16',
+			'6'
+		]);
+		expect(mocks.completeLocalKindMute).toHaveBeenCalledTimes(2);
+		expect(mocks.completeLocalKindMute).toHaveBeenCalledWith(account, 6, expect.anything(), [
+			['p', targetA]
+		]);
+		expect(mocks.completeLocalKindMute).toHaveBeenCalledWith(account, 16, expect.anything(), [
+			['p', targetA]
+		]);
 	});
 
 	it('completes concurrent kind 6 and kind 16 unmutes', async () => {
