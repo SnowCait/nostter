@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
-	import emojiData from '@emoji-mart/data/sets/15/native.json';
 	import { _ } from 'svelte-i18n';
 	import * as nip19 from 'nostr-tools/nip19';
 	import type * as Nostr from 'nostr-typedef';
@@ -87,11 +86,7 @@
 			<div class="dialog-body">
 				{#if reaction}
 					{@const text = reaction.type === 'text' ? reaction.content : ''}
-					{@const nativeEmoji =
-						text !== '' &&
-						Object.values(emojiData.emojis).some(({ skins }) =>
-							skins.some(({ native }) => native === text)
-						)}
+					{@const nativeEmoji = /^\p{RGI_Emoji}$/v.test(text)}
 					<div class="reaction-summary">
 						<div
 							class="reaction-detail"
