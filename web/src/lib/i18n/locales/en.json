@@ -95,7 +95,14 @@
 			"bunker_failed": "Failed to connect to remote signer",
 			"invalid_key": "Invalid key format",
 			"fetching_profile": "Fetching profile",
-			"failed": "Failed to login"
+			"failed": "Failed to login",
+			"with_method": "{status} ({method})"
+		},
+		"method": {
+			"NIP-07": "Browser extension",
+			"NIP-46": "Remote signer",
+			"nsec": "Private key",
+			"npub": "Public key"
 		}
 	},
 	"logout": {

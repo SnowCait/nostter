@@ -4,8 +4,19 @@
 </script>
 
 {#if $loginStatus !== null}
-	<div class="login-status login-status-{$loginStatus.level}" role="status" aria-live="polite">
-		{$_(`login.status.${$loginStatus.key}`)}
+	{@const status = $loginStatus}
+	{@const message = $_(`login.status.${status.key}`)}
+	<div class="login-status login-status-{status.level}" role="status" aria-live="polite">
+		{#if status.loginMethod}
+			{$_('login.status.with_method', {
+				values: {
+					status: message,
+					method: $_(`login.method.${status.loginMethod}`)
+				}
+			})}
+		{:else}
+			{message}
+		{/if}
 	</div>
 {/if}
 

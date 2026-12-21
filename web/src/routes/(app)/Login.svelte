@@ -6,7 +6,7 @@
 	import { Login, resetLoginState } from '$lib/Login';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { auth } from '$lib/auth.svelte';
+	import { auth, type LoginMethod } from '$lib/auth.svelte';
 	import { WebStorage } from '$lib/WebStorage';
 	import { setLoginStatus } from '$lib/stores/LoginStatus';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
@@ -46,12 +46,12 @@
 
 		try {
 			await login.withNip07();
-			if (!(await gotoHome())) {
+			if (!(await gotoHome('NIP-07'))) {
 				await resetLoginProgress();
 			}
 		} catch (error) {
 			console.error('[NIP-07 login failed]', error);
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', 'NIP-07');
 			await resetLoginProgress();
 		}
 	}
@@ -71,12 +71,12 @@
 				await resetLoginProgress();
 				return;
 			}
-			if (!(await gotoHome())) {
+			if (!(await gotoHome('NIP-46'))) {
 				await resetLoginProgress();
 			}
 		} catch (error) {
 			console.error('[NIP-46 login failed]', error);
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', 'NIP-46');
 			failedToLogin = true;
 			await resetLoginProgress();
 		}
@@ -90,18 +90,19 @@
 
 		loggingInWith = 'key';
 		failedToLogin = false;
+		const loginMethod: LoginMethod = key.startsWith('nsec') ? 'nsec' : 'npub';
 		try {
-			if (key.startsWith('nsec')) {
+			if (loginMethod === 'nsec') {
 				await login.withNsec(key);
 			} else {
 				await login.withNpub(key);
 			}
-			if (!(await gotoHome())) {
+			if (!(await gotoHome(loginMethod))) {
 				await resetLoginProgress();
 			}
 		} catch (error) {
 			console.error('[key login failed]', error);
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', loginMethod);
 			await resetLoginProgress();
 		}
 	}
@@ -137,7 +138,7 @@
 			await goto('/home');
 		} catch (error) {
 			console.error('[register failed]', error);
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', 'nsec');
 			registering = false;
 			await resetLoginState();
 		}
@@ -152,10 +153,10 @@
 		nostr = await waitNostr(10000);
 	});
 
-	async function gotoHome(): Promise<boolean> {
+	async function gotoHome(loginMethod: LoginMethod): Promise<boolean> {
 		if (auth.status !== 'authenticated') {
 			console.error('[login failed]');
-			setLoginStatus('failed', 'error');
+			setLoginStatus('failed', 'error', loginMethod);
 			return false;
 		}
 
@@ -181,7 +182,7 @@
 			.withNpub(requestedNpub)
 			.catch(async (error) => {
 				console.error('[query npub login failed]', error);
-				setLoginStatus('failed', 'error');
+				setLoginStatus('failed', 'error', 'npub');
 				await resetLoginState();
 			})
 			.finally(() => {
