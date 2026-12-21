@@ -286,13 +286,6 @@
 
 				console.debug('[thread kind 9735]', packet);
 
-				if (
-					!packet.event.tags.some(
-						([name, value]) => name === 'description' && value !== undefined
-					)
-				) {
-					return;
-				}
 				const event = eventItem.requestEvent;
 				if (event === undefined) {
 					return;
