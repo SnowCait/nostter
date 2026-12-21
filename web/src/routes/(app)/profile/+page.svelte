@@ -11,6 +11,7 @@
 	import { appName } from '$lib/app';
 	import { authorProfile, metadataEvent } from '$lib/stores/Author';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
+	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { rxNostr } from '$lib/timelines/MainTimeline';
 	import { storeMetadata } from '$lib/cache/Events';
@@ -215,8 +216,15 @@
 				/>
 				<MediaPicker onPick={picturePicked} />
 			</div>
-			{#if $authorProfile.picture}
-				<img src={$authorProfile.picture} alt="preview" />
+			{#if auth.pubkey}
+				<ProfileImage
+					pubkey={auth.pubkey}
+					picture={$authorProfile.picture}
+					class="preview"
+					width="128px"
+					height="128px"
+					alt="preview"
+				/>
 			{/if}
 		</div>
 		<div class="display-name">
@@ -295,14 +303,9 @@
 		margin-right: 10px;
 	}
 
-	.picture img {
-		border-radius: 50%;
-		width: 128px;
-		height: 128px;
-		object-fit: cover;
-
+	.picture :global(.preview) {
+		max-width: 100%;
 		border: 4px solid var(--surface);
-		border-radius: 50%;
 		background-color: var(--surface);
 	}
 

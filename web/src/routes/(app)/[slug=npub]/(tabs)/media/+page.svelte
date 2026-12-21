@@ -160,7 +160,9 @@
 <svelte:head>
 	{#if metadata !== undefined}
 		<title>{appName} - {metadata.displayName} (@{metadata.name})</title>
-		<meta property="og:image" content={metadata.picture} />
+		{#if metadata.picture}
+			<meta property="og:image" content={metadata.picture} />
+		{/if}
 	{:else}
 		<title>{appName} - ghost</title>
 	{/if}

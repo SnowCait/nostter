@@ -57,6 +57,13 @@
 		/>
 	</div>
 	<div>
+		Cat avatars by
+		<a href="https://www.peppercarrot.com/extras/html/2016_cat-generator/README.php"
+			>David Revoy</a
+		>
+		(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized)
+	</div>
+	<div>
 		<span>Build:</span>
 		{#if gitSha}
 			<a

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getPrivateNickname } from '$lib/features/private-nicknames/application/private-nicknames.svelte';
 	import { metadataStore } from '$lib/cache/Events';
-	import { robohash } from '$lib/Items';
+	import ProfileImage from './ProfileImage.svelte';
 
 	interface Props {
 		pubkey: string;
@@ -14,30 +14,6 @@
 
 	let metadata = $derived($metadataStore.get(pubkey));
 	let name = $derived(getPrivateNickname(pubkey) ?? metadata?.displayName ?? '');
-
-	const onError = (event: Event) => {
-		const img = event.target as HTMLImageElement;
-		const url = robohash(pubkey);
-		if (img.src !== url) {
-			img.src = url;
-		}
-	};
 </script>
 
-<img
-	src={metadata?.picture ?? robohash(pubkey)}
-	alt=""
-	title={tooltip ? name : ''}
-	style="width: {width}; height: {height};"
-	loading="lazy"
-	decoding="async"
-	onerror={onError}
-/>
-
-<style>
-	img {
-		border-radius: 50%;
-		object-fit: cover;
-		vertical-align: text-bottom;
-	}
-</style>
+<ProfileImage {pubkey} picture={metadata?.picture} {width} {height} title={tooltip ? name : ''} />

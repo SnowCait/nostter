@@ -107,7 +107,7 @@ export class Metadata implements Item {
 		}
 	}
 
-	// For pubkeys whose kind 0 is missing; getters fall back to npub and robohash
+	// For pubkeys whose kind 0 is missing; names fall back to npub
 	public static placeholder(pubkey: pubkey): Metadata {
 		let metadata = Metadata.placeholderCache.get(pubkey);
 		if (metadata === undefined) {
@@ -153,10 +153,10 @@ export class Metadata implements Item {
 		}
 	}
 
-	get picture(): string {
+	get picture(): string | undefined {
 		return this.content?.picture
 			? this.getRedirectedUrlIfNostrBuild(this.content.picture)
-			: robohash(this.event.pubkey);
+			: undefined;
 	}
 
 	get normalizedNip05(): string {
@@ -239,10 +239,6 @@ export interface MetadataContent {
 	about: string;
 	lud06: string;
 	lud16: string;
-}
-
-export function robohash(pubkey: string, size = 120): string {
-	return `https://robohash.org/${nip19.npubEncode(pubkey)}?set=set4&size=${size}x${size}`;
 }
 
 export function alternativeName(pubkey: string): string {
