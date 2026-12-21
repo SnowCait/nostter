@@ -43,13 +43,20 @@
 		font-size: 1.5rem;
 		color: var(--foreground);
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: center;
+	}
+
+	h1 > div:not(.actions) {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.actions {
 		margin-left: auto;
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
 		gap: 0.5rem;
 	}

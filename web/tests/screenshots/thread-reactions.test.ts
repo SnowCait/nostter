@@ -634,6 +634,11 @@ for (const count of [0, 2, 30]) {
 					})
 				)
 				.toBe(true);
+			const setButtons = dialog.locator('.emoji-set h1 .actions button');
+			await expect(setButtons).toHaveCount(2);
+			for (const button of await setButtons.all()) {
+				await expect(button).toBeInViewport({ ratio: 1 });
+			}
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
