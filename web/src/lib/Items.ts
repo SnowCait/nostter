@@ -34,10 +34,16 @@ export class ZapEventItem extends EventItem {
 			return this._requestEvent ?? undefined;
 		}
 
-		const description = this.event.tags.find(([tagName]) => tagName === 'description')?.at(1);
+		const description = this.event.tags.find(
+			([tagName, value]) => tagName === 'description' && value !== undefined
+		)?.[1];
 		console.debug('[zap request]', this.event.id, description);
+		if (description === undefined) {
+			this._requestEvent = null;
+			return undefined;
+		}
 		try {
-			this._requestEvent = JSON.parse(description ?? '{}') as Event;
+			this._requestEvent = JSON.parse(description) as Event;
 			return this._requestEvent;
 		} catch (error) {
 			console.warn('[invalid description tag]', error, description);
