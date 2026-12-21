@@ -296,7 +296,14 @@ for (const count of [0, 2, 30]) {
 			'href',
 			`/${nip19.noteEncode(note.id)}/quotes`
 		);
+		const postRepost = page.locator('.focused-post button:has(.tabler-icon-repeat)');
 		if (!count) {
+			await expect(postRepost).not.toHaveClass(/\breposted\b/);
+			await expect(
+				page.locator(
+					'.focused-post .reaction > button:not(.display-none) .tabler-icon-heart'
+				)
+			).toBeVisible();
 			await expect(activity).toHaveCount(0);
 			await expect(links.getByRole('link', { name: 'Notes after reposts' })).toHaveCount(0);
 			const screen = testInfo.project.name.slice('screenshots-'.length);
@@ -315,6 +322,7 @@ for (const count of [0, 2, 30]) {
 			'.focused-post .reaction > button:not(.display-none) .tabler-icon-heart-filled'
 		);
 		await expect(reactedHeart).toBeVisible();
+		await expect(postRepost).toHaveClass(/\breposted\b/);
 		await expect(links.getByRole('link', { name: 'Notes after reposts' })).toBeVisible();
 		await expect(links.getByRole('link', { name: 'Notes after reposts' })).toHaveAttribute(
 			'href',
@@ -784,6 +792,7 @@ for (const count of [0, 2, 30]) {
 			accountReady = Promise.withResolvers<void>();
 			await page.goto(`/${nip19.noteEncode(note.id)}`);
 			await expect(reactedHeart).toBeVisible();
+			await expect(postRepost).toHaveClass(/\breposted\b/);
 			await expect(
 				page.getByRole('button', { name: 'リアクション: いいね, 1' })
 			).toBeVisible();
