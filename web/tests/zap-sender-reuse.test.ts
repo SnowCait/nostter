@@ -81,7 +81,7 @@ test('clears the sender when a reused Zap has no description', async ({ page }) 
 	await page.addScriptTag({ type: 'module', content: result.outputFiles[0].text });
 	const profile = page.locator('article .profile');
 	await expect(profile.locator('a')).toHaveAttribute('href', `/${nip19.npubEncode(pubkey)}`);
-	await page.evaluate(() => (window as Window & { switchZap: () => void }).switchZap());
+	await page.evaluate('switchZap()');
 	await expect(profile.locator('a')).toHaveCount(0);
 	await expect(profile).toHaveText('-');
 });
