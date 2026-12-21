@@ -27,7 +27,6 @@ const queues = new Map([
 	[9735, new Queue<Data>()]
 ]);
 
-// Queues are independent, so serialize publication per mute kind only.
 const processing = new Set<number>();
 
 export type MuteKindCapabilities = Pick<Signer, 'signEvent' | 'nip04' | 'nip44'>;
