@@ -3,7 +3,7 @@
 	import { nip19 } from 'nostr-tools';
 	import { deletedEventIdsByPubkey } from '$lib/features/event-deletion/application/deletion-state';
 	import { getSeenOnRelays, metadataReqEmit } from '$lib/timelines/MainTimeline';
-	import { ZapEventItem, type EventItem, type Item, type Metadata } from '$lib/Items';
+	import { ZapEventItem, type EventItem, type Item } from '$lib/Items';
 	import { eventItemStore, metadataStore } from '$lib/cache/Events';
 	import { isMuteEvent } from '$lib/stores/Author';
 	import { developerMode } from '$lib/stores/Preference';
@@ -38,13 +38,9 @@
 		})
 	);
 
-	let zapperMetadata: Metadata | undefined = $state();
-
-	$effect(() => {
-		if (zap.requestEvent !== undefined) {
-			zapperMetadata = $metadataStore.get(zap.requestEvent.pubkey);
-		}
-	});
+	let zapperMetadata = $derived(
+		zap.requestEvent !== undefined ? $metadataStore.get(zap.requestEvent.pubkey) : undefined
+	);
 
 	let originalEvent: EventItem | undefined = $state();
 	let jsonDisplay = $state(false);
