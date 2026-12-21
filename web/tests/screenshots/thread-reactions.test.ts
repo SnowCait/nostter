@@ -209,6 +209,7 @@ for (const count of [0, 2, 30]) {
 		const sent: Event[] = [];
 		let deliverReaction: ((event: Event) => void) | undefined;
 		let missingSetRequested = false;
+		let accountReady = Promise.withResolvers<void>();
 		await context.route('https://**/*', (route) =>
 			[picture, emojiUrl, missingEmojiUrl].includes(route.request().url())
 				? route.fulfill({
@@ -219,10 +220,20 @@ for (const count of [0, 2, 30]) {
 		);
 		await context.routeWebSocket('wss://**', (socket) => socket.close());
 		await context.routeWebSocket(e2eRelayUrl, (socket) => {
-			socket.onMessage((message) => {
+			socket.onMessage(async (message) => {
 				const parsed = JSON.parse(message.toString()) as RelayMessage;
 				if (parsed[0] === 'REQ') {
 					const [, id, ...filters] = parsed;
+					if (
+						filters.some(
+							(filter) =>
+								filter.kinds?.includes(7) &&
+								filter.authors?.includes(getPublicKey(keys[0])) &&
+								filter.since !== undefined
+						)
+					) {
+						accountReady.resolve();
+					}
 					if (filters.some((filter) => filter['#d']?.includes('missing'))) {
 						missingSetRequested = true;
 					}
@@ -230,6 +241,8 @@ for (const count of [0, 2, 30]) {
 						(filter) => filter.kinds?.includes(9735) && filter['#e']?.includes(note.id)
 					);
 					if (related) {
+						// Related events request the signed-in user's reactions when received.
+						await accountReady.promise;
 						deliverReaction = (event) =>
 							socket.send(JSON.stringify(['EVENT', id, event]));
 					}
@@ -298,6 +311,10 @@ for (const count of [0, 2, 30]) {
 			});
 			return;
 		}
+		const reactedHeart = page.locator(
+			'.focused-post .reaction > button:not(.display-none) .tabler-icon-heart-filled'
+		);
+		await expect(reactedHeart).toBeVisible();
 		await expect(links.getByRole('link', { name: 'Notes after reposts' })).toBeVisible();
 		await expect(links.getByRole('link', { name: 'Notes after reposts' })).toHaveAttribute(
 			'href',
@@ -764,7 +781,9 @@ for (const count of [0, 2, 30]) {
 				)
 				.toBe(sentBefore + 1);
 			await page.evaluate(() => localStorage.setItem('nostter:language', 'ja'));
+			accountReady = Promise.withResolvers<void>();
 			await page.goto(`/${nip19.noteEncode(note.id)}`);
+			await expect(reactedHeart).toBeVisible();
 			await expect(
 				page.getByRole('button', { name: 'リアクション: いいね, 1' })
 			).toBeVisible();
