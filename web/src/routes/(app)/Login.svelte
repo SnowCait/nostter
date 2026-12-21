@@ -153,7 +153,7 @@
 		nostr = await waitNostr(10000);
 	});
 
-	async function gotoHome(loginMethod?: LoginMethod): Promise<boolean> {
+	async function gotoHome(loginMethod: LoginMethod): Promise<boolean> {
 		if (auth.status !== 'authenticated') {
 			console.error('[login failed]');
 			setLoginStatus('failed', 'error', loginMethod);
