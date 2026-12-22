@@ -1,6 +1,5 @@
 import { kinds as Kind, type Event } from 'nostr-tools';
 import { now } from 'rx-nostr';
-import { filter, firstValueFrom } from 'rxjs';
 import type { Content } from 'nostr-typedef';
 import { auth } from '$lib/auth.svelte';
 import { cacheAccountEvent, storeMetadata } from '$lib/cache/Events';
@@ -26,9 +25,19 @@ export async function saveProfile(profile: Content.Metadata, pubkey: string): Pr
 		created_at: now()
 	});
 	assertSignedEventPubkey(event, pubkey);
-	await firstValueFrom(rxNostr.send(event).pipe(filter(({ ok }) => ok)));
 	storeMetadata(event);
 	profileState.profile = JSON.parse(event.content);
 	profileState.event = event;
-	await cacheAccountEvent(event);
+	try {
+		await cacheAccountEvent(event);
+	} catch (error) {
+		console.error('[profile cache failed]', error);
+	}
+	try {
+		rxNostr.send(event).subscribe({
+			error: (error) => console.error('[profile send failed]', error)
+		});
+	} catch (error) {
+		console.error('[profile send failed]', error);
+	}
 }
