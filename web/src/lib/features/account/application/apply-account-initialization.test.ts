@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { Event } from 'nostr-tools';
 import { Preferences, preferencesStore } from '$lib/Preferences';
-import { authorProfile, metadataEvent } from '$lib/stores/Author';
+import { profileState } from '$lib/features/profile/application/profile.svelte';
 import { customEmojiListEvent, customEmojiTags } from '$lib/author/CustomEmojis';
 import { lastReadAt } from '$lib/author/Notifications';
 import { bookmarkEvent, legacyBookmarkEvent } from '$lib/author/Bookmark.svelte';
@@ -57,8 +57,8 @@ function emptyPrepared(): PreparedAccountInitialization {
 
 beforeEach(() => {
 	resetKindMute();
-	authorProfile.set({ name: 'account A' } as User);
-	metadataEvent.set(event(accountA, 20, 0));
+	profileState.profile = { name: 'account A' } as User;
+	profileState.event = event(accountA, 20, 0);
 	preferencesStore.set(Object.assign(new Preferences('{}'), { reactionEmoji: { content: 'A' } }));
 	lastReadAt.set(123);
 	customEmojiListEvent.set(event(accountA, 21, 10030));
@@ -103,8 +103,8 @@ describe('applyAccountInitialization snapshot', () => {
 	it('replaces previous account event state with defaults for an empty account', () => {
 		applyAccountInitialization(accountB, emptyPrepared());
 
-		expect(get(metadataEvent)).toBeUndefined();
-		expect(get(authorProfile)).toEqual({});
+		expect(profileState.event).toBeUndefined();
+		expect(profileState.profile).toEqual({});
 		expect(get(preferencesStore)).toEqual(new Preferences('{}'));
 		expect(get(lastReadAt)).toBe(0);
 		expect(get(customEmojiListEvent)).toBeUndefined();
@@ -162,8 +162,8 @@ describe('applyAccountInitialization snapshot', () => {
 
 		applyAccountInitialization(accountB, prepared);
 
-		expect(get(metadataEvent)).toBe(invalidMetadata);
-		expect(get(authorProfile)).toEqual({});
+		expect(profileState.event).toBe(invalidMetadata);
+		expect(profileState.profile).toEqual({});
 		expect(warn).toHaveBeenCalledWith(
 			'[invalid metadata]',
 			expect.any(SyntaxError),

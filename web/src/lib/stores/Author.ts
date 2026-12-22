@@ -1,5 +1,4 @@
 import { toStore, writable, type Writable } from 'svelte/store';
-import type { User } from '../../routes/types';
 import type { Event } from 'nostr-tools';
 import { getZapSenderPubkey } from '$lib/nostr/protocol/nip57';
 import { auth } from '$lib/auth.svelte';
@@ -17,8 +16,6 @@ export const mutePubkeys = toStore(() => [...getEffectiveMuteTags().pubkeys]);
 export const muteEventIds = toStore(() => [...getEffectiveMuteTags().eventIds]);
 export const muteWords = toStore(() => [...getEffectiveMuteTags().words]);
 
-export const authorProfile: Writable<User> = writable();
-export const metadataEvent: Writable<Event | undefined> = writable();
 export const pinNotes: Writable<string[]> = writable([]);
 export const isMutePubkey = (pubkey: string) => isRegularMutedPubkey(pubkey);
 export const isMuteEvent = (event: Event) => {

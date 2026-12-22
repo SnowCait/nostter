@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { get } from 'svelte/store';
-import { authorProfile } from '$lib/stores/Author';
+import { profileState } from '$lib/features/profile/application/profile.svelte';
 import {
 	getCanonicalMuteEvent,
 	getEffectiveMuteTags,
@@ -51,7 +50,7 @@ beforeEach(() => {
 		]),
 		parameterizedReplaceableEvents: new Map()
 	});
-	authorProfile.set({ name: 'existing' } as User);
+	profileState.profile = { name: 'existing' } as User;
 });
 
 describe('prepareAccountInitialization', () => {
@@ -87,14 +86,14 @@ describe('prepareAccountInitialization', () => {
 		const preparation = prepareAccountInitialization(me, decrypter);
 
 		await vi.waitFor(() => expect(decrypter).toHaveBeenCalledOnce());
-		expect(get(authorProfile)).toEqual({ name: 'existing' });
+		expect(profileState.profile).toEqual({ name: 'existing' });
 		expect(getCanonicalMuteEvent()).toBeUndefined();
 		expect(getEffectiveMuteTags().pubkeys).toEqual([]);
 		expect(loadMetadata).not.toHaveBeenCalled();
 
 		decrypt.resolve([[['p', 'private-muted']], false]);
 		await vi.waitFor(() => expect(loadMetadata).toHaveBeenCalledWith([followee, me]));
-		expect(get(authorProfile)).toEqual({ name: 'existing' });
+		expect(profileState.profile).toEqual({ name: 'existing' });
 		expect(getCanonicalMuteEvent()).toBeUndefined();
 		expect(getEffectiveMuteTags().pubkeys).toEqual([]);
 
@@ -112,7 +111,7 @@ describe('prepareAccountInitialization', () => {
 			prepareAccountInitialization(me, vi.fn().mockRejectedValue(failure))
 		).rejects.toBe(failure);
 
-		expect(get(authorProfile)).toEqual({ name: 'existing' });
+		expect(profileState.profile).toEqual({ name: 'existing' });
 		expect(getCanonicalMuteEvent()).toBeUndefined();
 		expect(getEffectiveMuteTags().pubkeys).toEqual([]);
 		expect(loadMetadata).not.toHaveBeenCalled();

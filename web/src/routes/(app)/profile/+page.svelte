@@ -1,25 +1,23 @@
 <script lang="ts">
-	import { cacheAccountEvent } from '$lib/cache/Events';
-	import { assertSignedEventPubkey } from '$lib/nostr/signing/assert-signed-event-pubkey';
-	import { now } from 'rx-nostr';
-	import { filter, firstValueFrom } from 'rxjs';
-	import { kinds as Kind, nip19 } from 'nostr-tools';
+	import { nip19 } from 'nostr-tools';
 	import { _ } from 'svelte-i18n';
 	import Cropper from 'svelte-easy-crop';
 	import { goto } from '$app/navigation';
 	import { getMediaUploader } from '$lib/media/Uploader';
 	import { appName } from '$lib/app';
-	import { authorProfile, metadataEvent } from '$lib/stores/Author';
+	import { profileState, saveProfile } from '$lib/features/profile/application/profile.svelte';
+	import type { User } from '../../types';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
-	import { rxNostr } from '$lib/timelines/MainTimeline';
-	import { storeMetadata } from '$lib/cache/Events';
 	import { auth } from '$lib/auth.svelte';
 
 	//#region Cropper
 
 	type Pixels = { height: number; width: number; x: number; y: number };
+
+	let draft = $state<User>();
+	let draftPubkey: string | undefined;
 
 	let open = $state(false);
 	let url = $state('');
@@ -29,6 +27,13 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
+		} else if (
+			auth.pubkey !== undefined &&
+			auth.pubkey !== draftPubkey &&
+			profileState.profile
+		) {
+			draftPubkey = auth.pubkey;
+			draft = structuredClone(profileState.profile);
 		}
 	});
 
@@ -106,8 +111,8 @@
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(croppedFile);
-			if (url) {
-				$authorProfile.picture = url;
+			if (url && draft) {
+				draft.picture = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
@@ -125,8 +130,8 @@
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(file);
-			if (url) {
-				$authorProfile.banner = url;
+			if (url && draft) {
+				draft.banner = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
@@ -135,10 +140,10 @@
 	}
 
 	async function save(e: SubmitEvent): Promise<void> {
-		console.log('[save metadata]', $authorProfile);
+		console.log('[save metadata]', draft);
 		e.preventDefault();
 
-		if ($authorProfile === undefined) {
+		if (draft === undefined) {
 			console.error('[save failed]');
 			return;
 		}
@@ -149,20 +154,7 @@
 		}
 
 		try {
-			const signer = auth.signer;
-			if (signer === undefined) {
-				throw new Error('Cannot update profile without a signing session');
-			}
-			const event = await signer.signEvent({
-				kind: Kind.Metadata,
-				content: JSON.stringify($authorProfile),
-				tags: $metadataEvent?.tags ?? [],
-				created_at: now()
-			});
-			assertSignedEventPubkey(event, accountPubkey);
-			await firstValueFrom(rxNostr.send(event).pipe(filter(({ ok }) => ok)));
-			storeMetadata(event);
-			await cacheAccountEvent(event);
+			await saveProfile($state.snapshot(draft), accountPubkey);
 			await goto(`/${nip19.npubEncode(accountPubkey)}`);
 		} catch (error) {
 			console.error('[save metadata failed]', error);
@@ -178,7 +170,7 @@
 
 <h1>{$_('pages.profile_edit')}</h1>
 
-{#if $authorProfile}
+{#if draft}
 	<ModalDialog bind:open onclose={close}>
 		<div class="crop">
 			<Cropper image={url} aspect={1} maxZoom={10} oncropcomplete={onCropComplete} />
@@ -197,12 +189,12 @@
 					type="url"
 					id="banner"
 					placeholder="https://example.com/banner.webp"
-					bind:value={$authorProfile.banner}
+					bind:value={draft.banner}
 				/>
 				<MediaPicker onPick={bannerPicked} />
 			</div>
-			{#if $authorProfile.banner}
-				<img src={$authorProfile.banner} alt="preview" />
+			{#if draft.banner}
+				<img src={draft.banner} alt="preview" />
 			{/if}
 		</div>
 		<div class="picture">
@@ -212,14 +204,14 @@
 					type="url"
 					id="picture"
 					placeholder="https://example.com/picture.png"
-					bind:value={$authorProfile.picture}
+					bind:value={draft.picture}
 				/>
 				<MediaPicker onPick={picturePicked} />
 			</div>
 			{#if auth.pubkey}
 				<ProfileImage
 					pubkey={auth.pubkey}
-					picture={$authorProfile.picture}
+					picture={draft.picture}
 					class="preview"
 					width="128px"
 					height="128px"
@@ -233,21 +225,16 @@
 				type="text"
 				id="display-name"
 				placeholder="Display Name"
-				bind:value={$authorProfile.display_name}
+				bind:value={draft.display_name}
 			/>
 		</div>
 		<div class="name">
 			<label for="name">{$_('profile.name')}</label>
-			<input type="text" id="name" placeholder="name" bind:value={$authorProfile.name} />
+			<input type="text" id="name" placeholder="name" bind:value={draft.name} />
 		</div>
 		<div class="nip05">
 			<label for="nip05">{$_('profile.nip05.title')}</label>
-			<input
-				type="text"
-				id="nip05"
-				placeholder="name@example.com"
-				bind:value={$authorProfile.nip05}
-			/>
+			<input type="text" id="nip05" placeholder="name@example.com" bind:value={draft.nip05} />
 		</div>
 		<div class="website">
 			<label for="website">{$_('profile.website')}</label>
@@ -255,7 +242,7 @@
 				type="url"
 				id="website"
 				placeholder="https://example.com"
-				bind:value={$authorProfile.website}
+				bind:value={draft.website}
 			/>
 		</div>
 		<div class="lud16">
@@ -264,12 +251,12 @@
 				type="text"
 				id="lud16"
 				placeholder="satoshi@bitcoin.org"
-				bind:value={$authorProfile.lud16}
+				bind:value={draft.lud16}
 			/>
 		</div>
 		<div class="about">
 			<label for="about">{$_('profile.about')}</label>
-			<textarea id="about" bind:value={$authorProfile.about}></textarea>
+			<textarea id="about" bind:value={draft.about}></textarea>
 		</div>
 		{#if auth.signer !== undefined}
 			<div>
