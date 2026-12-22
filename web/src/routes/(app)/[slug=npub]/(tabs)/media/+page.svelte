@@ -5,7 +5,7 @@
 	import { authorActionReqEmit } from '$lib/author/Action';
 	import { appName } from '$lib/app';
 	import { minTimelineLength } from '$lib/Constants';
-	import { EventItem } from '$lib/Items';
+	import { EventItem, robohash } from '$lib/Items';
 	import { metadataStore } from '$lib/cache/Events';
 	import type { LayoutProps } from '../$types';
 	import { auth } from '$lib/auth.svelte';
@@ -160,9 +160,7 @@
 <svelte:head>
 	{#if metadata !== undefined}
 		<title>{appName} - {metadata.displayName} (@{metadata.name})</title>
-		{#if metadata.picture}
-			<meta property="og:image" content={metadata.picture} />
-		{/if}
+		<meta property="og:image" content={metadata.picture ?? robohash(pubkey)} />
 	{:else}
 		<title>{appName} - ghost</title>
 	{/if}
