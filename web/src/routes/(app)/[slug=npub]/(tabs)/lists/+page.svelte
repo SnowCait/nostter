@@ -125,7 +125,7 @@
 			{#each [...listItems.values()].sort(reverseChronologicalItem) as { event, memberCount, isPrivate } (event.id)}
 				<li>
 					<a
-						class="card"
+						class="page-section"
 						href="/{nip19.npubEncode(data.pubkey)}/lists/{nip19.naddrEncode({
 							kind: event.kind,
 							pubkey: event.pubkey,
@@ -161,20 +161,17 @@
 	}
 
 	ul {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		margin: 1rem 0;
+		margin: 0;
 	}
 
-	a.card {
+	a {
 		display: block;
 		color: inherit;
 		text-decoration: none;
 		transition: background-color 0.2s ease;
 	}
 
-	a.card:hover {
+	a:hover {
 		background-color: var(--accent-surface-low);
 	}
 
@@ -183,6 +180,10 @@
 		align-items: center;
 		gap: 0.25rem;
 		font-weight: 600;
+	}
+
+	.title :global(svg) {
+		flex-shrink: 0;
 	}
 
 	.title .name {
