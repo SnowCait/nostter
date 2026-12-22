@@ -17,7 +17,6 @@
 	type Pixels = { height: number; width: number; x: number; y: number };
 
 	let draft = $state<Content.Metadata>();
-	let draftPubkey: string | undefined;
 
 	let open = $state(false);
 	let url = $state('');
@@ -27,12 +26,7 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
-		} else if (
-			auth.pubkey !== undefined &&
-			auth.pubkey !== draftPubkey &&
-			profileState.profile
-		) {
-			draftPubkey = auth.pubkey;
+		} else if (auth.pubkey !== undefined && draft === undefined && profileState.profile) {
 			draft = structuredClone(profileState.profile);
 		}
 	});
