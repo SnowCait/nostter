@@ -17,7 +17,7 @@ export interface User {
 	name: string;
 	display_name: string;
 	nip05: string;
-	picture: string;
+	picture?: string;
 	banner: string;
 	website: string;
 	about: string;

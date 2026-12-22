@@ -73,20 +73,20 @@ export class ToastNotification {
 	private async getIcon(pubkey: string, picture?: string): Promise<string | undefined> {
 		const cat = picture ? parseSet4Url(picture) : undefined;
 		if (picture && !cat) {
-			const image = new Image();
-			image.src = picture;
-			try {
-				await image.decode();
-				return picture;
-			} catch {
-				// Fall back to the author's cat if the external image fails.
-			}
+			return picture;
 		}
+		let timeout: number | undefined;
 		try {
-			const canvas = await renderCat(cat ?? { seed: npubEncode(pubkey) });
-			return canvas.toDataURL();
+			return await Promise.race([
+				renderCat(cat ?? { seed: npubEncode(pubkey) }).then((canvas) => canvas.toDataURL()),
+				new Promise<undefined>((resolve) => {
+					timeout = setTimeout(resolve, 3000);
+				})
+			]);
 		} catch {
 			return undefined;
+		} finally {
+			clearTimeout(timeout);
 		}
 	}
 
