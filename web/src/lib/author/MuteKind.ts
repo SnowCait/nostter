@@ -27,7 +27,7 @@ const queues = new Map([
 	[9735, new Queue<Data>()]
 ]);
 
-let processing = false;
+const processing = new Set<number>();
 
 export type MuteKindCapabilities = Pick<Signer, 'signEvent' | 'nip04' | 'nip44'>;
 
@@ -72,12 +72,12 @@ async function save(
 		pubkey: targetPubkey
 	});
 
-	if (!processing) {
-		processing = true;
+	if (!processing.has(muteKind)) {
+		processing.add(muteKind);
 		try {
 			await publish(capabilities, muteKind, accountPubkey);
 		} finally {
-			processing = false;
+			processing.delete(muteKind);
 		}
 	}
 }
