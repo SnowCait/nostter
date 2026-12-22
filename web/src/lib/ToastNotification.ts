@@ -1,4 +1,6 @@
 import { get } from 'svelte/store';
+import { parseSet4Url, renderCat } from '@nostter/robohash';
+import { npubEncode } from 'nostr-tools/nip19';
 import type * as Nostr from 'nostr-typedef';
 import type { pubkey } from './Types';
 import type { Metadata } from './Items';
@@ -14,13 +16,13 @@ export class ToastNotification {
 		const $metadataStore = get(metadataStore);
 		const metadata = $metadataStore.get(event.pubkey);
 		if (metadata !== undefined) {
-			this.send(event);
+			void this.send(event);
 		} else {
 			this.enqueue(event);
 		}
 	}
 
-	private send(event: Nostr.Event) {
+	private async send(event: Nostr.Event) {
 		if (window.Notification === undefined || Notification.permission !== 'granted') {
 			return;
 		}
@@ -64,10 +66,28 @@ export class ToastNotification {
 			console.error('[toast notification logic error]');
 			return;
 		}
-		new Notification(`@${metadata.name}`, {
-			icon: metadata.picture,
-			body
-		});
+		const icon = await this.getIcon(event.pubkey, metadata.picture);
+		new Notification(`@${metadata.name}`, { icon, body });
+	}
+
+	private async getIcon(pubkey: string, picture?: string): Promise<string | undefined> {
+		const cat = picture ? parseSet4Url(picture) : undefined;
+		if (picture && !cat) {
+			return picture;
+		}
+		let timeout: number | undefined;
+		try {
+			return await Promise.race([
+				renderCat(cat ?? { seed: npubEncode(pubkey) }).then((canvas) => canvas.toDataURL()),
+				new Promise<undefined>((resolve) => {
+					timeout = setTimeout(resolve, 3000);
+				})
+			]);
+		} catch {
+			return undefined;
+		} finally {
+			clearTimeout(timeout);
+		}
 	}
 
 	private enqueue(event: Nostr.Event) {
@@ -87,7 +107,7 @@ export class ToastNotification {
 			return;
 		}
 		for (const event of unsentEvents) {
-			this.send(event);
+			void this.send(event);
 		}
 	}
 }

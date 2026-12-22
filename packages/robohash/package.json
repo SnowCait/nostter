@@ -1,0 +1,15 @@
+{
+	"name": "@nostter/robohash",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"license": "MIT AND CC-BY-4.0",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"lint": "prettier --check package.json README.md src && eslint src",
+		"test": "vitest run"
+	},
+	"devDependencies": {
+		"vitest": "^5.0.5"
+	}
+}

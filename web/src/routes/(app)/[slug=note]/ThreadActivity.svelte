@@ -460,7 +460,8 @@
 		text-decoration: none;
 		overflow-wrap: anywhere;
 	}
-	.profile :global(img) {
+	.profile :global(img),
+	.profile :global(canvas) {
 		flex-shrink: 0;
 	}
 	.reaction-count,

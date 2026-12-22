@@ -8,6 +8,7 @@ import { fetchMetadata } from '$lib/Api';
 import { appName } from '$lib/app';
 import { defaultRelays } from '$lib/Constants';
 import { User } from '$lib/User';
+import { robohash } from '$lib/Items';
 
 type Data = {
 	pubkey: string;
@@ -45,8 +46,8 @@ export const load: LayoutServerLoad<Data> = async ({ params, platform }) => {
 		title: `${appName} - ${metadata?.displayName ?? 'ghost'}`,
 		description: metadata?.about.replaceAll('\n', ' ') ?? ''
 	};
-	if (metadata?.picture) {
-		data.image = metadata.picture;
+	if (metadata !== undefined) {
+		data.image = metadata.picture ?? robohash(pubkey);
 	}
 	return data;
 };

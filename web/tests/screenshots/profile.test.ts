@@ -42,7 +42,9 @@ test.beforeEach(async ({ page, context }) => {
 							display_name: profile.displayName,
 							about: 'Sharing photos and notes from the mountains.',
 							website: 'https://example.com',
-							picture: `${imageOrigin}/avatar.svg`,
+							...(profile.key === ownKey
+								? { picture: `${imageOrigin}/avatar.svg` }
+								: {}),
 							banner: `${imageOrigin}/banner.svg`
 						})
 					},
@@ -121,15 +123,37 @@ for (const [index, title] of ['own-profile', 'other-profile'].entries()) {
 		await expect(page.getByRole('link', { name: 'example.com/' })).toBeVisible();
 		const post = page.getByRole('article').filter({ hasText: profile.post });
 		await expect(post).toBeInViewport();
-		await expect(post.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+		if (index === 0) {
+			await expect(post.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+		} else {
+			await expect
+				.poll(() =>
+					post
+						.locator('canvas')
+						.first()
+						.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL().length)
+				)
+				.toBeGreaterThan(1000);
+		}
 		await expect(
 			page.locator('.relationships').getByRole('link', { name: '1', exact: true })
 		).toBeVisible();
 		await expect(page.locator('main .banner img')).toHaveJSProperty('naturalWidth', 1200);
-		await expect(page.locator('main .picture img').first()).toHaveJSProperty(
-			'naturalWidth',
-			192
-		);
+		if (index === 0) {
+			await expect(page.locator('main .picture img').first()).toHaveJSProperty(
+				'naturalWidth',
+				192
+			);
+		} else {
+			await expect
+				.poll(() =>
+					page
+						.locator('main .picture canvas')
+						.first()
+						.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL().length)
+				)
+				.toBeGreaterThan(1000);
+		}
 		await page.mouse.move(0, 0);
 
 		const screen = testInfo.project.name.slice('screenshots-'.length);

@@ -150,6 +150,9 @@ export async function emojiTags(content: string, emojiTags: string[][] = []): Pr
 				}
 				try {
 					const metadata = JSON.parse(metadataEvent.content) as User;
+					if (!metadata.picture) {
+						return null;
+					}
 					const picture = new URL(metadata.picture);
 					return ['emoji', shortcode, picture.href];
 				} catch (error) {

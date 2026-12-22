@@ -61,6 +61,7 @@ jobs:
       - run: npm run lint
       - run: npm run check -w web
       - run: npm run lint -w web
+      - run: npm run lint -w @nostter/robohash
 
   unit-test:
     runs-on: ubuntu-latest
@@ -72,6 +73,7 @@ jobs:
           node-version: "24.x"
       - run: npm ci
       - run: npm test -w web
+      - run: npm test -w @nostter/robohash
 
   e2e-test:
     runs-on: ubuntu-latest

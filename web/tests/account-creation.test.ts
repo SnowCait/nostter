@@ -59,7 +59,11 @@ test('creates an account and publishes its metadata and relay list', async ({ pa
 		});
 
 		const events = await promise;
-		expect(JSON.parse(events.metadata.content)).toMatchObject({ name, display_name: name });
+		const profileMetadata = JSON.parse(events.metadata.content);
+		expect(profileMetadata).toMatchObject({ name, display_name: name });
+		expect(profileMetadata.picture).toBe(
+			`https://robohash.org/${nip19.npubEncode(pubkey)}?set=set4&size=120x120`
+		);
 		// An r tag without a marker means the relay is used for both reading and writing.
 		expect(events.relayList.tags).toContainEqual(['r', e2eRelayUrl]);
 	} finally {
