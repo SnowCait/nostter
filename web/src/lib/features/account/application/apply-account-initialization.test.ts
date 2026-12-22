@@ -12,7 +12,6 @@ import * as eventCache from '$lib/cache/Events';
 import { applyAccountInitialization } from './apply-account-initialization';
 import { prepareAccountState } from './prepare-account-state';
 import type { PreparedAccountInitialization } from './initialize-account';
-import type { User } from '../../../../routes/types';
 import { followingHashtags } from '$lib/Interest';
 import { kinds as Kind } from 'nostr-tools';
 import {
@@ -57,7 +56,7 @@ function emptyPrepared(): PreparedAccountInitialization {
 
 beforeEach(() => {
 	resetKindMute();
-	profileState.profile = { name: 'account A' } as User;
+	profileState.profile = { name: 'account A' };
 	profileState.event = event(accountA, 20, 0);
 	preferencesStore.set(Object.assign(new Preferences('{}'), { reactionEmoji: { content: 'A' } }));
 	lastReadAt.set(123);

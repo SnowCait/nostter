@@ -6,7 +6,7 @@
 	import { getMediaUploader } from '$lib/media/Uploader';
 	import { appName } from '$lib/app';
 	import { profileState, saveProfile } from '$lib/features/profile/application/profile.svelte';
-	import type { User } from '../../types';
+	import type { Content } from 'nostr-typedef';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
@@ -16,7 +16,7 @@
 
 	type Pixels = { height: number; width: number; x: number; y: number };
 
-	let draft = $state<User>();
+	let draft = $state<Content.Metadata>();
 	let draftPubkey: string | undefined;
 
 	let open = $state(false);

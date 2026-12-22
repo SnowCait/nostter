@@ -1,20 +1,20 @@
 import { kinds as Kind, type Event } from 'nostr-tools';
 import { now } from 'rx-nostr';
 import { filter, firstValueFrom } from 'rxjs';
-import type { User } from '../../../../routes/types';
+import type { Content } from 'nostr-typedef';
 import { auth } from '$lib/auth.svelte';
 import { cacheAccountEvent, storeMetadata } from '$lib/cache/Events';
 import { assertSignedEventPubkey } from '$lib/nostr/signing/assert-signed-event-pubkey';
 import { rxNostr } from '$lib/timelines/MainTimeline';
 
 class ProfileState {
-	profile = $state.raw<User>();
+	profile = $state.raw<Content.Metadata>();
 	event = $state.raw<Event>();
 }
 
 export const profileState = new ProfileState();
 
-export async function saveProfile(profile: User, pubkey: string): Promise<void> {
+export async function saveProfile(profile: Content.Metadata, pubkey: string): Promise<void> {
 	const signer = auth.signer;
 	if (signer === undefined) {
 		throw new Error('Cannot update profile without a signing session');
@@ -28,7 +28,7 @@ export async function saveProfile(profile: User, pubkey: string): Promise<void> 
 	assertSignedEventPubkey(event, pubkey);
 	await firstValueFrom(rxNostr.send(event).pipe(filter(({ ok }) => ok)));
 	storeMetadata(event);
-	profileState.profile = JSON.parse(event.content) as User;
+	profileState.profile = JSON.parse(event.content);
 	profileState.event = event;
 	await cacheAccountEvent(event);
 }

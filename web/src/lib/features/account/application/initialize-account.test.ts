@@ -5,7 +5,6 @@ import {
 	getEffectiveMuteTags,
 	resetRegularMute
 } from '$lib/features/mute/application/regular-mute-runtime.svelte';
-import type { User } from '../../../../routes/types';
 
 const { fetchRelays, fetchEvents, loadMetadata, prune } = vi.hoisted(() => ({
 	fetchRelays: vi.fn().mockResolvedValue(undefined),
@@ -50,7 +49,7 @@ beforeEach(() => {
 		]),
 		parameterizedReplaceableEvents: new Map()
 	});
-	profileState.profile = { name: 'existing' } as User;
+	profileState.profile = { name: 'existing' };
 });
 
 describe('prepareAccountInitialization', () => {
