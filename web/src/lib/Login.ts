@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import { locale } from 'svelte-i18n';
 import { authorProfile } from './stores/Author';
 import { nip19 } from 'nostr-tools';
+import { robohash } from './Items';
 import { WebStorage } from './WebStorage';
 import { rxNostr } from './timelines/MainTimeline';
 import { now } from 'rx-nostr';
@@ -25,7 +26,7 @@ import type { Signer as SigningSigner } from './nostr/signing/signer';
 import { establishBunkerConnection } from './nip46-connection';
 import { applicationRelays } from './nostr/relay/application-relays';
 
-type BasicInfoSigner = Pick<SigningSigner, 'signEvent'>;
+type BasicInfoSigner = Pick<SigningSigner, 'getPublicKey' | 'signEvent'>;
 
 async function disposeSigner(signer: SigningSigner | undefined): Promise<void> {
 	try {
@@ -39,7 +40,12 @@ export class Login {
 	public async saveBasicInfo(name: string, signer: BasicInfoSigner): Promise<void> {
 		console.debug('[relays]', rxNostr.getDefaultRelays());
 
-		const user = { name, display_name: name } as User;
+		const pubkey = await signer.getPublicKey();
+		const user = {
+			name,
+			display_name: name,
+			picture: robohash(pubkey)
+		} as User;
 		const metadataEvent = await signer.signEvent({
 			kind: 0,
 			content: JSON.stringify(user),
