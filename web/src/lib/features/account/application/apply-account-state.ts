@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { authorProfile, metadataEvent } from '$lib/stores/Author';
+import { profileState } from '$lib/features/profile/application/profile.svelte';
 import { applyCustomEmojiListSnapshot } from '$lib/author/CustomEmojis';
 import { lastReadAt } from '$lib/author/Notifications';
 import { preferencesStore } from '$lib/Preferences';
@@ -15,7 +15,7 @@ import type { PreparedAccountState } from './prepare-account-state';
 import { followingHashtags } from '$lib/Interest';
 
 export function applyAccountState(pubkey: string, state: PreparedAccountState): void {
-	metadataEvent.set(state.metadataEvent);
+	profileState.event = state.metadataEvent;
 	if (state.metadataEvent !== undefined) {
 		storeMetadata(state.metadataEvent);
 	}
@@ -26,8 +26,8 @@ export function applyAccountState(pubkey: string, state: PreparedAccountState): 
 			state.invalidMetadata.event
 		);
 	}
-	authorProfile.set(state.authorProfile);
-	console.log('[profile]', get(authorProfile));
+	profileState.profile = state.authorProfile;
+	console.log('[profile]', profileState.profile);
 
 	followingHashtags.set(state.followingHashtags);
 

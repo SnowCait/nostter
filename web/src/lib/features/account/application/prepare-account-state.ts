@@ -1,5 +1,5 @@
 import { kinds as Kind, type Event } from 'nostr-tools';
-import type { User } from '../../../../routes/types';
+import type { Content } from 'nostr-typedef';
 import { legacyBookmarkIdentifier } from '$lib/Constants';
 import { Preferences } from '$lib/Preferences';
 import {
@@ -16,7 +16,7 @@ export type PreparedAccountState = {
 	contactsTags: string[][];
 	followingHashtags: string[];
 	metadataEvent: Event | undefined;
-	authorProfile: User;
+	authorProfile: Content.Metadata;
 	invalidMetadata: { event: Event; error: unknown } | undefined;
 	customEmojiListEvent: Event | undefined;
 	bookmarkEvent: Event | undefined;
@@ -35,15 +35,15 @@ export function prepareAccountState(events: LoadedAccountEvents): PreparedAccoun
 	const { replaceableEvents, parameterizedReplaceableEvents } = events;
 
 	const metadataEvent = replaceableEvents.get(Kind.Metadata);
-	let authorProfile: User;
+	let authorProfile: Content.Metadata;
 	let invalidMetadata: PreparedAccountState['invalidMetadata'] = undefined;
 	if (metadataEvent === undefined) {
-		authorProfile = {} as User;
+		authorProfile = {};
 	} else {
 		try {
-			authorProfile = JSON.parse(metadataEvent.content) as User;
+			authorProfile = JSON.parse(metadataEvent.content);
 		} catch (error) {
-			authorProfile = {} as User;
+			authorProfile = {};
 			invalidMetadata = { event: metadataEvent, error };
 		}
 	}

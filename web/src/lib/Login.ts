@@ -1,13 +1,13 @@
 import { clearReadExclusions } from '$lib/nostr/relay/read-exclusion';
 import { get } from 'svelte/store';
 import { locale } from 'svelte-i18n';
-import { authorProfile } from './stores/Author';
+import { profileState } from './features/profile/application/profile.svelte';
 import { nip19 } from 'nostr-tools';
 import { robohash } from './Items';
 import { WebStorage } from './WebStorage';
 import { rxNostr } from './timelines/MainTimeline';
 import { now } from 'rx-nostr';
-import type { User } from '../routes/types';
+import type { Content } from 'nostr-typedef';
 import { remoteSigner } from './features/remote-signer/application/remote-signer-runtime.svelte';
 import { clearRemoteSignerSettings } from './features/remote-signer/application/remote-signer-settings';
 import { setLoginStatus, clearLoginStatus } from './stores/LoginStatus';
@@ -41,11 +41,11 @@ export class Login {
 		console.debug('[relays]', rxNostr.getDefaultRelays());
 
 		const pubkey = await signer.getPublicKey();
-		const user = {
+		const user: Content.Metadata = {
 			name,
 			display_name: name,
 			picture: robohash(pubkey)
-		} as User;
+		};
 		const metadataEvent = await signer.signEvent({
 			kind: 0,
 			content: JSON.stringify(user),
@@ -56,7 +56,8 @@ export class Login {
 		rxNostr.send(metadataEvent).subscribe((packet) => {
 			console.debug('[save metadata]', packet);
 		});
-		authorProfile.set(user);
+		profileState.profile = user;
+		profileState.event = metadataEvent;
 
 		const relayListEvent = await signer.signEvent({
 			kind: 10002,
