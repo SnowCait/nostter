@@ -11,12 +11,14 @@
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { auth } from '$lib/auth.svelte';
+	import { toast } from '$lib/components/toast';
 
 	//#region Cropper
 
 	type Pixels = { height: number; width: number; x: number; y: number };
 
 	let draft = $state<Content.Metadata>();
+	let remoteRevision = profileState.remoteRevision;
 
 	let open = $state(false);
 	let url = $state('');
@@ -26,8 +28,19 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
-		} else if (auth.pubkey !== undefined && draft === undefined && profileState.profile) {
-			draft = structuredClone(profileState.profile);
+		} else if (auth.pubkey !== undefined && profileState.profile) {
+			const latestRevision = profileState.remoteRevision;
+			if (draft === undefined) {
+				draft = structuredClone(profileState.profile);
+				remoteRevision = latestRevision;
+			} else if (remoteRevision !== latestRevision) {
+				draft = structuredClone(profileState.profile);
+				remoteRevision = latestRevision;
+				toast.add({
+					title: $_('profile.updated.title'),
+					description: $_('profile.updated.description')
+				});
+			}
 		}
 	});
 
