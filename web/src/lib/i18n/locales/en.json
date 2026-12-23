@@ -578,7 +578,7 @@
 		},
 		"lud16": "Lightning Address",
 		"about": "About Me",
-		"bot": "Automated account (some or all posts are automated)",
+		"bot": "Bot (automated account)",
 		"picture": "Picture URL",
 		"banner": "Banner URL",
 		"website": "Website URL",
