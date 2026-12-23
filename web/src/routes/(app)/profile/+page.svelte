@@ -113,6 +113,9 @@
 			// Cancelled
 			return;
 		}
+		if (draft !== pickedDraft) {
+			return;
+		}
 
 		console.debug('[profile picture cropped file]', croppedFile);
 

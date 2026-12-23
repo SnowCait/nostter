@@ -231,6 +231,21 @@ for (const scenario of [
 					await expect(page.locator('#name')).toHaveValue('remote');
 				}
 				await crop.locator('input[type=submit]').click();
+				if (scenario.update === 'during-crop') {
+					await expect(crop).toBeHidden();
+					await expect(
+						page.waitForRequest(
+							(request) =>
+								request.url() === 'https://blossom.band/media' &&
+								request.method() === 'PUT',
+							{ timeout: 1000 }
+						)
+					).rejects.toThrow();
+					await expect(page.locator(`#${scenario.field}`)).toHaveValue(
+						`https://images.example/remote-${scenario.field}.png`
+					);
+					return;
+				}
 			}
 
 			await started.promise;
