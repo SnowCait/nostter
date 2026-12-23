@@ -21,14 +21,10 @@ function wasDiscarded(): boolean | undefined {
 
 export function observePageLifecycle(
 	onEvent: (event: Event) => void,
-	onForegroundChange?: (foreground: boolean) => void
+	onForegroundChange: (foreground: boolean) => void
 ): () => void {
-	if (typeof document === 'undefined' || typeof window === 'undefined') {
-		return () => {};
-	}
-
 	let foreground = document.visibilityState === 'visible';
-	onForegroundChange?.(foreground);
+	onForegroundChange(foreground);
 	const notify = (event: Event) => {
 		let next = foreground;
 		if (event.type === 'freeze' || event.type === 'pagehide') {
@@ -43,7 +39,7 @@ export function observePageLifecycle(
 		}
 		if (next !== foreground) {
 			foreground = next;
-			onForegroundChange?.(foreground);
+			onForegroundChange(foreground);
 		}
 		// Focus is an auxiliary trigger for foreground detection only.
 		if (event.type !== 'focus') {

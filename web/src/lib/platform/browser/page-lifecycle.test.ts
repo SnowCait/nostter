@@ -77,9 +77,3 @@ it('removes listeners on cleanup', () => {
 	emit('pagehide');
 	expect(foreground.mock.calls).toEqual([[true]]);
 });
-it('can be called during SSR', () => {
-	vi.stubGlobal('document', undefined);
-	vi.stubGlobal('window', undefined);
-	expect(() => observePageLifecycle(vi.fn(), foreground)()).not.toThrow();
-	expect(foreground).not.toHaveBeenCalled();
-});

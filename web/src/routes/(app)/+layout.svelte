@@ -2,10 +2,7 @@
 	import { observePrivateNicknames } from '$lib/features/private-nicknames/application/private-nicknames.svelte';
 	import { now } from 'rx-nostr';
 	import { rxNostr } from '$lib/relay-client';
-	import {
-		restoreReadExclusions,
-		setReadExclusionsEnabled
-	} from '$lib/nostr/relay/read-exclusion';
+	import { setReadExclusionsEnabled } from '$lib/nostr/relay/read-exclusion';
 	import { WebStorage } from '$lib/WebStorage';
 	import { timeline as homeTimeline } from '$lib/timelines/HomeTimeline';
 	import Header from './Header.svelte';
@@ -130,7 +127,6 @@
 			return;
 		}
 		const visibleAt = now();
-		restoreReadExclusions();
 		for (const relay of Object.values(rxNostr.getDefaultRelays({ filter: 'read-all' }))) {
 			if (rxNostr.getRelayStatus(relay.url)?.connection === 'error') {
 				rxNostr.reconnect(relay.url);
