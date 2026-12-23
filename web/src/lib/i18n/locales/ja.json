@@ -549,6 +549,10 @@
 		"profile_menu": "プロフィールメニュー"
 	},
 	"profile": {
+		"updated": {
+			"title": "プロフィールが更新されました",
+			"description": "最新のプロフィールを反映しました。編集中の変更はリセットされました。"
+		},
 		"name": "@名前",
 		"display_name": "表示名",
 		"nip05": {

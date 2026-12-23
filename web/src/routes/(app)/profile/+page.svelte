@@ -11,12 +11,14 @@
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { auth } from '$lib/auth.svelte';
+	import { toast } from '$lib/components/toast';
 
 	//#region Cropper
 
 	type Pixels = { height: number; width: number; x: number; y: number };
 
 	let draft = $state<Content.Metadata>();
+	let remoteRevision = profileState.remoteRevision;
 
 	let open = $state(false);
 	let url = $state('');
@@ -26,8 +28,19 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
-		} else if (auth.pubkey !== undefined && draft === undefined && profileState.profile) {
-			draft = structuredClone(profileState.profile);
+		} else if (auth.pubkey !== undefined && profileState.profile) {
+			const latestRevision = profileState.remoteRevision;
+			if (draft === undefined) {
+				draft = structuredClone(profileState.profile);
+				remoteRevision = latestRevision;
+			} else if (remoteRevision !== latestRevision) {
+				draft = structuredClone(profileState.profile);
+				remoteRevision = latestRevision;
+				toast.add({
+					title: $_('profile.updated.title'),
+					description: $_('profile.updated.description')
+				});
+			}
 		}
 	});
 
@@ -88,6 +101,7 @@
 	//#endregion
 
 	async function picturePicked(files: FileList): Promise<void> {
+		const pickedDraft = draft;
 		console.log('[profile picture]', files);
 		if (files.length !== 1) {
 			console.error('[profile picture error]', files);
@@ -99,14 +113,17 @@
 			// Cancelled
 			return;
 		}
+		if (draft !== pickedDraft) {
+			return;
+		}
 
 		console.debug('[profile picture cropped file]', croppedFile);
 
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(croppedFile);
-			if (url && draft) {
-				draft.picture = url;
+			if (url && pickedDraft && draft === pickedDraft) {
+				pickedDraft.picture = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
@@ -115,6 +132,7 @@
 	}
 
 	async function bannerPicked(files: FileList): Promise<void> {
+		const pickedDraft = draft;
 		console.log('[profile banner]', files);
 		if (files.length !== 1) {
 			console.error('[profile banner error]', files);
@@ -124,8 +142,8 @@
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(file);
-			if (url && draft) {
-				draft.banner = url;
+			if (url && pickedDraft && draft === pickedDraft) {
+				pickedDraft.banner = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
