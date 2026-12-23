@@ -175,13 +175,14 @@ test('treats bot false as unchecked and removes bot true when saving unchecked',
 }) => {
 	const key = generateSecretKey();
 	const pubkey = getPublicKey(key);
+	const timestamp = Math.floor(Date.now() / 1000) - 30;
 	const relay = await Relay.connect(e2eRelayUrl);
 	try {
 		await relay.publish(
 			finalizeEvent(
 				{
 					kind: 0,
-					created_at: Math.floor(Date.now() / 1000) - 10,
+					created_at: timestamp,
 					tags: [],
 					content: JSON.stringify({ name: 'botfalse', bot: false })
 				},
@@ -199,17 +200,16 @@ test('treats bot false as unchecked and removes bot true when saving unchecked',
 		await expect(page.locator('#name')).toHaveValue('botfalse');
 		await expect(bot).not.toBeChecked();
 
-		await relay.publish(
-			finalizeEvent(
-				{
-					kind: 0,
-					created_at: Math.floor(Date.now() / 1000),
-					tags: [],
-					content: JSON.stringify({ name: 'bottrue', bot: true })
-				},
-				key
-			)
+		const external = finalizeEvent(
+			{
+				kind: 0,
+				created_at: timestamp + 10,
+				tags: [],
+				content: JSON.stringify({ name: 'bottrue', bot: true })
+			},
+			key
 		);
+		await relay.publish(external);
 		await expect(page.locator('#name')).toHaveValue('bottrue', { timeout: 15000 });
 		await expect(bot).toBeChecked();
 
@@ -217,16 +217,20 @@ test('treats bot false as unchecked and removes bot true when saving unchecked',
 		await page.locator('form.page-section input[type=submit]').click();
 		await expect(page).toHaveURL(`/${nip19.npubEncode(pubkey)}`);
 		const saved = await new Promise<import('nostr-tools').Event>((resolve, reject) => {
-			const sub = relay.subscribe([{ kinds: [0], authors: [pubkey], limit: 1 }], {
-				onevent(event) {
-					sub.close();
-					resolve(event);
-				},
-				oneose() {
-					reject(new Error('Saved profile was not found'));
+			const sub = relay.subscribe(
+				[{ kinds: [0], authors: [pubkey], since: external.created_at + 1, limit: 1 }],
+				{
+					onevent(event) {
+						sub.close();
+						resolve(event);
+					},
+					oneose() {
+						reject(new Error('Saved profile was not found'));
+					}
 				}
-			});
+			);
 		});
+		expect(saved.id).not.toBe(external.id);
 		expect(JSON.parse(saved.content)).toEqual({ name: 'bottrue' });
 	} finally {
 		relay.close();

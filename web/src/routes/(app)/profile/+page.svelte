@@ -151,6 +151,16 @@
 		}
 	}
 
+	function onBotChange(metadata: Content.Metadata) {
+		return (event: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
+			if (event.currentTarget.checked) {
+				metadata.bot = true;
+			} else {
+				delete metadata.bot;
+			}
+		};
+	}
+
 	async function save(e: SubmitEvent): Promise<void> {
 		console.log('[save metadata]', draft);
 		e.preventDefault();
@@ -276,16 +286,7 @@
 					type="checkbox"
 					id="bot"
 					checked={draft.bot === true}
-					onchange={(event) => {
-						if (draft === undefined) {
-							return;
-						}
-						if (event.currentTarget.checked) {
-							draft.bot = true;
-						} else {
-							delete draft.bot;
-						}
-					}}
+					onchange={onBotChange(draft)}
 				/>
 				{$_('profile.bot')}
 			</label>
