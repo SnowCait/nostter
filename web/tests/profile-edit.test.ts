@@ -162,3 +162,107 @@ test('loads newer account metadata into an open draft and notifies once', async 
 		relay.close();
 	}
 });
+
+for (const scenario of [
+	{ field: 'picture', update: 'during-crop' },
+	{ field: 'picture', update: 'during-upload' },
+	{ field: 'banner', update: 'during-upload' },
+	{ field: 'picture', update: 'none' },
+	{ field: 'banner', update: 'none' }
+] as const) {
+	test(`keeps ${scenario.field} upload consistent with a profile update ${scenario.update}`, async ({
+		page,
+		context
+	}) => {
+		const key = generateSecretKey();
+		const timestamp = Math.floor(Date.now() / 1000) - 30;
+		const relay = await Relay.connect(e2eRelayUrl);
+		const metadata = (name: string, created_at: number) =>
+			finalizeEvent(
+				{
+					kind: 0,
+					created_at,
+					tags: [],
+					content: JSON.stringify({
+						name,
+						picture: 'https://images.example/remote-picture.png',
+						banner: 'https://images.example/remote-banner.png'
+					})
+				},
+				key
+			);
+		const started = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const uploadedUrl = 'https://images.example/uploaded.png';
+		try {
+			await relay.publish(metadata('initial', timestamp));
+			await context.routeWebSocket('wss://**', (socket) => socket.close());
+			await context.route('https://blossom.band/media', async (route) => {
+				const method = route.request().method();
+				const headers = {
+					'access-control-allow-origin': '*',
+					'access-control-allow-methods': 'HEAD, PUT, OPTIONS',
+					'access-control-allow-headers': '*'
+				};
+				if (method === 'OPTIONS' || method === 'HEAD') {
+					await route.fulfill({ status: 200, headers });
+					return;
+				}
+				started.resolve();
+				await release.promise;
+				await route.fulfill({ status: 200, headers, json: { url: uploadedUrl } });
+			});
+			await page.addInitScript(
+				(login) => localStorage.setItem('nostter:login', login),
+				nip19.nsecEncode(key)
+			);
+			await page.goto('/profile');
+			await page.getByRole('button', { name: 'OK', exact: true }).click();
+			await expect(page.locator('#name')).toHaveValue('initial');
+			await page
+				.locator(`.${scenario.field} input[type=file]`)
+				.setInputFiles('tests/screenshots/fixtures/avatar.svg');
+
+			if (scenario.field === 'picture') {
+				const crop = page.locator('dialog[open]');
+				await expect(crop).toBeVisible();
+				if (scenario.update === 'during-crop') {
+					await relay.publish(metadata('remote', timestamp + 10));
+					await expect(page.locator('#name')).toHaveValue('remote');
+				}
+				await crop.locator('input[type=submit]').click();
+			}
+
+			await started.promise;
+			if (scenario.update === 'during-upload') {
+				await relay.publish(metadata('remote', timestamp + 10));
+				await expect(page.locator('#name')).toHaveValue('remote');
+			}
+
+			const response = page.waitForResponse(
+				(result) =>
+					result.url() === 'https://blossom.band/media' &&
+					result.request().method() === 'PUT'
+			);
+			release.resolve();
+			await response;
+			if (scenario.update === 'none') {
+				await expect(page.locator(`#${scenario.field}`)).toHaveValue(uploadedUrl);
+			} else {
+				// Let the completed response pass through the uploader and Svelte's render cycle.
+				await page.evaluate(
+					() =>
+						new Promise((resolve) =>
+							requestAnimationFrame(() => requestAnimationFrame(resolve))
+						)
+				);
+				await expect(page.locator(`#${scenario.field}`)).toHaveValue(
+					`https://images.example/remote-${scenario.field}.png`
+				);
+			}
+		} finally {
+			release.resolve();
+			relay.close();
+		}
+	});
+}

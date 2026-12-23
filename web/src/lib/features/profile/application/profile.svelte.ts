@@ -19,14 +19,18 @@ class ProfileState {
 		if (event.pubkey !== auth.pubkey || !shouldReplaceCurrentEvent(event, this.event)) {
 			return;
 		}
-		let profile: Content.Metadata;
+		let profile: unknown;
 		try {
 			profile = JSON.parse(event.content);
 		} catch (error) {
 			console.warn('[invalid profile metadata]', error, event);
 			return;
 		}
-		this.profile = profile;
+		if (profile === null || typeof profile !== 'object' || Array.isArray(profile)) {
+			console.warn('[invalid profile metadata]', event);
+			return;
+		}
+		this.profile = profile as Content.Metadata;
 		this.event = event;
 		if (remote && !pendingEvents.has(event.id)) {
 			this.remoteRevision++;

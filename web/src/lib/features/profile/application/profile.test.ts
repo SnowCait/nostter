@@ -63,6 +63,30 @@ describe('profile events', () => {
 		}
 	});
 
+	it.each(['null', '[]', '"text"', '42', 'true', 'false'])(
+		'ignores non-object metadata %s',
+		(content) => {
+			const invalid = { ...event('b', 2), content };
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				profileState.applyEvent(invalid, true);
+				expect(profileState.event).toEqual(event('a', 1));
+				expect(profileState.profile).toEqual({ name: 'old' });
+				expect(profileState.remoteRevision).toBe(0);
+			} finally {
+				warn.mockRestore();
+			}
+		}
+	);
+
+	it('preserves empty strings and unknown nested fields in valid metadata', () => {
+		const latest = { ...event('b', 2), content: '{"name":"","custom":{"values":[1,true]}}' };
+		profileState.applyEvent(latest, true);
+		expect(profileState.profile).toEqual({ name: '', custom: { values: [1, true] } });
+		expect(profileState.event).toBe(latest);
+		expect(profileState.remoteRevision).toBe(1);
+	});
+
 	it('does not classify a local event echoed before its acknowledgement as remote', async () => {
 		const signed = event('b', 2);
 		const acknowledgements = new Subject<{ ok: boolean }>();

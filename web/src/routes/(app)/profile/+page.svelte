@@ -101,6 +101,7 @@
 	//#endregion
 
 	async function picturePicked(files: FileList): Promise<void> {
+		const pickedDraft = draft;
 		console.log('[profile picture]', files);
 		if (files.length !== 1) {
 			console.error('[profile picture error]', files);
@@ -118,8 +119,8 @@
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(croppedFile);
-			if (url && draft) {
-				draft.picture = url;
+			if (url && pickedDraft && draft === pickedDraft) {
+				pickedDraft.picture = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
@@ -128,6 +129,7 @@
 	}
 
 	async function bannerPicked(files: FileList): Promise<void> {
+		const pickedDraft = draft;
 		console.log('[profile banner]', files);
 		if (files.length !== 1) {
 			console.error('[profile banner error]', files);
@@ -137,8 +139,8 @@
 		try {
 			const media = getMediaUploader();
 			const { url } = await media.upload(file);
-			if (url && draft) {
-				draft.banner = url;
+			if (url && pickedDraft && draft === pickedDraft) {
+				pickedDraft.banner = url;
 			}
 		} catch (error) {
 			console.error('[media upload error]', error);
