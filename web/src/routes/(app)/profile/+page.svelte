@@ -270,6 +270,26 @@
 			<label for="about">{$_('profile.about')}</label>
 			<textarea id="about" bind:value={draft.about}></textarea>
 		</div>
+		<div class="bot">
+			<label for="bot">
+				<input
+					type="checkbox"
+					id="bot"
+					checked={draft.bot === true}
+					onchange={(event) => {
+						if (draft === undefined) {
+							return;
+						}
+						if (event.currentTarget.checked) {
+							draft.bot = true;
+						} else {
+							delete draft.bot;
+						}
+					}}
+				/>
+				{$_('profile.bot')}
+			</label>
+		</div>
 		{#if auth.signer !== undefined}
 			<div>
 				<input type="submit" value={$_('profile.save')} />
