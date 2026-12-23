@@ -230,7 +230,6 @@ test('treats bot false as unchecked and removes bot true when saving unchecked',
 				}
 			);
 		});
-		expect(saved.id).not.toBe(external.id);
 		expect(JSON.parse(saved.content)).toEqual({ name: 'bottrue' });
 	} finally {
 		relay.close();

@@ -151,16 +151,6 @@
 		}
 	}
 
-	function onBotChange(metadata: Content.Metadata) {
-		return (event: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
-			if (event.currentTarget.checked) {
-				metadata.bot = true;
-			} else {
-				delete metadata.bot;
-			}
-		};
-	}
-
 	async function save(e: SubmitEvent): Promise<void> {
 		console.log('[save metadata]', draft);
 		e.preventDefault();
@@ -193,6 +183,7 @@
 <h1>{$_('pages.profile_edit')}</h1>
 
 {#if draft}
+	{@const currentDraft = draft}
 	<ModalDialog bind:open onclose={close}>
 		<div class="crop">
 			<Cropper image={url} aspect={1} maxZoom={10} oncropcomplete={onCropComplete} />
@@ -286,7 +277,13 @@
 					type="checkbox"
 					id="bot"
 					checked={draft.bot === true}
-					onchange={onBotChange(draft)}
+					onchange={(event) => {
+						if (event.currentTarget.checked) {
+							currentDraft.bot = true;
+						} else {
+							delete currentDraft.bot;
+						}
+					}}
 				/>
 				{$_('profile.bot')}
 			</label>
