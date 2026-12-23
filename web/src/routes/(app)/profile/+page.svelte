@@ -183,6 +183,7 @@
 <h1>{$_('pages.profile_edit')}</h1>
 
 {#if draft}
+	{@const currentDraft = draft}
 	<ModalDialog bind:open onclose={close}>
 		<div class="crop">
 			<Cropper image={url} aspect={1} maxZoom={10} oncropcomplete={onCropComplete} />
@@ -269,6 +270,23 @@
 		<div class="about">
 			<label for="about">{$_('profile.about')}</label>
 			<textarea id="about" bind:value={draft.about}></textarea>
+		</div>
+		<div class="bot">
+			<label for="bot">
+				<input
+					type="checkbox"
+					id="bot"
+					checked={draft.bot === true}
+					onchange={(event) => {
+						if (event.currentTarget.checked) {
+							currentDraft.bot = true;
+						} else {
+							delete currentDraft.bot;
+						}
+					}}
+				/>
+				{$_('profile.bot')}
+			</label>
 		</div>
 		{#if auth.signer !== undefined}
 			<div>
