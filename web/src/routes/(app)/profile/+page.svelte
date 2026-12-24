@@ -189,7 +189,7 @@
 
 {#if draft}
 	{@const currentDraft = draft}
-	{#if metadata?.event.kind === 0 && metadata.content === undefined}
+	{#if metadata !== undefined && metadata.content === undefined}
 		<aside class="invalid-profile" role="alert">
 			<p>{$_('profile.invalid.title')}</p>
 			<p>{$_('profile.invalid.description')}</p>
