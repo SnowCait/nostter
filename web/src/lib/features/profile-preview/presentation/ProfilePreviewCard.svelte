@@ -69,8 +69,11 @@
 				<span>{alternativeName(pubkey)}</span>
 			{/if}
 		</span>
+		{#if metadata?.content?.bot === true}
+			<span class="label">Bot</span>
+		{/if}
 		{#if followsAccount}
-			<span class="follows-account">{$_('follow.follows_you')}</span>
+			<span class="label">{$_('follow.follows_you')}</span>
 		{/if}
 	</div>
 	{#if metadata !== undefined}
@@ -133,7 +136,7 @@
 		color: var(--accent-gray);
 	}
 
-	.follows-account {
+	.label {
 		flex: none;
 		padding: 0 0.375rem;
 		border-radius: 0.25rem;

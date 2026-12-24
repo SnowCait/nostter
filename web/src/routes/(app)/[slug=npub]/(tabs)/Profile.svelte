@@ -183,6 +183,9 @@
 					<span>{alternativeName(pubkey)}</span>
 				{/if}
 			</div>
+			{#if user?.bot === true}
+				<p class="label">Bot</p>
+			{/if}
 			{#if followsAccount}
 				<p class="label">{$_('follow.follows_you')}</p>
 			{/if}
@@ -299,6 +302,7 @@
 
 	.user-name-wrapper {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: center;
 	}
@@ -333,9 +337,17 @@
 
 	.user-name {
 		display: flex;
+		min-width: 0;
+		overflow-wrap: anywhere;
 		color: gray;
 		font-size: 1em;
 		font-weight: 400;
+	}
+
+	.user-name-wrapper .label {
+		flex: none;
+		margin: 0;
+		white-space: nowrap;
 	}
 
 	.about {

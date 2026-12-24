@@ -239,6 +239,7 @@ export interface MetadataContent {
 	about: string;
 	lud06: string;
 	lud16: string;
+	bot?: boolean;
 }
 
 export function robohash(pubkey: string, size = 120): string {
