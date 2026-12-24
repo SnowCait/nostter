@@ -302,7 +302,6 @@
 
 	.user-name-wrapper {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: center;
 	}
@@ -337,8 +336,6 @@
 
 	.user-name {
 		display: flex;
-		min-width: 0;
-		overflow-wrap: anywhere;
 		color: gray;
 		font-size: 1em;
 		font-weight: 400;
@@ -346,7 +343,6 @@
 
 	.user-name-wrapper .label {
 		flex: none;
-		margin: 0;
 		white-space: nowrap;
 	}
 

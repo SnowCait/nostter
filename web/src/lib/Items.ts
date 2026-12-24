@@ -1,4 +1,5 @@
 import { nip57, type Event, nip19 } from 'nostr-tools';
+import type { Content } from 'nostr-typedef';
 import { decode, type DecodedInvoice } from 'light-bolt11-decoder';
 import type { pubkey } from './Types';
 import { filterTags } from './EventHelper';
@@ -96,7 +97,7 @@ export class ZapEventItem extends EventItem {
 }
 
 export class Metadata implements Item {
-	public readonly content: MetadataContent | undefined;
+	public readonly content: Content.Metadata | undefined;
 	private _zapUrl: URL | null | undefined;
 	private static readonly placeholderCache = new Map<pubkey, Metadata>();
 	constructor(public readonly event: Event) {
@@ -227,19 +228,6 @@ export class Metadata implements Item {
 			return url;
 		}
 	}
-}
-
-export interface MetadataContent {
-	name: string;
-	display_name: string;
-	nip05: string;
-	picture?: string;
-	banner: string;
-	website: string;
-	about: string;
-	lud06: string;
-	lud16: string;
-	bot?: boolean;
 }
 
 export function robohash(pubkey: string, size = 120): string {

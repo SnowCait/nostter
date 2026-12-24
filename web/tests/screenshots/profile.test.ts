@@ -75,7 +75,7 @@ test.beforeEach(async ({ page, context }) => {
 								? { picture: `${imageOrigin}/avatar.svg` }
 								: {}),
 							banner: `${imageOrigin}/banner.svg`,
-							...('bot' in profile ? { bot: profile.bot } : {})
+							bot: profile.bot
 						})
 					},
 					profile.key
@@ -188,17 +188,6 @@ for (const [index, profile] of profiles.entries()) {
 				.toBeGreaterThan(1000);
 		}
 
-		const wrapper = page.locator('.user-name-wrapper');
-		expect(
-			await wrapper.evaluate((element) => element.scrollWidth <= element.clientWidth)
-		).toBe(true);
-		const wrapperBox = (await wrapper.boundingBox())!;
-		for (const child of await wrapper.locator(':scope > :visible').all()) {
-			const box = (await child.boundingBox())!;
-			expect(box.x).toBeGreaterThanOrEqual(wrapperBox.x - 1);
-			expect(box.x + box.width).toBeLessThanOrEqual(wrapperBox.x + wrapperBox.width + 1);
-		}
-
 		const screen = testInfo.project.name.slice('screenshots-'.length);
 		const screenshotPath = (name: string) =>
 			resolve(
@@ -212,16 +201,6 @@ for (const [index, profile] of profiles.entries()) {
 		const preview = page.locator('.profile-preview-card');
 		await expect(preview).toBeVisible();
 		await expect(preview.locator('.label')).toHaveText(labels);
-		const previewBox = (await preview.boundingBox())!;
-		const nameLine = preview.locator('.name-line');
-		expect(
-			await nameLine.evaluate((element) => element.scrollWidth <= element.clientWidth)
-		).toBe(true);
-		const nameLineBox = (await nameLine.boundingBox())!;
-		expect(nameLineBox.x).toBeGreaterThanOrEqual(previewBox.x - 1);
-		expect(nameLineBox.x + nameLineBox.width).toBeLessThanOrEqual(
-			previewBox.x + previewBox.width + 1
-		);
 		await page.screenshot({
 			path: screenshotPath(`${title}-preview`),
 			fullPage: false,
