@@ -8,6 +8,7 @@
 	import EmojifiedContent from '$lib/components/EmojifiedContent.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
 	import NostrAddress from '$lib/components/NostrAddress.svelte';
+	import ProfileStatusLabel from '$lib/components/ProfileStatusLabel.svelte';
 	import ProfileIcon from '$lib/components/profile/ProfileIcon.svelte';
 	import ProfileName from '$lib/components/profile/ProfileName.svelte';
 	import { observeFollowList } from '$lib/features/follow-list/application/observe-follow-list';
@@ -70,10 +71,10 @@
 			{/if}
 		</span>
 		{#if metadata?.content?.bot === true}
-			<span class="label">Bot</span>
+			<ProfileStatusLabel>Bot</ProfileStatusLabel>
 		{/if}
 		{#if followsAccount}
-			<span class="label">{$_('follow.follows_you')}</span>
+			<ProfileStatusLabel>{$_('follow.follows_you')}</ProfileStatusLabel>
 		{/if}
 	</div>
 	{#if metadata !== undefined}
@@ -136,14 +137,8 @@
 		color: var(--accent-gray);
 	}
 
-	.label {
+	.name-line > :global(.label) {
 		flex: none;
-		padding: 0 0.375rem;
-		border-radius: 0.25rem;
-		background-color: var(--accent-surface);
-		color: var(--accent-gray);
-		font-size: 0.75rem;
-		white-space: nowrap;
 	}
 
 	.nip05 {

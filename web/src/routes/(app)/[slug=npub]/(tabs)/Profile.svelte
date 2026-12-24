@@ -18,6 +18,7 @@
 	import ExternalLink from '$lib/components/ExternalLink.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
 	import NostrAddress from '$lib/components/NostrAddress.svelte';
+	import ProfileStatusLabel from '$lib/components/ProfileStatusLabel.svelte';
 	import UserStatusEditor from '$lib/components/UserStatusFull.svelte';
 	import ReplaceableEventsJson from '$lib/components/ReplaceableEventsJson.svelte';
 	import Content from '$lib/components/Content.svelte';
@@ -184,10 +185,10 @@
 				{/if}
 			</div>
 			{#if user?.bot === true}
-				<p class="label">Bot</p>
+				<ProfileStatusLabel>Bot</ProfileStatusLabel>
 			{/if}
 			{#if followsAccount}
-				<p class="label">{$_('follow.follows_you')}</p>
+				<ProfileStatusLabel>{$_('follow.follows_you')}</ProfileStatusLabel>
 			{/if}
 			{#if pubkey !== undefined}
 				<Nip21QrcodeButton identifier={npubEncode(pubkey)} />
@@ -341,9 +342,8 @@
 		font-weight: 400;
 	}
 
-	.user-name-wrapper .label {
+	.user-name-wrapper > :global(.label) {
 		flex: none;
-		white-space: nowrap;
 	}
 
 	.about {

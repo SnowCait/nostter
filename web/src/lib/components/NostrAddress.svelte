@@ -158,6 +158,16 @@
 		white-space: nowrap;
 	}
 
+	.label {
+		padding: 0.3rem;
+		background-color: var(--accent-surface);
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--accent);
+		border-radius: 0.25rem;
+		line-height: 1;
+	}
+
 	.diagnostics {
 		width: min(28rem, calc(100vw - 2rem));
 		max-height: calc(100dvh - 2rem);

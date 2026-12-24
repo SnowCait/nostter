@@ -532,8 +532,13 @@
 
 	.field .label {
 		display: block;
+		padding: 0.3rem;
+		background-color: var(--accent-surface);
 		font-size: 0.85rem;
+		font-weight: 600;
 		color: var(--accent);
+		border-radius: 0.25rem;
+		line-height: 1;
 		margin-bottom: 0.25rem;
 	}
 
