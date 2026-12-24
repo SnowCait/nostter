@@ -23,14 +23,21 @@ export const authorChannelsEventStore: Writable<Nostr.Event | undefined> = writa
 // <event.id, event>
 export const cachedEvents = new Map<id, Nostr.Event>();
 
-export function storeMetadata(event: Nostr.Event): void {
+function acceptMetadata(event: Nostr.Event): Metadata | undefined {
 	const $metadataStore = get(metadataStore);
 	const cache = $metadataStore.get(event.pubkey);
-	if (shouldReplaceCurrentEvent(event, cache?.event)) {
-		const metadata = new Metadata(event);
-		$metadataStore.set(metadata.event.pubkey, metadata);
-		metadataStore.set($metadataStore);
+	if (!shouldReplaceCurrentEvent(event, cache?.event)) {
+		return undefined;
+	}
+	const metadata = new Metadata(event);
+	$metadataStore.set(metadata.event.pubkey, metadata);
+	metadataStore.set($metadataStore);
+	return metadata;
+}
 
+export function storeMetadata(event: Nostr.Event): void {
+	const metadata = acceptMetadata(event);
+	if (metadata !== undefined) {
 		const toast = new ToastNotification();
 		toast.dequeue(metadata);
 	}
@@ -68,14 +75,9 @@ export function cacheFolloweeReplaceableEvent(event: Nostr.Event): void {
 
 export async function loadFolloweesMetadataCache(pubkeys: string[]): Promise<void> {
 	const eventsMap = await followeeEventCache.getLatest(Kind.Metadata, pubkeys);
-	const $metadataStore = get(metadataStore);
-	for (const [pubkey, event] of eventsMap) {
-		const cache = $metadataStore.get(pubkey);
-		if (shouldReplaceCurrentEvent(event, cache?.event)) {
-			$metadataStore.set(pubkey, new Metadata(event));
-		}
+	for (const event of eventsMap.values()) {
+		acceptMetadata(event);
 	}
-	metadataStore.set($metadataStore);
 }
 
 export async function pruneFolloweeReplaceableEventsCache(pubkeys: string[]): Promise<void> {

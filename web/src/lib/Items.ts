@@ -101,11 +101,18 @@ export class Metadata implements Item {
 	private _zapUrl: URL | null | undefined;
 	private static readonly placeholderCache = new Map<pubkey, Metadata>();
 	constructor(public readonly event: Event) {
+		let content: unknown;
 		try {
-			this.content = JSON.parse(event.content);
+			content = JSON.parse(event.content);
 		} catch (error) {
 			console.warn('[invalid metadata item]', error, event);
+			return;
 		}
+		if (content === null || typeof content !== 'object' || Array.isArray(content)) {
+			console.warn('[invalid metadata item]', event);
+			return;
+		}
+		this.content = content as Content.Metadata;
 	}
 
 	// For pubkeys whose kind 0 is missing; names fall back to npub

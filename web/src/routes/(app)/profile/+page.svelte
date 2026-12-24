@@ -7,18 +7,22 @@
 	import { appName } from '$lib/app';
 	import { profileState, saveProfile } from '$lib/features/profile/application/profile.svelte';
 	import type { Content } from 'nostr-typedef';
+	import { metadataStore } from '$lib/cache/Events';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { auth } from '$lib/auth.svelte';
 	import { toast } from '$lib/components/toast';
+	import { copy } from '$lib/components/clipboard';
 
 	//#region Cropper
 
 	type Pixels = { height: number; width: number; x: number; y: number };
 
 	let draft = $state<Content.Metadata>();
+	let draftPubkey: string | undefined;
 	let remoteRevision = profileState.remoteRevision;
+	let metadata = $derived($metadataStore.get(auth.pubkey ?? ''));
 
 	let open = $state(false);
 	let url = $state('');
@@ -28,13 +32,17 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
-		} else if (auth.pubkey !== undefined && profileState.profile) {
+		} else if (auth.pubkey !== undefined) {
 			const latestRevision = profileState.remoteRevision;
-			if (draft === undefined) {
-				draft = structuredClone(profileState.profile);
+			if (draftPubkey !== auth.pubkey) {
+				draft = structuredClone(metadata?.content ?? {});
+				draftPubkey = auth.pubkey;
+				remoteRevision = latestRevision;
+			} else if (draft === undefined) {
+				draft = structuredClone(metadata?.content ?? {});
 				remoteRevision = latestRevision;
 			} else if (remoteRevision !== latestRevision) {
-				draft = structuredClone(profileState.profile);
+				draft = structuredClone(metadata?.content ?? {});
 				remoteRevision = latestRevision;
 				toast.add({
 					title: $_('profile.updated.title'),
@@ -184,6 +192,19 @@
 
 {#if draft}
 	{@const currentDraft = draft}
+	{#if metadata?.event.kind === 0 && metadata.content === undefined}
+		<aside class="invalid-profile" role="alert">
+			<p>{$_('profile.invalid.title')}</p>
+			<p>{$_('profile.invalid.description')}</p>
+			<details>
+				<summary>{$_('profile.invalid.details')}</summary>
+				<button type="button" onclick={() => copy(metadata.event.content)}>
+					{$_('profile.invalid.copy')}
+				</button>
+				<pre>{metadata.event.content}</pre>
+			</details>
+		</aside>
+	{/if}
 	<ModalDialog bind:open onclose={close}>
 		<div class="crop">
 			<Cropper image={url} aspect={1} maxZoom={10} oncropcomplete={onCropComplete} />
@@ -329,6 +350,19 @@
 	textarea {
 		height: 20rem;
 		border: var(--default-border);
+	}
+
+	.invalid-profile {
+		padding: 1rem;
+		border: var(--default-border);
+	}
+
+	.invalid-profile pre {
+		max-width: 100%;
+		max-height: 20rem;
+		overflow: auto;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	img {

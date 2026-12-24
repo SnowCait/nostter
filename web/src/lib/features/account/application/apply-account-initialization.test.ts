@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { Event } from 'nostr-tools';
 import { Preferences, preferencesStore } from '$lib/Preferences';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
 import { customEmojiListEvent, customEmojiTags } from '$lib/author/CustomEmojis';
 import { lastReadAt } from '$lib/author/Notifications';
 import { bookmarkEvent, legacyBookmarkEvent } from '$lib/author/Bookmark.svelte';
 import { profileBadgesEvent } from '$lib/author/ProfileBadges';
 import { pinnedNotes } from '$lib/features/pinned-notes/application/pinned-notes-runtime.svelte';
 import * as eventCache from '$lib/cache/Events';
+import { metadataStore } from '$lib/cache/Events';
 import { applyAccountInitialization } from './apply-account-initialization';
 import { prepareAccountState } from './prepare-account-state';
 import type { PreparedAccountInitialization } from './initialize-account';
@@ -56,8 +56,7 @@ function emptyPrepared(): PreparedAccountInitialization {
 
 beforeEach(() => {
 	resetKindMute();
-	profileState.profile = { name: 'account A' };
-	profileState.event = event(accountA, 20, 0);
+	metadataStore.set(new Map());
 	preferencesStore.set(Object.assign(new Preferences('{}'), { reactionEmoji: { content: 'A' } }));
 	lastReadAt.set(123);
 	customEmojiListEvent.set(event(accountA, 21, 10030));
@@ -102,8 +101,7 @@ describe('applyAccountInitialization snapshot', () => {
 	it('replaces previous account event state with defaults for an empty account', () => {
 		applyAccountInitialization(accountB, emptyPrepared());
 
-		expect(profileState.event).toBeUndefined();
-		expect(profileState.profile).toEqual({});
+		expect(get(metadataStore).has(accountB)).toBe(false);
 		expect(get(preferencesStore)).toEqual(new Preferences('{}'));
 		expect(get(lastReadAt)).toBe(0);
 		expect(get(customEmojiListEvent)).toBeUndefined();
@@ -149,27 +147,24 @@ describe('applyAccountInitialization snapshot', () => {
 		expect(get(followingHashtags)).toEqual([]);
 	});
 
-	it('publishes invalid metadata and replaces the previous account profile with an empty profile', () => {
+	it('stores the latest invalid account metadata event as the canonical metadata', () => {
 		const invalidMetadata = { ...event(accountB, 30, 0), content: '{' };
 		const prepared = emptyPrepared();
 		prepared.accountState = prepareAccountState({
 			replaceableEvents: new Map([[0, invalidMetadata]]),
 			parameterizedReplaceableEvents: new Map()
 		});
-		const storeMetadata = vi.spyOn(eventCache, 'storeMetadata').mockImplementation(() => {});
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		applyAccountInitialization(accountB, prepared);
 
-		expect(profileState.event).toBe(invalidMetadata);
-		expect(profileState.profile).toEqual({});
+		expect(get(metadataStore).get(accountB)?.event).toBe(invalidMetadata);
+		expect(get(metadataStore).get(accountB)?.content).toBeUndefined();
 		expect(warn).toHaveBeenCalledWith(
-			'[invalid metadata]',
+			'[invalid metadata item]',
 			expect.any(SyntaxError),
 			invalidMetadata
 		);
-		expect(storeMetadata).toHaveBeenCalledWith(invalidMetadata);
-		storeMetadata.mockRestore();
 		warn.mockRestore();
 	});
 });

@@ -1,9 +1,9 @@
 import { clearReadExclusions } from '$lib/nostr/relay/read-exclusion';
 import { get } from 'svelte/store';
 import { locale } from 'svelte-i18n';
-import { profileState } from './features/profile/application/profile.svelte';
 import { nip19 } from 'nostr-tools';
 import { robohash } from './Items';
+import { storeMetadata } from './cache/Events';
 import { WebStorage } from './WebStorage';
 import { rxNostr } from './timelines/MainTimeline';
 import { now } from 'rx-nostr';
@@ -56,8 +56,7 @@ export class Login {
 		rxNostr.send(metadataEvent).subscribe((packet) => {
 			console.debug('[save metadata]', packet);
 		});
-		profileState.profile = user;
-		profileState.event = metadataEvent;
+		storeMetadata(metadataEvent);
 
 		const relayListEvent = await signer.signEvent({
 			kind: 10002,

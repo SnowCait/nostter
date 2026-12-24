@@ -82,6 +82,155 @@ test('keeps edits private until saving and preserves metadata and tags', async (
 	}
 });
 
+test('loads the profile from followee cache when the account cache is partial', async ({
+	page,
+	context
+}) => {
+	const key = new Uint8Array(32).fill(83);
+	const pubkey = getPublicKey(key);
+	const metadata = finalizeEvent(
+		{
+			kind: 0,
+			created_at: Math.floor(Date.now() / 1000),
+			tags: [],
+			content: JSON.stringify({ name: 'cached-profile', display_name: 'Cached Profile' })
+		},
+		key
+	);
+	const readMarker = finalizeEvent(
+		{
+			kind: 30078,
+			created_at: Math.floor(Date.now() / 1000),
+			tags: [['d', 'nostter-read']],
+			content: ''
+		},
+		key
+	);
+	await context.routeWebSocket('wss://**', (socket) => socket.close());
+	await page.addInitScript(
+		(login) => localStorage.setItem('nostter:login', login),
+		nip19.nsecEncode(key)
+	);
+	await page.goto('/home');
+	await page.getByRole('button', { name: 'OK', exact: true }).click();
+	await expect(page.getByRole('banner')).toBeVisible();
+	await page.evaluate(
+		({ pubkey, metadata, readMarker }) =>
+			new Promise<void>((resolve, reject) => {
+				const request = indexedDB.open('cache');
+				request.onerror = () => reject(request.error);
+				request.onsuccess = () => {
+					const db = request.result;
+					try {
+						const transaction = db.transaction(
+							['events', 'accountAddressableEvents', 'followeeReplaceableEvents'],
+							'readwrite'
+						);
+						transaction.objectStore('events').clear();
+						const accountCache = transaction.objectStore('accountAddressableEvents');
+						accountCache.clear();
+						accountCache.put({
+							pubkey,
+							kind: 30078,
+							identifier: 'nostter-read',
+							event: readMarker
+						});
+						transaction.objectStore('followeeReplaceableEvents').put(metadata);
+						transaction.oncomplete = () => {
+							db.close();
+							resolve();
+						};
+						transaction.onerror = () => reject(transaction.error);
+					} catch (error) {
+						db.close();
+						reject(error);
+					}
+				};
+			}),
+		{ pubkey, metadata, readMarker }
+	);
+
+	await page.reload();
+	await page.getByRole('navigation').getByRole('link', { name: 'Profile', exact: true }).click();
+	await page.getByRole('link', { name: 'Edit profile' }).click();
+	await expect(page.locator('#name')).toHaveValue('cached-profile');
+	await expect(page.locator('#display-name')).toHaveValue('Cached Profile');
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('shows, copies, and replaces invalid profile content while preserving event tags', async ({
+	page,
+	context
+}) => {
+	const key = generateSecretKey();
+	const pubkey = getPublicKey(key);
+	const timestamp = Math.floor(Date.now() / 1000) - 30;
+	const invalidContent = '{this profile data is not JSON';
+	const tags = [['client', 'invalid-profile']];
+	const relay = await Relay.connect(e2eRelayUrl);
+	try {
+		await relay.publish(
+			finalizeEvent(
+				{
+					kind: 0,
+					created_at: timestamp,
+					tags: [['client', 'older-valid']],
+					content: JSON.stringify({ name: 'older profile' })
+				},
+				key
+			)
+		);
+		await relay.publish(
+			finalizeEvent(
+				{
+					kind: 0,
+					created_at: timestamp + 1,
+					tags,
+					content: invalidContent
+				},
+				key
+			)
+		);
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await context.routeWebSocket('wss://**', (socket) => socket.close());
+		await page.addInitScript(
+			(login) => localStorage.setItem('nostter:login', login),
+			nip19.nsecEncode(key)
+		);
+		await page.goto('/profile');
+		await page.getByRole('button', { name: 'OK', exact: true }).click();
+		await expect(page.getByRole('alert')).toContainText('The profile data is invalid.');
+		await expect(page.locator('#name')).toHaveValue('');
+		const details = page.locator('.invalid-profile details');
+		await expect(details.locator('pre')).toHaveCount(0);
+		await details.locator('summary').click();
+		await expect(details.locator('pre')).toHaveText(invalidContent);
+		await details.getByRole('button', { name: 'Copy original content' }).click();
+		await expect
+			.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+			.toBe(invalidContent);
+
+		await page.locator('#name').fill('recovered');
+		await page.locator('form.page-section input[type=submit]').click();
+		await expect(page).toHaveURL(`/${nip19.npubEncode(pubkey)}`);
+		const saved = await new Promise<import('nostr-tools').Event>((resolve, reject) => {
+			const sub = relay.subscribe([{ kinds: [0], authors: [pubkey], since: timestamp + 2 }], {
+				onevent(event) {
+					sub.close();
+					resolve(event);
+				},
+				oneose() {
+					reject(new Error('Recovered profile was not found'));
+				}
+			});
+		});
+		expect(JSON.parse(saved.content)).toEqual({ name: 'recovered' });
+		expect(saved.tags).toEqual(tags);
+	} finally {
+		relay.close();
+	}
+});
+
 test('loads newer account metadata into an open draft and notifies once', async ({
 	page,
 	context

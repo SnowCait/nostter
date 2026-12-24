@@ -60,7 +60,6 @@ import { updateBlossomServerList } from '$lib/author/BlossomServerList.svelte';
 import { createListContentDecrypter } from '$lib/List';
 import { auth } from '$lib/auth.svelte';
 import { isNotifiedEvent } from '$lib/features/notifications/application/is-notified-event';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
 
 const maxTimelineLength = minTimelineLength * 2;
 const maxOlderInFlight = 2;
@@ -109,9 +108,6 @@ export class HomeTimeline extends NewTimeline {
 			tap(({ event }) => console.debug('[author event]', event.kind, event)),
 			share()
 		);
-		replaceable$.pipe(filterByKind(Kind.Metadata)).subscribe(({ event }) => {
-			profileState.applyEvent(event, true);
-		});
 		replaceable$.pipe(filterByKind(Kind.Contacts)).subscribe(({ event }) => {
 			updateFolloweesStore(event.tags);
 			this.subscribe();

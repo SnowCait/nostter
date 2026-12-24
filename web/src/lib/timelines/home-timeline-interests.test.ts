@@ -50,7 +50,6 @@ vi.mock('$lib/auth.svelte', () => ({
 
 import { HomeTimeline } from './HomeTimeline';
 import { followingHashtags } from '$lib/Interest';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
 
 function interests(tags: string[][]): Nostr.Event {
 	return {
@@ -90,7 +89,6 @@ describe('HomeTimeline InterestsList refresh', () => {
 		expect(filters).toContainEqual(expect.objectContaining({ '#t': ['nostr', 'bitcoin'] }));
 	});
 });
-
 describe('HomeTimeline regular mute refresh', () => {
 	it('forwards a cache accepted kind 10000 event to the mute runtime', async () => {
 		const packets = new Subject<{ event: Nostr.Event; from: string }>();
@@ -126,39 +124,5 @@ describe('HomeTimeline kind mute refresh', () => {
 		write.resolve(true);
 		await forwarded.promise;
 		expect(mocks.ingestRemoteKindMute).toHaveBeenCalledWith('a'.repeat(64), event, undefined);
-	});
-});
-
-describe('HomeTimeline profile refresh', () => {
-	it('applies a newer account metadata event after it is accepted by the cache', async () => {
-		const packets = new Subject<{ event: Nostr.Event; from: string }>();
-		mocks.use.mockReturnValue(packets);
-		const write = Promise.withResolvers<boolean>();
-		mocks.cacheAccountEvent.mockReset().mockReturnValue(write.promise);
-		const original = {
-			...interests([]),
-			id: 'a'.repeat(64),
-			kind: Kind.Metadata,
-			content: '{"name":"old"}'
-		};
-		const latest = {
-			...original,
-			id: 'b'.repeat(64),
-			created_at: 2,
-			content: '{"name":"new"}'
-		};
-		profileState.profile = { name: 'old' };
-		profileState.event = original;
-		const timeline = new HomeTimeline();
-		timeline.subscribe();
-		packets.next({ event: latest, from: 'relay.example' });
-		expect(profileState.profile).toEqual({ name: 'old' });
-		write.resolve(true);
-		await vi.waitFor(() => expect(profileState.profile).toEqual({ name: 'new' }));
-		expect(profileState.event).toBe(latest);
-
-		const another = { ...latest, id: 'c'.repeat(64), pubkey: 'b'.repeat(64), created_at: 3 };
-		packets.next({ event: another, from: 'relay.example' });
-		expect(profileState.event).toBe(latest);
 	});
 });
