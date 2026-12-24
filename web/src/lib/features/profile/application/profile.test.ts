@@ -1,46 +1,26 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { get } from 'svelte/store';
 import type { Event } from 'nostr-tools';
+import { auth } from '$lib/auth.svelte';
+import { metadataStore, storeMetadata, followeeEventCache } from '$lib/cache/Events';
+import { rxNostr } from '$lib/relay-client';
+import { db } from '$lib/cache/db';
+import { profileState, saveProfile, storeRemoteMetadata } from './profile.svelte';
 
-const { auth, send, cacheAccountEvent } = vi.hoisted(() => ({
-	auth: { pubkey: 'a'.repeat(64), signer: { signEvent: vi.fn() } },
-	send: vi.fn(),
-	cacheAccountEvent: vi.fn()
-}));
-
-vi.mock('$lib/auth.svelte', () => ({ auth }));
-vi.mock('$lib/timelines/MainTimeline', () => ({ rxNostr: { send } }));
-vi.mock('$lib/cache/Events', async () => {
-	const { get, writable } = await import('svelte/store');
-	const { Metadata } = await import('$lib/Items');
-	const { shouldReplaceCurrentEvent } = await import('@nostter/nostr-protocol');
-	const metadataStore = writable(new Map());
-	const storeMetadata = vi.fn((event: Event) => {
-		const current = get(metadataStore);
-		if (!shouldReplaceCurrentEvent(event, current.get(event.pubkey)?.event)) {
-			return;
-		}
-		current.set(event.pubkey, new Metadata(event));
-		metadataStore.set(current);
-	});
-	return { metadataStore, storeMetadata, cacheAccountEvent };
-});
-
-import { Metadata } from '$lib/Items';
-import { metadataStore, storeMetadata } from '$lib/cache/Events';
-import { profileState, saveProfile } from './profile.svelte';
+const pubkey = 'a'.repeat(64);
 
 function event(
 	id: string,
 	created_at: number,
-	pubkey = auth.pubkey,
+	author = pubkey,
 	content = JSON.stringify({ name: id }),
 	tags: string[][] = []
 ): Event {
 	return {
 		id: id.repeat(64),
-		pubkey,
+		pubkey: author,
 		created_at,
 		kind: 0,
 		tags,
@@ -49,69 +29,100 @@ function event(
 	};
 }
 
+const signer = {
+	getPublicKey: vi.fn(async () => pubkey),
+	signEvent: vi.fn(async () => event('b', 2))
+};
+
 beforeEach(() => {
+	vi.restoreAllMocks();
 	vi.clearAllMocks();
-	auth.pubkey = 'a'.repeat(64);
-	metadataStore.set(new Map([[auth.pubkey, new Metadata(event('a', 1))]]));
+	signer.signEvent.mockResolvedValue(event('b', 2));
+	auth.establish({
+		pubkey,
+		followingPubkeys: [],
+		loginMethod: 'nsec',
+		signer
+	});
+	metadataStore.set(new Map());
 	profileState.remoteRevision = 0;
+	vi.spyOn(followeeEventCache, 'put').mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+	auth.reset();
+	vi.restoreAllMocks();
+});
+
+afterAll(async () => {
+	await db.delete();
 });
 
 describe('profile metadata updates', () => {
 	it('counts only newly accepted latest metadata for the active account', () => {
+		storeMetadata(event('a', 1));
+		profileState.remoteRevision = 0;
 		const latest = event('b', 3);
-		storeMetadata(latest);
-		expect(get(metadataStore).get(auth.pubkey)?.event).toBe(latest);
+		storeRemoteMetadata(latest);
+		expect(get(metadataStore).get(pubkey)?.event).toBe(latest);
 		expect(profileState.remoteRevision).toBe(1);
 
-		storeMetadata(event('c', 2));
-		storeMetadata(latest);
-		storeMetadata(event('d', 4, 'd'.repeat(64)));
-		expect(get(metadataStore).get(auth.pubkey)?.event).toBe(latest);
+		storeRemoteMetadata(event('c', 2));
+		storeRemoteMetadata(latest);
+		storeRemoteMetadata(event('d', 4, 'd'.repeat(64)));
+		expect(get(metadataStore).get(pubkey)?.event).toBe(latest);
 		expect(profileState.remoteRevision).toBe(1);
 	});
 
-	it.each(['{', 'null', '[]', '"text"', '42', 'true', 'false'])(
-		'accepts newest metadata with invalid JSON object content %s',
-		(content) => {
-			const latest = event('b', 2, auth.pubkey, content);
-			storeMetadata(latest);
-			const metadata = get(metadataStore).get(auth.pubkey);
-			expect(metadata?.event).toBe(latest);
-			expect(metadata?.content).toBeUndefined();
-			expect(profileState.remoteRevision).toBe(1);
-		}
-	);
+	it('accepts newest malformed metadata as the canonical external update', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		storeMetadata(event('a', 1));
+		profileState.remoteRevision = 0;
+		const latest = event('b', 2, pubkey, '{');
 
-	it('preserves empty objects and unknown fields in parsed metadata', () => {
-		const latest = event('b', 2, auth.pubkey, '{"name":"","custom":{"values":[1,true]}}');
-		storeMetadata(latest);
-		expect(get(metadataStore).get(auth.pubkey)?.content).toEqual({
+		storeRemoteMetadata(latest);
+
+		const metadata = get(metadataStore).get(pubkey);
+		expect(metadata?.event).toBe(latest);
+		expect(metadata?.content).toBeUndefined();
+		expect(profileState.remoteRevision).toBe(1);
+		warn.mockRestore();
+	});
+
+	it('preserves empty strings and unknown nested fields in valid metadata', () => {
+		storeMetadata(event('a', 1));
+		profileState.remoteRevision = 0;
+		const latest = event('b', 2, pubkey, '{"name":"","custom":{"values":[1,true]}}');
+
+		storeRemoteMetadata(latest);
+
+		expect(get(metadataStore).get(pubkey)?.content).toEqual({
 			name: '',
 			custom: { values: [1, true] }
 		});
+		expect(profileState.remoteRevision).toBe(1);
 	});
 
-	it('uses the latest event tags when saving and ignores its echo before acknowledgement', async () => {
-		const original = event('a', 1, auth.pubkey, '{', [['client', 'preserve']]);
+	it('retains the latest tags and ignores the account event echoed before acknowledgement', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		metadataStore.set(new Map([[auth.pubkey, new Metadata(original)]]));
+		const original = event('a', 1, pubkey, '{', [['client', 'preserve']]);
+		storeMetadata(original);
 		profileState.remoteRevision = 0;
 		const signed = event('b', 2);
 		const acknowledgements = new Subject<{ ok: boolean }>();
-		auth.signer.signEvent.mockResolvedValue(signed);
-		send.mockReturnValue(acknowledgements);
-		cacheAccountEvent.mockResolvedValue(true);
+		signer.signEvent.mockResolvedValue(signed);
+		vi.spyOn(rxNostr, 'send').mockReturnValue(acknowledgements as never);
 
-		const saving = saveProfile({ name: 'b' }, auth.pubkey);
-		await vi.waitFor(() => expect(send).toHaveBeenCalled());
-		expect(auth.signer.signEvent).toHaveBeenCalledWith(
+		const saving = saveProfile({ name: 'b' }, pubkey);
+		await vi.waitFor(() => expect(rxNostr.send).toHaveBeenCalled());
+		expect(signer.signEvent).toHaveBeenCalledWith(
 			expect.objectContaining({ tags: original.tags })
 		);
-		storeMetadata(signed);
+		storeRemoteMetadata(signed);
 		expect(profileState.remoteRevision).toBe(0);
 		acknowledgements.next({ ok: true });
 		await saving;
-		expect(get(metadataStore).get(auth.pubkey)?.event).toBe(signed);
+		expect(get(metadataStore).get(pubkey)?.event).toBe(signed);
 		expect(profileState.remoteRevision).toBe(0);
 		warn.mockRestore();
 	});

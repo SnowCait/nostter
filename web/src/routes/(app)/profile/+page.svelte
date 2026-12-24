@@ -38,9 +38,6 @@
 				draft = structuredClone(metadata?.content ?? {});
 				draftPubkey = auth.pubkey;
 				remoteRevision = latestRevision;
-			} else if (draft === undefined) {
-				draft = structuredClone(metadata?.content ?? {});
-				remoteRevision = latestRevision;
 			} else if (remoteRevision !== latestRevision) {
 				draft = structuredClone(metadata?.content ?? {});
 				remoteRevision = latestRevision;

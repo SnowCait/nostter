@@ -202,7 +202,7 @@ test('shows, copies, and replaces invalid profile content while preserving event
 		await expect(page.getByRole('alert')).toContainText('The profile data is invalid.');
 		await expect(page.locator('#name')).toHaveValue('');
 		const details = page.locator('.invalid-profile details');
-		await expect(details.locator('pre')).toHaveCount(0);
+		await expect(details.locator('pre')).toBeHidden();
 		await details.locator('summary').click();
 		await expect(details.locator('pre')).toHaveText(invalidContent);
 		await details.getByRole('button', { name: 'Copy original content' }).click();

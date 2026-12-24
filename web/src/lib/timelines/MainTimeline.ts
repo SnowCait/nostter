@@ -27,8 +27,7 @@ import {
 	eventItemStore,
 	replaceableEventsStore,
 	seenOnStore,
-	storeEventItem,
-	storeMetadata
+	storeEventItem
 } from '../cache/Events';
 import { chunk, unique } from '$lib/array';
 import { Content } from '$lib/Content';
@@ -41,6 +40,7 @@ export { tie, seenOn, getRelayHint, getSeenOnRelays } from '$lib/nostr/relay/rel
 import { tie } from '$lib/nostr/relay/relay-hints';
 import { RelayList } from '$lib/RelayList';
 import { getReadRelays, getWriteRelays, parseRelayList } from '$lib/nostr/protocol/nip65';
+import { storeRemoteMetadata } from '$lib/features/profile/application/profile.svelte';
 
 //#region Connection States
 
@@ -290,7 +290,7 @@ rxNostr
 		uniq(),
 		latestEach(({ event }) => event.pubkey)
 	)
-	.subscribe(({ event }) => storeMetadata(event));
+	.subscribe(({ event }) => storeRemoteMetadata(event));
 
 rxNostr
 	.use(referencesReq.pipe(bufferTime(1000, null, 10), batch()))

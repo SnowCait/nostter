@@ -1,12 +1,12 @@
 import { kinds as Kind } from 'nostr-tools';
 import { now } from 'rx-nostr';
 import { filter, firstValueFrom } from 'rxjs';
-import type { Content } from 'nostr-typedef';
+import type { Content, Event } from 'nostr-typedef';
 import { auth } from '$lib/auth.svelte';
 import { get } from 'svelte/store';
 import { cacheAccountEvent, metadataStore, storeMetadata } from '$lib/cache/Events';
 import { assertSignedEventPubkey } from '$lib/nostr/signing/assert-signed-event-pubkey';
-import { rxNostr } from '$lib/timelines/MainTimeline';
+import { rxNostr } from '$lib/relay-client';
 
 const pendingEvents = new Set<string>();
 
@@ -16,20 +16,11 @@ class ProfileState {
 
 export const profileState = new ProfileState();
 
-let previousMetadata = new Map(get(metadataStore));
-metadataStore.subscribe(($metadataStore) => {
-	const pubkey = auth.pubkey;
-	const previousEvent = pubkey ? previousMetadata.get(pubkey)?.event : undefined;
-	const currentEvent = pubkey ? $metadataStore.get(pubkey)?.event : undefined;
-	previousMetadata = new Map($metadataStore);
-	if (
-		currentEvent !== undefined &&
-		currentEvent.id !== previousEvent?.id &&
-		!pendingEvents.has(currentEvent.id)
-	) {
+export function storeRemoteMetadata(event: Event): void {
+	if (storeMetadata(event) && event.pubkey === auth.pubkey && !pendingEvents.has(event.id)) {
 		profileState.remoteRevision++;
 	}
-});
+}
 
 export async function saveProfile(profile: Content.Metadata, pubkey: string): Promise<void> {
 	const signer = auth.signer;

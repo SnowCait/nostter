@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
 	use: vi.fn(),
 	cacheAccountEvent: vi.fn(),
 	ingestRemoteMute: vi.fn(),
-	ingestRemoteKindMute: vi.fn()
+	ingestRemoteKindMute: vi.fn(),
+	storeRemoteMetadata: vi.fn()
 }));
 vi.mock('rx-nostr', async (importOriginal) => ({
 	...(await importOriginal<typeof import('rx-nostr')>()),
@@ -46,6 +47,9 @@ vi.mock('$lib/features/mute/application/kind-mute-runtime.svelte', async (import
 }));
 vi.mock('$lib/auth.svelte', () => ({
 	auth: { pubkey: 'a'.repeat(64), followees: ['a'.repeat(64)], signer: undefined }
+}));
+vi.mock('$lib/features/profile/application/profile.svelte', () => ({
+	storeRemoteMetadata: mocks.storeRemoteMetadata
 }));
 
 import { HomeTimeline } from './HomeTimeline';
@@ -124,5 +128,28 @@ describe('HomeTimeline kind mute refresh', () => {
 		write.resolve(true);
 		await forwarded.promise;
 		expect(mocks.ingestRemoteKindMute).toHaveBeenCalledWith('a'.repeat(64), event, undefined);
+	});
+});
+
+describe('HomeTimeline profile refresh', () => {
+	it('accepts remote metadata independently of account-cache writes', () => {
+		const packets = new Subject<{ event: Nostr.Event; from: string }>();
+		mocks.use.mockReturnValue(packets);
+		const write = Promise.withResolvers<boolean>();
+		mocks.cacheAccountEvent.mockReset().mockReturnValue(write.promise);
+		mocks.storeRemoteMetadata.mockClear();
+		const timeline = new HomeTimeline();
+		timeline.subscribe();
+		const event = {
+			...interests([]),
+			id: 'metadata-event',
+			kind: Kind.Metadata,
+			content: '{"name":"new"}'
+		};
+
+		packets.next({ event, from: 'relay.example' });
+
+		expect(mocks.storeRemoteMetadata).toHaveBeenCalledWith(event);
+		write.resolve(false);
 	});
 });
