@@ -343,6 +343,13 @@
 
 	.user-name-wrapper .label {
 		flex: none;
+		padding: 0.3rem;
+		background-color: var(--accent-surface);
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--accent);
+		border-radius: 0.25rem;
+		line-height: 1;
 		white-space: nowrap;
 	}
 

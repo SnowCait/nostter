@@ -7,6 +7,7 @@ const ownKey = new Uint8Array(32).fill(1);
 const otherKey = new Uint8Array(32).fill(2);
 const botFalseKey = new Uint8Array(32).fill(3);
 const plainKey = new Uint8Array(32).fill(4);
+const nip05WarningKey = new Uint8Array(32).fill(5);
 const ownPubkey = getPublicKey(ownKey);
 const otherPubkey = getPublicKey(otherKey);
 const createdAt = 1735689600;
@@ -51,6 +52,16 @@ const profiles = [
 		post: 'A post from a plain profile.',
 		followees: [],
 		labels: []
+	},
+	{
+		title: 'nip05-warning-profile',
+		key: nip05WarningKey,
+		name: 'nip05-warning-handle',
+		displayName: 'NIP-05 Warning Profile',
+		post: 'A post from a profile with an invalid NIP-05.',
+		nip05: 'warning@nip05.example',
+		followees: [ownPubkey],
+		labels: ['Follows you']
 	}
 ];
 
@@ -75,7 +86,8 @@ test.beforeEach(async ({ page, context }) => {
 								? { picture: `${imageOrigin}/avatar.svg` }
 								: {}),
 							banner: `${imageOrigin}/banner.svg`,
-							bot: profile.bot
+							bot: profile.bot,
+							nip05: profile.nip05
 						})
 					},
 					profile.key
@@ -139,6 +151,7 @@ for (const [index, profile] of profiles.entries()) {
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText(displayName);
 		await expect(page.locator('.user-name')).toContainText(name);
 		await expect(page.locator('.user-name-wrapper .label')).toHaveText(labels);
+		await expect(page.locator('.nip05 .label')).toHaveText(profile.nip05 ? 'Unknown' : []);
 		if (index === 0) {
 			await expect(page.getByRole('link', { name: 'Edit profile' })).toBeVisible();
 		} else if (index === 1) {
@@ -200,7 +213,8 @@ for (const [index, profile] of profiles.entries()) {
 		await postItem.locator('.picture a').first().hover();
 		const preview = page.locator('.profile-preview-card');
 		await expect(preview).toBeVisible();
-		await expect(preview.locator('.label')).toHaveText(labels);
+		await expect(preview.locator('.name-line .label')).toHaveText(labels);
+		await expect(preview.locator('.nip05 .label')).toHaveText(profile.nip05 ? 'Unknown' : []);
 		await page.screenshot({
 			path: screenshotPath(`${title}-preview`),
 			fullPage: false,
@@ -216,3 +230,34 @@ for (const [index, profile] of profiles.entries()) {
 		});
 	});
 }
+
+test('japanese-labels', async ({ page }, testInfo) => {
+	await page.addInitScript(() => localStorage.setItem('nostter:language', 'ja'));
+	await page.goto(`/${nip19.npubEncode(otherPubkey)}`);
+	const labels = ['Bot', 'フォローされています'];
+	await expect(page.locator('.user-name-wrapper .label')).toHaveText(labels);
+
+	const postItem = page.getByRole('article').filter({ hasText: profiles[1].post });
+	await expect(postItem).toBeInViewport();
+	const screen = testInfo.project.name.slice('screenshots-'.length);
+	const screenshotPath = (name: string) =>
+		resolve(testInfo.project.outputDir, 'ui-screenshots', 'profile', `${name}.${screen}.png`);
+
+	await postItem.locator('.picture a').first().hover();
+	const preview = page.locator('.profile-preview-card');
+	await expect(preview).toBeVisible();
+	await expect(preview.locator('.name-line .label')).toHaveText(labels);
+	await page.screenshot({
+		path: screenshotPath('japanese-labels-preview'),
+		fullPage: false,
+		animations: 'disabled'
+	});
+
+	await page.mouse.move(0, 0, { steps: 5 });
+	await expect(preview).toHaveCount(0);
+	await page.screenshot({
+		path: screenshotPath('japanese-labels'),
+		fullPage: false,
+		animations: 'disabled'
+	});
+});
