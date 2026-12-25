@@ -61,7 +61,6 @@ afterAll(async () => {
 describe('profile metadata updates', () => {
 	it('counts only newly accepted latest metadata for the active account', () => {
 		storeMetadata(event('a', 1));
-		profileState.remoteRevision = 0;
 		const latest = event('b', 3);
 		storeRemoteMetadata(latest);
 		expect(get(metadataStore).get(pubkey)?.event).toBe(latest);
@@ -75,9 +74,8 @@ describe('profile metadata updates', () => {
 	});
 
 	it('accepts newest malformed metadata as the canonical external update', () => {
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		storeMetadata(event('a', 1));
-		profileState.remoteRevision = 0;
 		const latest = event('b', 2, pubkey, '{');
 
 		storeRemoteMetadata(latest);
@@ -86,12 +84,10 @@ describe('profile metadata updates', () => {
 		expect(metadata?.event).toBe(latest);
 		expect(metadata?.content).toBeUndefined();
 		expect(profileState.remoteRevision).toBe(1);
-		warn.mockRestore();
 	});
 
 	it('preserves empty strings and unknown nested fields in valid metadata', () => {
 		storeMetadata(event('a', 1));
-		profileState.remoteRevision = 0;
 		const latest = event('b', 2, pubkey, '{"name":"","custom":{"values":[1,true]}}');
 
 		storeRemoteMetadata(latest);
@@ -104,10 +100,9 @@ describe('profile metadata updates', () => {
 	});
 
 	it('retains the latest tags and ignores the account event echoed before acknowledgement', async () => {
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const original = event('a', 1, pubkey, '{', [['client', 'preserve']]);
 		storeMetadata(original);
-		profileState.remoteRevision = 0;
 		const signed = event('b', 2);
 		const acknowledgements = new Subject<{ ok: boolean }>();
 		signer.signEvent.mockResolvedValue(signed);
@@ -124,6 +119,5 @@ describe('profile metadata updates', () => {
 		await saving;
 		expect(get(metadataStore).get(pubkey)?.event).toBe(signed);
 		expect(profileState.remoteRevision).toBe(0);
-		warn.mockRestore();
 	});
 });
