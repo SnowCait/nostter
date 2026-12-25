@@ -23,30 +23,33 @@ export const authorChannelsEventStore: Writable<Nostr.Event | undefined> = writa
 // <event.id, event>
 export const cachedEvents = new Map<id, Nostr.Event>();
 
-function acceptMetadata(
-	event: Nostr.Event,
-	$metadataStore: Map<pubkey, Metadata>
-): Metadata | undefined {
-	const cache = $metadataStore.get(event.pubkey);
-	if (!shouldReplaceCurrentEvent(event, cache?.event)) {
-		return undefined;
+function acceptMetadata(events: Iterable<Nostr.Event>): Metadata[] {
+	const $metadataStore = get(metadataStore);
+	const accepted: Metadata[] = [];
+	for (const event of events) {
+		const cache = $metadataStore.get(event.pubkey);
+		if (!shouldReplaceCurrentEvent(event, cache?.event)) {
+			continue;
+		}
+		const metadata = new Metadata(event);
+		$metadataStore.set(metadata.event.pubkey, metadata);
+		accepted.push(metadata);
 	}
-	const metadata = new Metadata(event);
-	$metadataStore.set(metadata.event.pubkey, metadata);
-	return metadata;
+	if (accepted.length > 0) {
+		metadataStore.set($metadataStore);
+	}
+	return accepted;
 }
 
 export function storeMetadata(event: Nostr.Event): boolean {
-	const $metadataStore = get(metadataStore);
-	const metadata = acceptMetadata(event, $metadataStore);
-	if (metadata !== undefined) {
-		metadataStore.set($metadataStore);
+	const accepted = acceptMetadata([event]);
+	if (accepted.length > 0) {
 		const toast = new ToastNotification();
-		toast.dequeue(metadata);
+		toast.dequeue(accepted[0]);
 	}
 
 	cacheFolloweeReplaceableEvent(event);
-	return metadata !== undefined;
+	return accepted.length > 0;
 }
 
 export function storeEventItem(event: Nostr.Event): void {
@@ -79,14 +82,7 @@ export function cacheFolloweeReplaceableEvent(event: Nostr.Event): void {
 
 export async function loadFolloweesMetadataCache(pubkeys: string[]): Promise<void> {
 	const eventsMap = await followeeEventCache.getLatest(Kind.Metadata, pubkeys);
-	const $metadataStore = get(metadataStore);
-	let updated = false;
-	for (const event of eventsMap.values()) {
-		updated = acceptMetadata(event, $metadataStore) !== undefined || updated;
-	}
-	if (updated) {
-		metadataStore.set($metadataStore);
-	}
+	acceptMetadata(eventsMap.values());
 }
 
 export async function pruneFolloweeReplaceableEventsCache(pubkeys: string[]): Promise<void> {
