@@ -79,6 +79,26 @@ describe('read aloud', () => {
 	});
 
 	it.each([
+		['#nostr', [['t', 'nostr']], 'nostr'],
+		['#猫', [['t', '猫']], '猫'],
+		['今日は晴れ #日記', [['t', '日記']], '今日は晴れ 日記'],
+		[
+			'#猫 #犬',
+			[
+				['t', '猫'],
+				['t', '犬']
+			],
+			'猫 犬'
+		],
+		['#猫 #犬 #[0] #', [['t', '猫']], '猫 #犬 #[0] #'],
+		['#nostr', [], '#nostr']
+	])('removes the marker only from recognized hashtags in %s', (content, tags, expected) => {
+		readAloud.setEnabled(true);
+		readAloud.speak({ ...event(content), tags });
+		expect(speak.mock.calls[0][0].text).toBe(`Public name。${expected}`);
+	});
+
+	it.each([
 		['en', 'Link', 'Quote', 'User'],
 		['ja', 'リンク', '引用', 'ユーザー']
 	])(

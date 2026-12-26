@@ -38,6 +38,9 @@ export const readAloud = {
 		const name = resolveProfileDisplayName(event.pubkey, metadata.get(event.pubkey)).text;
 		const content = Content.parse(event.content, event.tags)
 			.map((token) => {
+				if (token.type === 'hashtag') {
+					return token.text.slice(1);
+				}
 				if (token.type === 'url' && token.text.toLowerCase().startsWith('https://')) {
 					return translate('timeline.read_aloud_link');
 				}
