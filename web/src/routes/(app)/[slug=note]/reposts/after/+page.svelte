@@ -10,6 +10,7 @@
 	import type { pubkey } from '$lib/Types';
 	import type { LayoutData } from '../../$types';
 	import { referencesReqEmit, rxNostr, tie } from '$lib/timelines/MainTimeline';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import NotFound from '$lib/components/items/NotFound.svelte';
 	import EventComponent from '$lib/components/items/EventComponent.svelte';
 	import TimelineView from '../../../TimelineView.svelte';
@@ -97,7 +98,7 @@
 	});
 </script>
 
-<h1>{$_('thread.reposts.after.title')}</h1>
+<PageHeader>{$_('thread.reposts.after.title')}</PageHeader>
 
 <article>
 	{#if item === undefined}

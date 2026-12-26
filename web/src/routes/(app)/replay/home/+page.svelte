@@ -22,6 +22,7 @@
 	import { Timeline } from '$lib/Timeline';
 	import type { PageData } from './$types';
 	import { auth } from '$lib/auth.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import TimelineView from '../../TimelineView.svelte';
 
 	interface Props {
@@ -161,7 +162,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('replay.title')}</h1>
+<PageHeader>{$_('replay.title')}</PageHeader>
 
 <form>
 	<input type="datetime-local" name="since" value={localDate?.toISOString().slice(0, -1)} />
