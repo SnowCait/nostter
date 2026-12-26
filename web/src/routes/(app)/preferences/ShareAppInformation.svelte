@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Popover } from 'bits-ui';
+	import { Collapsible } from 'melt/builders';
 	import IconHelpCircle from '@tabler/icons-svelte-runes/icons/help-circle';
 	import { auth } from '$lib/auth.svelte';
 	import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
@@ -9,6 +9,7 @@
 		throw new Error('Cannot render account preferences without an authenticated session');
 	}
 	const preferences = getAccountLocalPreferences(auth.pubkey);
+	const help = new Collapsible();
 </script>
 
 <label>
@@ -23,19 +24,20 @@
 	/>
 	{$_('preferences.share_app_information.title')}
 </label>
-<Popover.Root>
-	<Popover.Trigger class="via-help" aria-label={$_('preferences.share_app_information.help')}>
-		<IconHelpCircle size={18} />
-	</Popover.Trigger>
-	<Popover.Portal>
-		<Popover.Content class="via-help-content" sideOffset={8} collisionPadding={8}>
-			{$_('preferences.share_app_information.description')}
-		</Popover.Content>
-	</Popover.Portal>
-</Popover.Root>
+<button
+	type="button"
+	class="via-help"
+	aria-label={$_('preferences.share_app_information.help')}
+	{...help.trigger}
+>
+	<IconHelpCircle size={18} />
+</button>
+{#if help.open}
+	<p {...help.content}>{$_('preferences.share_app_information.description')}</p>
+{/if}
 
 <style>
-	:global(.via-help) {
+	.via-help {
 		vertical-align: middle;
 		padding: 0;
 		border: 0;
@@ -44,12 +46,7 @@
 		line-height: 0;
 	}
 
-	:global(.via-help-content) {
-		z-index: 30;
-		max-width: min(20rem, calc(100vw - 1rem));
-		padding: 0.75rem;
-		border: var(--default-border);
-		border-radius: var(--radius);
-		background: var(--surface);
+	p {
+		margin: 0.5rem 0 0;
 	}
 </style>

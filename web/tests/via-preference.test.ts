@@ -27,6 +27,12 @@ test('saves the account via preference and reflects it in the composer preview',
 	await expect(
 		device.getByRole('checkbox', { name: 'Share app information (via)' })
 	).toBeVisible();
+	const imageSizeSetting = device.getByLabel('Image size reduction').locator('xpath=..');
+	await expect(
+		imageSizeSetting
+			.locator('xpath=following-sibling::div[1]')
+			.getByRole('checkbox', { name: 'Share app information (via)' })
+	).toBeVisible();
 	const description = page.getByText(
 		'Include information about the app used to publish posts, reactions, and other activity.'
 	);
@@ -34,8 +40,10 @@ test('saves the account via preference and reflects it in the composer preview',
 	const help = device.getByRole('button', { name: 'About sharing app information' });
 	await help.click();
 	await expect(description).toBeVisible();
+	await expect(checkbox).toBeChecked();
 	await help.click();
 	await expect(description).toBeHidden();
+	await expect(checkbox).toBeChecked();
 	await page.getByRole('banner').getByRole('button', { name: 'Post', exact: true }).click();
 	const composer = page.locator('.note-composer');
 	await composer.locator('textarea').fill('preview');
@@ -43,6 +51,12 @@ test('saves the account via preference and reflects it in the composer preview',
 	await composer.locator('textarea').fill('');
 	await page.getByRole('button', { name: 'Close (Esc)' }).click();
 	await checkbox.uncheck();
+	await help.click();
+	await expect(description).toBeVisible();
+	await expect(checkbox).not.toBeChecked();
+	await help.click();
+	await expect(description).toBeHidden();
+	await expect(checkbox).not.toBeChecked();
 	await page.reload();
 	await expect(checkbox).not.toBeChecked();
 	await page.getByRole('banner').getByRole('button', { name: 'Post', exact: true }).click();

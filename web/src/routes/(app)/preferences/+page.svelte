@@ -145,9 +145,6 @@
 	<h2>{$_('preferences.device')}</h2>
 	<div><Theme /></div>
 	<div><Language /></div>
-	{#if auth.signer !== undefined}
-		<div><ShareAppInformation /></div>
-	{/if}
 	<div><ContentFontSizePreference /></div>
 	<div><AutoRefresh /></div>
 	<div><EnablePreview /></div>
@@ -155,6 +152,9 @@
 	<div><UserStatus /></div>
 	<div><NotificationVisibility /></div>
 	<div><ImageOptimization /></div>
+	{#if auth.signer !== undefined}
+		<div><ShareAppInformation /></div>
+	{/if}
 	<div><Notification /></div>
 	<div><UriScheme /></div>
 	<div><WalletConnect /></div>
