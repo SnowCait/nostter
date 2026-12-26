@@ -174,6 +174,36 @@ describe('read aloud', () => {
 		expect(speak.mock.calls[0][0].text).toBe(`${alternativeName(pubkey)}。Post`);
 	});
 
+	it('reads the first nonempty line of author and referenced user names', () => {
+		const referencedPubkey = 'd'.repeat(64);
+		metadataStore.set(
+			new Map([
+				[
+					pubkey,
+					new Metadata({ ...event('{"display_name":"\\nAuthor\\nExtra"}'), kind: 0 })
+				],
+				[
+					referencedPubkey,
+					new Metadata({
+						...event('{"display_name":"\\nReferenced\\nExtra"}'),
+						pubkey: referencedPubkey,
+						kind: 0
+					})
+				]
+			])
+		);
+		const mention = `nostr:${nip19.npubEncode(referencedPubkey)}`;
+		readAloud.setEnabled(true);
+		readAloud.speak(event(mention));
+		expect(speak.mock.calls[0][0].text).toBe('Author。Referenced');
+
+		nickname.mockImplementation((key) =>
+			key === pubkey ? '\nPrivate author\nExtra' : '\nPrivate reference\nExtra'
+		);
+		readAloud.speak(event(mention));
+		expect(speak.mock.calls[1][0].text).toBe('Private author。Private reference');
+	});
+
 	it('does not enable when speech synthesis is unavailable', () => {
 		vi.stubGlobal('window', {});
 		expect(readAloud.supported).toBe(false);

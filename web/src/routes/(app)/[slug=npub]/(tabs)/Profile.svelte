@@ -157,7 +157,7 @@
 			</div>
 		</div>
 		<h2 class="display-name">
-			<ProfileDisplayName {pubkey} {metadata} />
+			<ProfileDisplayName {pubkey} {metadata} multiline />
 			{#if nickname !== undefined}
 				<button
 					type="button"

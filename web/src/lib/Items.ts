@@ -154,9 +154,9 @@ export class Metadata implements Item {
 	}
 
 	getDisplayName(fallback?: string): string {
-		if (this.content?.display_name) {
+		if (typeof this.content?.display_name === 'string' && this.content.display_name) {
 			return this.content.display_name;
-		} else if (this.content?.name) {
+		} else if (typeof this.content?.name === 'string' && this.content.name) {
 			return this.content.name;
 		} else if (this.normalizedNip05) {
 			return this.normalizedNip05;
