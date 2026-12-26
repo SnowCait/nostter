@@ -92,7 +92,12 @@ export const categories = Object.keys(categoriesKinds);
 
 const defaultRelayUrls = import.meta.env.VITE_DEFAULT_RELAYS
 	? import.meta.env.VITE_DEFAULT_RELAYS.split(',')
-	: ['wss://nos.lol/', 'wss://relay.damus.io/'];
+	: [
+			'wss://nos.lol/',
+			'wss://relay.damus.io/',
+			'wss://relay.primal.net/',
+			'wss://relay.ditto.pub/'
+		];
 
 export const defaultRelays = defaultRelayUrls.map((url) => ({
 	url: url.trim(),
@@ -128,7 +133,13 @@ export const metadataRelays = metadataRelayUrls.map((url) => url.trim());
 
 const searchRelayUrls = import.meta.env.VITE_SEARCH_RELAYS
 	? import.meta.env.VITE_SEARCH_RELAYS.split(',')
-	: ['wss://nostr.wine/', 'wss://search.nos.today/'];
+	: [
+			'wss://nostr.wine/',
+			'wss://search.nos.today/',
+			'wss://x.kojira.io/',
+			'wss://search.yabu.me/',
+			'wss://relay.ditto.pub/'
+		];
 
 export const searchRelays = searchRelayUrls.map((url) => url.trim());
 
