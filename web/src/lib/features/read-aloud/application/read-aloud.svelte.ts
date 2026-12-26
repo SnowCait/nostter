@@ -57,11 +57,9 @@ export const readAloud = {
 					case 'npub':
 					case 'nprofile': {
 						const pubkey = decoded.type === 'npub' ? decoded.data : decoded.data.pubkey;
-						return resolveProfileDisplayName(
-							pubkey,
-							metadata.get(pubkey),
-							translate('timeline.read_aloud_user')
-						).text;
+						return resolveProfileDisplayName(pubkey, metadata.get(pubkey), {
+							fallback: translate('timeline.read_aloud_user')
+						}).text;
 					}
 					case 'note':
 					case 'nevent':
