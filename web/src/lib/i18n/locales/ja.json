@@ -622,6 +622,10 @@
 		}
 	},
 	"timeline": {
+		"read_aloud": "読み上げ",
+		"read_aloud_link": "リンク",
+		"read_aloud_quote": "引用",
+		"read_aloud_user": "ユーザー",
 		"update": "新しい投稿を表示"
 	},
 	"emoji": {

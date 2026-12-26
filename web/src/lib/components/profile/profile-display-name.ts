@@ -3,14 +3,15 @@ import { getPrivateNickname } from '$lib/features/private-nicknames/application/
 
 export function resolveProfileDisplayName(
 	pubkey: string,
-	metadata: Metadata | undefined
+	metadata: Metadata | undefined,
+	fallback?: string
 ): { text: string; tags?: string[][] } {
 	const nickname = getPrivateNickname(pubkey);
 	if (nickname !== undefined) {
 		return { text: nickname };
 	}
 	if (metadata !== undefined) {
-		return { text: metadata.displayName, tags: metadata.event.tags };
+		return { text: metadata.getDisplayName(fallback), tags: metadata.event.tags };
 	}
-	return { text: alternativeName(pubkey) };
+	return { text: fallback ?? alternativeName(pubkey) };
 }

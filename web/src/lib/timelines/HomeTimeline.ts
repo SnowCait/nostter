@@ -61,6 +61,9 @@ import { createListContentDecrypter } from '$lib/List';
 import { auth } from '$lib/auth.svelte';
 import { isNotifiedEvent } from '$lib/features/notifications/application/is-notified-event';
 import { storeRemoteMetadata } from '$lib/features/profile/application/profile.svelte';
+import { isTimelineEventVisible } from './timeline-event-visibility';
+import { deletedEventIdsByPubkey } from '$lib/features/event-deletion/application/deletion-state';
+import { readAloud } from '$lib/features/read-aloud/application/read-aloud.svelte';
 
 const maxTimelineLength = minTimelineLength * 2;
 const maxOlderInFlight = 2;
@@ -239,7 +242,20 @@ export class HomeTimeline extends NewTimeline {
 				filterByKind(Kind.ShortTextNote),
 				tap(({ event }) => userStatusReqEmit([event.pubkey]))
 			)
-			.subscribe(({ event }) => saveLastNote(event));
+			.subscribe(({ event }) => {
+				saveLastNote(event);
+				if (
+					readAloud.enabled &&
+					isTimelineEventVisible(
+						event,
+						get(deletedEventIdsByPubkey),
+						true,
+						get(excludeKinds)
+					)
+				) {
+					readAloud.speak(event);
+				}
+			});
 	}
 
 	#createForwardFilters(): LazyFilter[] {

@@ -25,6 +25,7 @@ import { PrivateKeySigner } from './nostr/signing/private-key-signer';
 import type { Signer as SigningSigner } from './nostr/signing/signer';
 import { establishBunkerConnection } from './nip46-connection';
 import { applicationRelays } from './nostr/relay/application-relays';
+import { readAloud } from './features/read-aloud/application/read-aloud.svelte';
 import { createAccountSigner } from './features/account/application/account-signer';
 
 type BasicInfoSigner = Pick<SigningSigner, 'getPublicKey' | 'signEvent'>;
@@ -179,6 +180,9 @@ export class Login {
 		console.timeEnd('fetch author');
 
 		await remoteSigner.stop();
+		if (auth.pubkey !== pubkey) {
+			readAloud.setEnabled(false);
+		}
 		auth.beginInitialization();
 		applyAccountInitialization(pubkey, prepared);
 		auth.establish({
@@ -198,6 +202,7 @@ export class Login {
 }
 
 export async function resetLoginState(): Promise<void> {
+	readAloud.setEnabled(false);
 	const saving = remoteSigner.stop();
 	const disposingSigner = disposeSigner(auth.signer);
 	auth.reset();

@@ -150,6 +150,10 @@ export class Metadata implements Item {
 	}
 
 	get displayName(): string {
+		return this.getDisplayName();
+	}
+
+	getDisplayName(fallback?: string): string {
 		if (this.content?.display_name) {
 			return this.content.display_name;
 		} else if (this.content?.name) {
@@ -157,7 +161,7 @@ export class Metadata implements Item {
 		} else if (this.normalizedNip05) {
 			return this.normalizedNip05;
 		} else {
-			return alternativeName(this.event.pubkey);
+			return fallback ?? alternativeName(this.event.pubkey);
 		}
 	}
 
