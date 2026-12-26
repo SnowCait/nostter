@@ -384,11 +384,14 @@
 	}
 
 	.invalid-profile-code {
-		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 52px;
 		margin: 0.75rem 0 0;
 	}
 
 	.invalid-profile pre {
+		grid-column: 1 / -1;
+		grid-row: 1;
 		max-width: 100%;
 		max-height: 20rem;
 		margin: 0;
@@ -402,11 +405,13 @@
 	}
 
 	.invalid-profile-copy {
-		position: absolute;
-		top: 0.5rem;
-		right: 0.5rem;
+		grid-column: 2;
+		grid-row: 1;
+		align-self: start;
+		justify-self: start;
 		display: grid;
 		place-items: center;
+		margin-top: 1px;
 		width: 44px;
 		height: 44px;
 		padding: 0;
