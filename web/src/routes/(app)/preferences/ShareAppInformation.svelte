@@ -2,13 +2,10 @@
 	import { _ } from 'svelte-i18n';
 	import { Collapsible } from 'bits-ui';
 	import IconHelpCircle from '@tabler/icons-svelte-runes/icons/help-circle';
-	import { auth } from '$lib/auth.svelte';
 	import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
 
-	if (auth.pubkey === undefined) {
-		throw new Error('Cannot render account preferences without an authenticated session');
-	}
-	const preferences = getAccountLocalPreferences(auth.pubkey);
+	let { pubkey }: { pubkey: string } = $props();
+	const preferences = $derived(getAccountLocalPreferences(pubkey));
 </script>
 
 <Collapsible.Root>

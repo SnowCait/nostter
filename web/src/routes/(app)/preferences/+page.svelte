@@ -152,8 +152,8 @@
 	<div><UserStatus /></div>
 	<div><NotificationVisibility /></div>
 	<div><ImageOptimization /></div>
-	{#if auth.signer !== undefined}
-		<div><ShareAppInformation /></div>
+	{#if auth.signer !== undefined && auth.pubkey !== undefined}
+		<div><ShareAppInformation pubkey={auth.pubkey} /></div>
 	{/if}
 	<div><Notification /></div>
 	<div><UriScheme /></div>
