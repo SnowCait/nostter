@@ -1,7 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Nostr from 'nostr-typedef';
+import { nip19 } from 'nostr-tools';
+import { addMessages, locale } from 'svelte-i18n';
 import { metadataStore } from '$lib/cache/Events';
 import { Metadata } from '$lib/Items';
+import en from '$lib/i18n/locales/en.json';
+import ja from '$lib/i18n/locales/ja.json';
 
 const { nickname } = vi.hoisted(() => ({
 	nickname: vi.fn<(pubkey: string) => string | undefined>()
@@ -28,11 +32,18 @@ class Utterance {
 	constructor(public text: string) {}
 }
 
+beforeAll(() => {
+	addMessages('en', en);
+	addMessages('ja', ja);
+});
+
 beforeEach(() => {
+	locale.set('en');
 	vi.stubGlobal('window', {
 		speechSynthesis: { speak, cancel },
 		SpeechSynthesisUtterance: Utterance
 	});
+	vi.stubGlobal('document', { documentElement: { setAttribute: vi.fn() } });
 	vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
 	speak.mockClear();
 	cancel.mockClear();
@@ -58,7 +69,7 @@ describe('read aloud', () => {
 		nickname.mockReturnValue(undefined);
 		readAloud.speak(event('Second\nline'));
 		expect(speak.mock.calls.map(([utterance]) => utterance.text)).toEqual([
-			'Private name。First https://example.com',
+			'Private name。First Link',
 			'Public name。Second\nline'
 		]);
 		readAloud.setEnabled(false);
@@ -66,6 +77,58 @@ describe('read aloud', () => {
 		readAloud.speak(event('ignored after stopping'));
 		expect(speak).toHaveBeenCalledTimes(2);
 	});
+
+	it.each([
+		['en', 'Link', 'Quote', 'User'],
+		['ja', 'リンク', '引用', 'ユーザー']
+	])(
+		'replaces supported references using names available in %s',
+		(language, link, quote, user) => {
+			locale.set(language);
+			readAloud.setEnabled(true);
+			const named = 'd'.repeat(64);
+			const unknown = 'e'.repeat(64);
+			const nicknameOnly = 'f'.repeat(64);
+			metadataStore.update((store) => {
+				store.set(
+					named,
+					new Metadata({
+						...event('{"display_name":"Mentioned"}'),
+						pubkey: named,
+						kind: 0
+					})
+				);
+				store.set(unknown, new Metadata({ ...event('{}'), pubkey: unknown, kind: 0 }));
+				return store;
+			});
+			nickname.mockImplementation((key) =>
+				key === named || key === nicknameOnly ? 'Nickname' : undefined
+			);
+			const npub = `nostr:${nip19.npubEncode(named)}`;
+			const nprofile = `nostr:${nip19.nprofileEncode({ pubkey: named })}`;
+			const unknownProfile = `nostr:${nip19.npubEncode(unknown)}`;
+			const missingProfile = `nostr:${nip19.npubEncode('1'.repeat(64))}`;
+			const nicknameProfile = `nostr:${nip19.npubEncode(nicknameOnly)}`;
+			const quotes = [
+				`nostr:${nip19.noteEncode('2'.repeat(64))}`,
+				`nostr:${nip19.neventEncode({ id: '3'.repeat(64) })}`,
+				`nostr:${nip19.naddrEncode({ identifier: 'article', pubkey: named, kind: 30023 })}`
+			];
+			const invalid = 'nostr:npub1invalid123';
+			readAloud.speak(
+				event(
+					`See https://example.com/a, ${npub} ${nprofile} ${unknownProfile} ${missingProfile} ${nicknameProfile} ${quotes.join(' ')} ${invalid} http://example.com #[0]`
+				)
+			);
+			expect(speak.mock.calls[0][0].text).toBe(
+				`Public name。See ${link}, Nickname Nickname ${user} ${user} Nickname ${quote} ${quote} ${quote} ${invalid} http://example.com #[0]`
+			);
+
+			nickname.mockReturnValue(undefined);
+			readAloud.speak(event(nprofile));
+			expect(speak.mock.calls[1][0].text).toBe('Public name。Mentioned');
+		}
+	);
 
 	it('does not enable when speech synthesis is unavailable', () => {
 		vi.stubGlobal('window', {});

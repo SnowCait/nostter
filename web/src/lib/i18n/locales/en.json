@@ -624,6 +624,9 @@
 	},
 	"timeline": {
 		"read_aloud": "Read aloud",
+		"read_aloud_link": "Link",
+		"read_aloud_quote": "Quote",
+		"read_aloud_user": "User",
 		"update": "Show new posts"
 	},
 	"emoji": {
