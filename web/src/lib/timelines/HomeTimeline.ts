@@ -245,6 +245,7 @@ export class HomeTimeline extends NewTimeline {
 			.subscribe(({ event }) => {
 				saveLastNote(event);
 				if (
+					readAloud.enabled &&
 					isTimelineEventVisible(
 						event,
 						get(deletedEventIdsByPubkey),

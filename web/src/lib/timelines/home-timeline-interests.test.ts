@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	ingestRemoteKindMute: vi.fn(),
 	storeRemoteMetadata: vi.fn(),
 	speak: vi.fn(),
+	enabled: false,
 	visible: vi.fn<(event: Nostr.Event) => boolean>(() => true)
 }));
 vi.mock('rx-nostr', async (importOriginal) => ({
@@ -25,7 +26,12 @@ vi.mock('./MainTimeline', () => ({
 	storeSeenOn: vi.fn()
 }));
 vi.mock('$lib/features/read-aloud/application/read-aloud.svelte', () => ({
-	readAloud: { speak: mocks.speak }
+	readAloud: {
+		get enabled() {
+			return mocks.enabled;
+		},
+		speak: mocks.speak
+	}
 }));
 vi.mock('./timeline-event-visibility', () => ({ isTimelineEventVisible: mocks.visible }));
 vi.mock('$lib/UserStatus', () => ({ updateUserStatus: vi.fn(), userStatusReqEmit: vi.fn() }));
@@ -176,6 +182,8 @@ describe('HomeTimeline read aloud', () => {
 			.mockReturnValueOnce(older)
 			.mockReturnValueOnce(catchUp);
 		mocks.speak.mockClear();
+		mocks.visible.mockClear();
+		mocks.enabled = false;
 		mocks.visible.mockImplementation((event: Nostr.Event) => event.content !== 'hidden');
 		const timeline = new HomeTimeline();
 		timeline.subscribe();
@@ -185,6 +193,10 @@ describe('HomeTimeline read aloud', () => {
 			kind: Kind.ShortTextNote,
 			content: 'own note'
 		};
+		live.next({ event: { ...note, id: 'disabled' }, from: 'relay.example' });
+		expect(mocks.visible).not.toHaveBeenCalled();
+		expect(mocks.speak).not.toHaveBeenCalled();
+		mocks.enabled = true;
 		live.next({ event: note, from: 'relay.example' });
 		live.next({ event: note, from: 'other.example' });
 		live.next({ event: { ...note, id: 'hidden', content: 'hidden' }, from: 'relay.example' });

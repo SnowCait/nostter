@@ -5,7 +5,6 @@ import { nip19 } from 'nostr-tools';
 import { metadataStore } from '$lib/cache/Events';
 import { Content } from '$lib/Content';
 import { resolveProfileDisplayName } from '$lib/components/profile/profile-display-name';
-import { getPrivateNickname } from '$lib/features/private-nicknames/application/private-nicknames.svelte';
 
 let enabled = $state(false);
 
@@ -55,19 +54,11 @@ export const readAloud = {
 					case 'npub':
 					case 'nprofile': {
 						const pubkey = decoded.type === 'npub' ? decoded.data : decoded.data.pubkey;
-						const nickname = getPrivateNickname(pubkey);
-						if (nickname !== undefined) {
-							return nickname;
-						}
-						const profile = metadata.get(pubkey);
-						if (
-							profile?.content?.display_name ||
-							profile?.content?.name ||
-							profile?.normalizedNip05
-						) {
-							return resolveProfileDisplayName(pubkey, profile).text;
-						}
-						return translate('timeline.read_aloud_user');
+						return resolveProfileDisplayName(
+							pubkey,
+							metadata.get(pubkey),
+							translate('timeline.read_aloud_user')
+						).text;
 					}
 					case 'note':
 					case 'nevent':

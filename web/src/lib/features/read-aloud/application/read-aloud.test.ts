@@ -3,7 +3,7 @@ import type * as Nostr from 'nostr-typedef';
 import { nip19 } from 'nostr-tools';
 import { addMessages, locale } from 'svelte-i18n';
 import { metadataStore } from '$lib/cache/Events';
-import { Metadata } from '$lib/Items';
+import { Metadata, alternativeName } from '$lib/Items';
 import en from '$lib/i18n/locales/en.json';
 import ja from '$lib/i18n/locales/ja.json';
 
@@ -129,6 +129,30 @@ describe('read aloud', () => {
 			expect(speak.mock.calls[1][0].text).toBe('Public name。Mentioned');
 		}
 	);
+
+	it.each([
+		['{"display_name":"Display","name":"Name","nip05":"_@example.com"}', 'Display'],
+		['{"name":"Name","nip05":"_@example.com"}', 'Name'],
+		['{"nip05":"_@example.com"}', 'example.com'],
+		['{}', 'User']
+	])('uses the existing profile name priority for references', (content, expected) => {
+		const referencedPubkey = 'd'.repeat(64);
+		const profile = new Metadata({ ...event(content), pubkey: referencedPubkey, kind: 0 });
+		metadataStore.update((store) => new Map(store).set(referencedPubkey, profile));
+		readAloud.setEnabled(true);
+		readAloud.speak(event(`nostr:${nip19.npubEncode(referencedPubkey)}`));
+		expect(speak.mock.calls[0][0].text).toBe(`Public name。${expected}`);
+		expect(profile.displayName).toBe(
+			expected === 'User' ? alternativeName(referencedPubkey) : expected
+		);
+	});
+
+	it('keeps the existing author fallback when no profile name is available', () => {
+		metadataStore.set(new Map([[pubkey, new Metadata({ ...event('{}'), kind: 0 })]]));
+		readAloud.setEnabled(true);
+		readAloud.speak(event('Post'));
+		expect(speak.mock.calls[0][0].text).toBe(`${alternativeName(pubkey)}。Post`);
+	});
 
 	it('does not enable when speech synthesis is unavailable', () => {
 		vi.stubGlobal('window', {});
