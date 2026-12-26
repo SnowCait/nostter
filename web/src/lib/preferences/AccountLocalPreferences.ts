@@ -8,6 +8,7 @@ export type MediaUploaderPreference =
 
 export type AccountLocalPreferences = {
 	mediaUploader?: MediaUploaderPreference;
+	via: boolean;
 };
 
 const stores = new Map<string, Persisted<AccountLocalPreferences>>();
@@ -17,8 +18,17 @@ const accountLocalPreferencesKey = (pubkey: string) => `preferences:${pubkey}`;
 export function getAccountLocalPreferences(pubkey: string): Persisted<AccountLocalPreferences> {
 	let store = stores.get(pubkey);
 	if (store === undefined) {
-		store = persistedStore(accountLocalPreferencesKey(pubkey), {});
-		store.update(normalizeAccountLocalPreferences);
+		store = persistedStore<AccountLocalPreferences, Partial<AccountLocalPreferences>>(
+			accountLocalPreferencesKey(pubkey),
+			{ via: true },
+			{
+				beforeRead: (preferences) =>
+					normalizeAccountLocalPreferences({
+						...preferences,
+						via: preferences.via ?? true
+					})
+			}
+		);
 		stores.set(pubkey, store);
 	}
 	return store;

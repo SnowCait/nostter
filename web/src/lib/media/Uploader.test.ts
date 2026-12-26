@@ -4,7 +4,7 @@ import type { AccountLocalPreferences } from '$lib/preferences/AccountLocalPrefe
 const { preferences, blossomConstructor, fileStorageConstructor, signEvent, session, upload } =
 	vi.hoisted(() => ({
 		preferences: (() => {
-			let value: AccountLocalPreferences = {};
+			let value: AccountLocalPreferences = { via: true };
 			return {
 				subscribe(run: (current: AccountLocalPreferences) => void) {
 					run(value);
@@ -65,6 +65,7 @@ describe('getMediaUploader', () => {
 
 	it('uses the last persisted Blossom server immediately', () => {
 		preferences.set({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://previous.example/path' }
 		});
 		getMediaUploader();
@@ -76,10 +77,12 @@ describe('getMediaUploader', () => {
 
 	it('uses a changed persisted server on the next upload', () => {
 		preferences.set({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://first.example' }
 		});
 		getMediaUploader();
 		preferences.set({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://updated.example' }
 		});
 		getMediaUploader();
@@ -91,6 +94,7 @@ describe('getMediaUploader', () => {
 
 	it('keeps using the persisted NIP-96 selection', () => {
 		preferences.set({
+			via: true,
 			mediaUploader: { type: 'nip96', server: 'https://nostr.build' }
 		});
 		getMediaUploader();
@@ -103,6 +107,7 @@ describe('getMediaUploader', () => {
 
 	it('composes uploader signing from the authenticated session signer', async () => {
 		preferences.set({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://upload.example' }
 		});
 		const template = { kind: 1, content: '', created_at: 1, tags: [] };
@@ -132,7 +137,10 @@ describe('upload filename privacy', () => {
 	it.each(['blossom', 'nip96'] as const)(
 		'sanitizes files sent through %s, preserving bytes and MIME',
 		async (type) => {
-			preferences.set({ mediaUploader: { type, server: 'https://upload.example' } });
+			preferences.set({
+				via: true,
+				mediaUploader: { type, server: 'https://upload.example' }
+			});
 			for (const [mime, extension] of [
 				['image/jpeg', 'jpg'],
 				['image/png', 'png'],
@@ -167,7 +175,10 @@ describe('upload filename privacy', () => {
 		}
 	);
 	it('returns the original attachment reference and supports retry after failure', async () => {
-		preferences.set({ mediaUploader: { type: 'blossom', server: 'https://upload.example' } });
+		preferences.set({
+			via: true,
+			mediaUploader: { type: 'blossom', server: 'https://upload.example' }
+		});
 		const file = new File(['x'], 'Alice.png', { type: 'image/png' });
 		upload.mockRejectedValueOnce(new Error('offline'));
 		expect(await uploadFiles([file])).toEqual([{ file, url: undefined }]);

@@ -335,8 +335,8 @@ export const remoteSigner = {
 		return status;
 	},
 	stop,
-	restore(): void {
-		const { pubkey, signer } = auth;
+	restore(signer: AccountSigner | undefined): void {
+		const { pubkey } = auth;
 		if (pubkey) {
 			const owner = { pubkey, signer };
 			account = owner;

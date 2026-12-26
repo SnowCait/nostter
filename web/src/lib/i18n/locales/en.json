@@ -212,6 +212,11 @@
 		"developer_mode": "Developer mode",
 		"developer_mode_description": "(Provide additional features, but they require knowledge of Nostr)",
 		"seen_on_relay_icon": "Show seen-on relays on timeline",
+		"share_app_information": {
+			"help": "About sharing app information",
+			"title": "Share app information (via)",
+			"description": "Include information about the app used to publish posts, reactions, and other activity."
+		},
 		"show_via": "Show via on timeline",
 		"mute": {
 			"mute": "Mute",
@@ -679,11 +684,6 @@
 			"title": "Failed to change your profile pins",
 			"description": "Your changes were not saved."
 		}
-	},
-	"via": {
-		"none": "None",
-		"once": "Once",
-		"always": "Always"
 	},
 	"fold": {
 		"fold": "Undo",

@@ -107,6 +107,10 @@ vi.mock('./features/notifications/application/followees-of-followees', () => ({
 	loadFolloweesOfFollowees
 }));
 
+vi.mock('./features/account/application/account-signer', () => ({
+	createAccountSigner: (signer: unknown) => signer
+}));
+
 vi.mock('./features/account/application/initialize-account', () => ({
 	prepareAccountInitialization
 }));
@@ -442,7 +446,7 @@ describe('Login.withNip07', () => {
 		expect(prepareAccountInitialization).toHaveBeenCalledWith(me, undefined);
 		expect(browserSignerInstances).toHaveLength(1);
 		expect(auth.signer).toBe(browserSignerInstances[0]);
-		expect(restoreRemoteSigner).toHaveBeenCalledOnce();
+		expect(restoreRemoteSigner).toHaveBeenCalledExactlyOnceWith(browserSignerInstances[0]);
 		expect(warn).not.toHaveBeenCalled();
 	});
 

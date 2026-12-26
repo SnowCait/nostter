@@ -14,7 +14,7 @@ vi.mock('$lib/preferences/AccountLocalPreferences', () => ({
 	getAccountLocalPreferences: (pubkey: string) => {
 		let preferences = preferencesByPubkey.get(pubkey);
 		if (preferences === undefined) {
-			preferences = writable({});
+			preferences = writable({ via: true });
 			preferencesByPubkey.set(pubkey, preferences);
 		}
 		return preferences;
@@ -61,6 +61,7 @@ describe('Blossom server list state', () => {
 		preferencesByPubkey.set(
 			pubkey,
 			writable({
+				via: true,
 				mediaUploader: { type: 'blossom', server: 'https://previous.example' },
 				futurePreference: true
 			} as never)
@@ -68,6 +69,7 @@ describe('Blossom server list state', () => {
 		updateBlossomServerList(pubkey, serverList([]));
 		expect(getBlossomServer()?.href).toBe('https://cdn.example/');
 		expect(get(preferencesByPubkey.get(pubkey)!)).toEqual({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://cdn.example/' },
 			futurePreference: true
 		});
@@ -76,18 +78,21 @@ describe('Blossom server list state', () => {
 	it('updates memory but preserves a NIP-96 selection and server', () => {
 		getServersFromServerListEvent.mockReturnValue([new URL('https://cdn.example')]);
 		const preferences = writable<AccountLocalPreferences>({
+			via: true,
 			mediaUploader: { type: 'nip96', server: 'https://nostr.build' }
 		});
 		preferencesByPubkey.set('alice', preferences);
 		updateBlossomServerList('alice', serverList([]));
 		expect(getBlossomServer()?.href).toBe('https://cdn.example/');
 		expect(get(preferences)).toEqual({
+			via: true,
 			mediaUploader: { type: 'nip96', server: 'https://nostr.build' }
 		});
 	});
 
 	it('clears memory for an undefined event without overwriting the last-known server', () => {
 		const preferences = writable<AccountLocalPreferences>({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://previous.example' }
 		});
 		preferencesByPubkey.set('alice', preferences);
@@ -96,6 +101,7 @@ describe('Blossom server list state', () => {
 		updateBlossomServerList('alice', undefined);
 		expect(getBlossomServer()).toBeUndefined();
 		expect(get(preferences)).toEqual({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://previous.example' }
 		});
 	});

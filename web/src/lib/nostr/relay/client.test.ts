@@ -3,6 +3,8 @@ import { createRxNostr, type EventSigner } from 'rx-nostr';
 import { describe, expect, it, vi } from 'vitest';
 import type { Signer } from '$lib/nostr/signing/signer';
 import { createRelayClient } from './client';
+import { createAccountSigner } from '$lib/features/account/application/account-signer';
+import { createViaTag } from '$lib/author/Via';
 
 vi.mock('rx-nostr', () => ({
 	Nip11Registry: { setDefault: vi.fn() },
@@ -66,6 +68,25 @@ describe('relay signer adapter', () => {
 			content: 'hello',
 			tags: [],
 			created_at: 123
+		});
+	});
+
+	it('signs relay authentication with the account preference applied', async () => {
+		const raw = signer('relay-auth-account');
+		const relaySigner = adapter(() => createAccountSigner(raw, 'relay-auth-account'));
+		const event = {
+			kind: 22242,
+			content: '',
+			tags: [
+				['relay', 'wss://example.com'],
+				['challenge', 'challenge']
+			],
+			created_at: 123
+		};
+		await relaySigner.signEvent(event);
+		expect(raw.signEvent).toHaveBeenCalledWith({
+			...event,
+			tags: [...event.tags, createViaTag()]
 		});
 	});
 
