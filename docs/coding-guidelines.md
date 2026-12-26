@@ -47,3 +47,5 @@ Clean up subscriptions and asynchronous effects so stale work cannot update curr
 ## Tests
 
 Test meaningful behavior and regressions; avoid tests that only verify library behavior or implementation details.
+
+See the [testing guidelines](testing-guidelines.md) for test design, implementation, and review guidance.

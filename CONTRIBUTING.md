@@ -38,6 +38,8 @@ The application has default relay settings and does not require an `.env` file f
 
 Run the checks relevant to your changes before submitting a pull request.
 
+See the [testing guidelines](docs/testing-guidelines.md) for test design, implementation, and review guidance.
+
 Pull requests are automatically checked with:
 
 - `npm run check -w web`
