@@ -21,6 +21,21 @@ test('saves the account via preference and reflects it in the composer preview',
 	await page.getByRole('button', { name: 'OK', exact: true }).click();
 	const checkbox = page.getByRole('checkbox', { name: 'Share app information (via)' });
 	await expect(checkbox).toBeChecked();
+	const device = page
+		.locator('section.page-section')
+		.filter({ has: page.getByRole('heading', { name: 'Device', exact: true }) });
+	await expect(
+		device.getByRole('checkbox', { name: 'Share app information (via)' })
+	).toBeVisible();
+	const description = page.getByText(
+		'Include information about the app used to publish posts, reactions, and other activity.'
+	);
+	await expect(description).toBeHidden();
+	const help = device.getByRole('button', { name: 'About sharing app information' });
+	await help.click();
+	await expect(description).toBeVisible();
+	await help.click();
+	await expect(description).toBeHidden();
 	await page.getByRole('banner').getByRole('button', { name: 'Post', exact: true }).click();
 	const composer = page.locator('.note-composer');
 	await composer.locator('textarea').fill('preview');

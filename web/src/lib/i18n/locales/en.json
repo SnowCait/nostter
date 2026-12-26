@@ -213,6 +213,7 @@
 		"developer_mode_description": "(Provide additional features, but they require knowledge of Nostr)",
 		"seen_on_relay_icon": "Show seen-on relays on timeline",
 		"share_app_information": {
+			"help": "About sharing app information",
 			"title": "Share app information (via)",
 			"description": "Include information about the app used to publish posts, reactions, and other activity."
 		},

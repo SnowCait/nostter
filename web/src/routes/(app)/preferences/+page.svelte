@@ -105,7 +105,6 @@
 			</ExternalLink>
 		</div>
 		<div><MediaUploader /></div>
-		<div><ShareAppInformation /></div>
 		<h3>{$_('preferences.mute.mute')}</h3>
 		<details>
 			<summary>{$_('preferences.mute.pubkeys')}</summary>
@@ -146,6 +145,9 @@
 	<h2>{$_('preferences.device')}</h2>
 	<div><Theme /></div>
 	<div><Language /></div>
+	{#if auth.signer !== undefined}
+		<div><ShareAppInformation /></div>
+	{/if}
 	<div><ContentFontSizePreference /></div>
 	<div><AutoRefresh /></div>
 	<div><EnablePreview /></div>

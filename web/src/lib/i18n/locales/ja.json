@@ -212,6 +212,7 @@
 		"developer_mode_description": "（追加の機能を提供しますが Nostr の知識が必要です）",
 		"seen_on_relay_icon": "タイムラインに seen on リレーを表示",
 		"share_app_information": {
+			"help": "アプリ情報の公開について",
 			"title": "使用したアプリを公開する（via）",
 			"description": "投稿やリアクションなどに、使用したアプリの情報を付与します。"
 		},
