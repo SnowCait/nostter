@@ -9,7 +9,7 @@ export function createAccountSigner(signer: Signer, pubkey: string): Signer {
 		getPublicKey: () => signer.getPublicKey(),
 		signEvent: (event) => {
 			const tags = event.tags.filter(([name]) => name !== 'client');
-			if (get(preferences).shareAppInformation ?? true) {
+			if (get(preferences).via ?? true) {
 				tags.push(createViaTag());
 			}
 			return signer.signEvent({ ...event, tags });

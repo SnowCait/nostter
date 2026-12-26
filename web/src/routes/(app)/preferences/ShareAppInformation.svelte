@@ -15,11 +15,11 @@
 	<label>
 		<input
 			type="checkbox"
-			checked={$preferences.shareAppInformation ?? true}
+			checked={$preferences.via ?? true}
 			onchange={(event) =>
 				preferences.update((value) => ({
 					...value,
-					shareAppInformation: event.currentTarget.checked
+					via: event.currentTarget.checked
 				}))}
 		/>
 		{$_('preferences.share_app_information.title')}

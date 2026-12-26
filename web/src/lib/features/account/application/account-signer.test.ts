@@ -52,7 +52,7 @@ describe('account signer', () => {
 		const bob = createAccountSigner(bobRaw, 'bob-via-test');
 		getAccountLocalPreferences('alice-via-test').update((p) => ({
 			...p,
-			shareAppInformation: false
+			via: false
 		}));
 		const tags = [
 			['client', 'other'],
@@ -75,7 +75,7 @@ describe('account signer', () => {
 		});
 		getAccountLocalPreferences('alice-via-test').update((p) => ({
 			...p,
-			shareAppInformation: true
+			via: true
 		}));
 		await alice.signEvent({ ...event, kind: 10002 });
 		expect(aliceRaw.signEvent).toHaveBeenLastCalledWith({

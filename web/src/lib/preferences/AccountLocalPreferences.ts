@@ -8,7 +8,7 @@ export type MediaUploaderPreference =
 
 export type AccountLocalPreferences = {
 	mediaUploader?: MediaUploaderPreference;
-	shareAppInformation?: boolean;
+	via?: boolean;
 };
 
 const stores = new Map<string, Persisted<AccountLocalPreferences>>();

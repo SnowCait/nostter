@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { generateSecretKey, nip19 } from 'nostr-tools';
+import { generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
 import { e2eRelayUrl } from './e2e-relay-url';
 
 test('saves the account via preference and reflects it in the composer preview', async ({
 	page,
 	context
 }) => {
-	const login = nip19.nsecEncode(generateSecretKey());
+	const secretKey = generateSecretKey();
+	const pubkey = getPublicKey(secretKey);
+	const login = nip19.nsecEncode(secretKey);
 	await context.routeWebSocket('wss://**', (socket) => socket.close());
 	await context.routeWebSocket(e2eRelayUrl, (socket) => {
 		socket.onMessage((message) => {
@@ -48,6 +50,11 @@ test('saves the account via preference and reflects it in the composer preview',
 	await composer.locator('textarea').fill('');
 	await page.getByRole('button', { name: 'Close (Esc)' }).click();
 	await checkbox.uncheck();
+	const savedPreferences = await page.evaluate((key) => {
+		const stored = localStorage.getItem(`nostter:preferences:${key}`);
+		return stored === null ? null : JSON.parse(stored);
+	}, pubkey);
+	expect(savedPreferences).toMatchObject({ via: false });
 	await help.click();
 	await expect(description).toBeVisible();
 	await expect(checkbox).not.toBeChecked();

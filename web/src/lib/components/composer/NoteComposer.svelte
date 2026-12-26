@@ -114,7 +114,7 @@
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
 	let contentWarningReason: string | undefined = $state();
-	const emptyPreferences = readable({ shareAppInformation: true });
+	const emptyPreferences = readable({ via: true });
 	const preferences = $derived(
 		auth.pubkey === undefined ? emptyPreferences : getAccountLocalPreferences(auth.pubkey)
 	);
@@ -786,7 +786,7 @@
 	{#if content !== '' || localAttachments.hasAttachments}
 		<section class="preview card">
 			<ContentComponent content={Content.replaceNip19(content)} {tags} {localMedia} />
-			{#if $preferences.shareAppInformation ?? true}
+			{#if $preferences.via ?? true}
 				<div>
 					<Via tags={[createViaTag()]} />
 				</div>

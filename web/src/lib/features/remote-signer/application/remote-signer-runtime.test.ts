@@ -87,8 +87,8 @@ it('passes external signing requests to the original signer without changing the
 	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
 	const event = { kind: 1, content: 'encrypted', created_at: 123, tags: [['client', 'other']] };
-	for (const shareAppInformation of [false, true]) {
-		getAccountLocalPreferences(pubkey).update((value) => ({ ...value, shareAppInformation }));
+	for (const via of [false, true]) {
+		getAccountLocalPreferences(pubkey).update((value) => ({ ...value, via }));
 		await constructed.mock.lastCall![0].signer.signEvent(event);
 		expect(signer.signEvent).toHaveBeenLastCalledWith(event);
 	}
