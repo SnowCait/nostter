@@ -17,4 +17,4 @@ jobs:
     permissions:
       deployments: write
     steps:
-      - uses: snow-actions/cloudflare-workers-builds-deployment-sync@v1.0.0
+      - uses: snow-actions/cloudflare-workers-builds-deployment-sync@v1.0.1

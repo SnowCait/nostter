@@ -40,7 +40,8 @@ jobs:
       github.event.check_run.app.id == 85455 &&
       github.event.check_run.name == 'Workers Builds: nostter' &&
       github.event.check_run.check_suite.head_branch == 'main' &&
-      github.event.check_run.conclusion == 'success'
+      github.event.check_run.conclusion == 'success' &&
+      !contains(github.event.check_run.output.summary, 'Preview URL:')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
