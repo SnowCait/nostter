@@ -201,7 +201,7 @@
 				<div class="invalid-profile-code">
 					<pre>{metadata.event.content}</pre>
 					<button
-						class="button-outlined invalid-profile-copy"
+						class="clear composer-option active invalid-profile-copy"
 						type="button"
 						aria-label={$_('profile.invalid.copy')}
 						onclick={() => copy(metadata.event.content)}
@@ -392,7 +392,7 @@
 		max-width: 100%;
 		max-height: 20rem;
 		margin: 0;
-		padding: 3rem 0.8rem 0.8rem;
+		padding: 0.8rem 3.5rem 0.8rem 0.8rem;
 		border: var(--default-border);
 		border-radius: var(--radius);
 		background-color: var(--surface);
@@ -407,10 +407,15 @@
 		right: 0.5rem;
 		display: grid;
 		place-items: center;
-		width: 2.25rem;
-		height: 2.25rem;
-		padding: 0.25rem;
-		color: var(--accent-gray);
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		color: var(--accent);
+	}
+
+	.invalid-profile-copy:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
 
 	img {
