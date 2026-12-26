@@ -211,6 +211,10 @@
 		"developer_mode": "開発者モード",
 		"developer_mode_description": "（追加の機能を提供しますが Nostr の知識が必要です）",
 		"seen_on_relay_icon": "タイムラインに seen on リレーを表示",
+		"share_app_information": {
+			"title": "使用したアプリを公開する（via）",
+			"description": "投稿やリアクションなどに、使用したアプリの情報を付与します。"
+		},
 		"show_via": "タイムラインに via を表示",
 		"mute": {
 			"mute": "ミュート",
@@ -678,11 +682,6 @@
 			"title": "プロフィールの固定を変更できませんでした",
 			"description": "変更は保存されていません。"
 		}
-	},
-	"via": {
-		"none": "なし",
-		"once": "一度だけ",
-		"always": "常に"
 	},
 	"fold": {
 		"fold": "元に戻す",

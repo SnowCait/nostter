@@ -3,6 +3,8 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ClientSession, RemoteSignerOptions } from '@nostter/remote-signer';
 import { auth } from '$lib/auth.svelte';
+import { createAccountSigner } from '$lib/features/account/application/account-signer';
+import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
 import { remoteSigner } from './remote-signer-runtime.svelte';
 import { remoteSignerDb } from './remote-signer-settings';
 
@@ -42,9 +44,9 @@ async function login(pubkey: string, withSigner = true) {
 		pubkey,
 		followingPubkeys: [],
 		loginMethod: 'nsec',
-		signer: withSigner ? signer : undefined
+		signer: withSigner ? createAccountSigner(signer, pubkey) : undefined
 	});
-	remoteSigner.restore();
+	remoteSigner.restore(withSigner ? signer : undefined);
 }
 
 beforeEach(async () => {
@@ -79,6 +81,18 @@ it('preserves stored credentials on startup failure and retries with a new insta
 	expect(remoteSigner.sessions).toEqual(sessions);
 	await remoteSigner.stop();
 	expect(remoteSigner.sessions).toEqual([]);
+});
+
+it('passes external signing requests to the original signer without changing their tags', async () => {
+	await login(pubkey);
+	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
+	const event = { kind: 13, content: 'encrypted', created_at: 123, tags: [['client', 'other']] };
+	for (const shareAppInformation of [false, true]) {
+		getAccountLocalPreferences(pubkey).update((value) => ({ ...value, shareAppInformation }));
+		await constructed.mock.lastCall![0].signer.signEvent(event);
+		expect(signer.signEvent).toHaveBeenLastCalledWith(event);
+	}
+	expect(signer.signEvent).toHaveBeenCalledTimes(2);
 });
 
 it('requires NIP-44 even when a record exists for the account', async () => {

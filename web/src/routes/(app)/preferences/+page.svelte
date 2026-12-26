@@ -29,6 +29,7 @@
 	import WebSocketTraffic from './WebSocketTraffic.svelte';
 	import SeenOnRelayIcon from './SeenOnRelayIcon.svelte';
 	import ShowVia from './ShowVia.svelte';
+	import ShareAppInformation from './ShareAppInformation.svelte';
 	import WalletConnect from './WalletConnect.svelte';
 	import Reload from './Reload.svelte';
 	import ClearEventCacheAndReload from './ClearEventCacheAndReload.svelte';
@@ -104,6 +105,7 @@
 			</ExternalLink>
 		</div>
 		<div><MediaUploader /></div>
+		<div><ShareAppInformation /></div>
 		<h3>{$_('preferences.mute.mute')}</h3>
 		<details>
 			<summary>{$_('preferences.mute.pubkeys')}</summary>

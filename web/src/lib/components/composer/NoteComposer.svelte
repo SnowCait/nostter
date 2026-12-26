@@ -36,9 +36,10 @@
 	import type { PickerEmoji } from '$lib/Emoji';
 	import ProfileIcon from '../profile/ProfileIcon.svelte';
 	import Loading from '$lib/components/Loading.svelte';
-	import EnableVia from './EnableVia.svelte';
 	import Via from '../Via.svelte';
-	import { createViaTag, via } from '$lib/author/Via';
+	import { createViaTag } from '$lib/author/Via';
+	import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
+	import { readable } from 'svelte/store';
 	import { Collapsible } from 'melt/builders';
 	import ContinuePosting from './ContinuePosting.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
@@ -113,7 +114,10 @@
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
 	let contentWarningReason: string | undefined = $state();
-	let enableVia = $state($via !== 'none');
+	const emptyPreferences = readable({ shareAppInformation: true });
+	const preferences = $derived(
+		auth.pubkey === undefined ? emptyPreferences : getAccountLocalPreferences(auth.pubkey)
+	);
 
 	let textarea = $state<HTMLTextAreaElement>();
 
@@ -506,8 +510,7 @@
 							...replyTags(finalContent, replyEvent),
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, $state.snapshot(emojiTags))),
-							...contentWarningTags(contentWarningReason),
-							...(enableVia ? [createViaTag()] : [])
+							...contentWarningTags(contentWarningReason)
 						]
 					);
 
@@ -768,7 +771,6 @@
 		<div class="advanced-options" {...collapsible.content}>
 			<ContinuePosting bind:continuePosting />
 			<ContentWarning bind:reason={contentWarningReason} />
-			<EnableVia bind:enable={enableVia} />
 		</div>
 	{/if}
 	{#if quotes.length > 0}
@@ -784,7 +786,7 @@
 	{#if content !== '' || localAttachments.hasAttachments}
 		<section class="preview card">
 			<ContentComponent content={Content.replaceNip19(content)} {tags} {localMedia} />
-			{#if enableVia}
+			{#if $preferences.shareAppInformation ?? true}
 				<div>
 					<Via tags={[createViaTag()]} />
 				</div>

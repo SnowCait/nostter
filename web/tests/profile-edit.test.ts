@@ -21,7 +21,10 @@ test('keeps edits private until saving and preserves metadata and tags', async (
 		picture: 'https://example.com/avatar.png',
 		custom: { nested: ['preserved'] }
 	};
-	const tags = [['client', 'profile-test']];
+	const tags = [
+		['client', 'profile-test'],
+		['t', 'profile']
+	];
 	const relay = await Relay.connect(e2eRelayUrl);
 	try {
 		await relay.publish(
@@ -72,7 +75,10 @@ test('keeps edits private until saving and preserves metadata and tags', async (
 			});
 		});
 		expect(JSON.parse(saved.content)).toEqual({ ...original, name: 'saved', bot: true });
-		expect(saved.tags).toEqual(tags);
+		expect(saved.tags).toEqual([
+			['t', 'profile'],
+			['client', 'nostter', expect.any(String), 'wss://yabu.me/']
+		]);
 		expect(saved.pubkey).toBe(pubkey);
 		expect(verifyEvent(saved)).toBe(true);
 		await page.goBack();
@@ -166,7 +172,10 @@ test('shows, copies, and replaces invalid profile content while preserving event
 	const pubkey = getPublicKey(key);
 	const timestamp = Math.floor(Date.now() / 1000) - 30;
 	const invalidContent = '{this profile data is not JSON';
-	const tags = [['client', 'invalid-profile']];
+	const tags = [
+		['client', 'invalid-profile'],
+		['t', 'profile']
+	];
 	const relay = await Relay.connect(e2eRelayUrl);
 	try {
 		await relay.publish(
@@ -225,7 +234,10 @@ test('shows, copies, and replaces invalid profile content while preserving event
 			});
 		});
 		expect(JSON.parse(saved.content)).toEqual({ name: 'recovered' });
-		expect(saved.tags).toEqual(tags);
+		expect(saved.tags).toEqual([
+			['t', 'profile'],
+			['client', 'nostter', expect.any(String), 'wss://yabu.me/']
+		]);
 	} finally {
 		relay.close();
 	}

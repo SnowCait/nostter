@@ -25,6 +25,7 @@ import { PrivateKeySigner } from './nostr/signing/private-key-signer';
 import type { Signer as SigningSigner } from './nostr/signing/signer';
 import { establishBunkerConnection } from './nip46-connection';
 import { applicationRelays } from './nostr/relay/application-relays';
+import { createAccountSigner } from './features/account/application/account-signer';
 
 type BasicInfoSigner = Pick<SigningSigner, 'getPublicKey' | 'signEvent'>;
 
@@ -184,7 +185,7 @@ export class Login {
 			pubkey,
 			followingPubkeys: prepared.followingPubkeys,
 			loginMethod,
-			signer
+			signer: signer && createAccountSigner(signer, pubkey)
 		});
 		clearLoginStatus();
 
@@ -192,7 +193,7 @@ export class Login {
 			loadFolloweesOfFollowees(auth.followees);
 		}
 
-		remoteSigner.restore();
+		remoteSigner.restore(signer);
 	}
 }
 
