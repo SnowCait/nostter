@@ -14,6 +14,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { toast } from '$lib/components/toast';
 	import { copy } from '$lib/components/clipboard';
+	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
 
 	//#region Cropper
 
@@ -191,14 +192,23 @@
 	{@const currentDraft = draft}
 	{#if metadata !== undefined && metadata.content === undefined}
 		<aside class="invalid-profile" role="alert">
-			<p>{$_('profile.invalid.title')}</p>
-			<p>{$_('profile.invalid.description')}</p>
+			<div class="invalid-profile-message">
+				<p class="invalid-profile-title">{$_('profile.invalid.title')}</p>
+				<p>{$_('profile.invalid.description')}</p>
+			</div>
 			<details>
 				<summary>{$_('profile.invalid.details')}</summary>
-				<button type="button" onclick={() => copy(metadata.event.content)}>
-					{$_('profile.invalid.copy')}
-				</button>
-				<pre>{metadata.event.content}</pre>
+				<div class="invalid-profile-code">
+					<pre>{metadata.event.content}</pre>
+					<button
+						class="button-outlined invalid-profile-copy"
+						type="button"
+						aria-label={$_('profile.invalid.copy')}
+						onclick={() => copy(metadata.event.content)}
+					>
+						<IconCopy size={18} aria-hidden="true" />
+					</button>
+				</div>
 			</details>
 		</aside>
 	{/if}
@@ -352,14 +362,55 @@
 	.invalid-profile {
 		padding: 1rem;
 		border: var(--default-border);
+		border-radius: var(--radius);
+		background-color: var(--accent-surface-low);
+		margin-bottom: 1rem;
+	}
+
+	.invalid-profile-message {
+		margin-bottom: 1rem;
+	}
+
+	.invalid-profile-message p {
+		margin: 0;
+	}
+
+	.invalid-profile-message p + p {
+		margin-top: 0.25rem;
+	}
+
+	.invalid-profile-title {
+		font-weight: 600;
+	}
+
+	.invalid-profile-code {
+		position: relative;
+		margin: 0.75rem 0 0;
 	}
 
 	.invalid-profile pre {
 		max-width: 100%;
 		max-height: 20rem;
+		margin: 0;
+		padding: 3rem 0.8rem 0.8rem;
+		border: var(--default-border);
+		border-radius: var(--radius);
+		background-color: var(--surface);
 		overflow: auto;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+
+	.invalid-profile-copy {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0.25rem;
+		color: var(--accent-gray);
 	}
 
 	img {
