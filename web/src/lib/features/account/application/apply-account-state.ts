@@ -1,5 +1,4 @@
 import { get } from 'svelte/store';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
 import { applyCustomEmojiListSnapshot } from '$lib/author/CustomEmojis';
 import { lastReadAt } from '$lib/author/Notifications';
 import { preferencesStore } from '$lib/Preferences';
@@ -15,19 +14,9 @@ import type { PreparedAccountState } from './prepare-account-state';
 import { followingHashtags } from '$lib/Interest';
 
 export function applyAccountState(pubkey: string, state: PreparedAccountState): void {
-	profileState.event = state.metadataEvent;
 	if (state.metadataEvent !== undefined) {
 		storeMetadata(state.metadataEvent);
 	}
-	if (state.invalidMetadata !== undefined) {
-		console.warn(
-			'[invalid metadata]',
-			state.invalidMetadata.error,
-			state.invalidMetadata.event
-		);
-	}
-	profileState.profile = state.authorProfile;
-	console.log('[profile]', profileState.profile);
 
 	followingHashtags.set(state.followingHashtags);
 

@@ -1,5 +1,4 @@
 import { kinds as Kind, type Event } from 'nostr-tools';
-import type { Content } from 'nostr-typedef';
 import { legacyBookmarkIdentifier } from '$lib/Constants';
 import { Preferences } from '$lib/Preferences';
 import {
@@ -16,8 +15,6 @@ export type PreparedAccountState = {
 	contactsTags: string[][];
 	followingHashtags: string[];
 	metadataEvent: Event | undefined;
-	authorProfile: Content.Metadata;
-	invalidMetadata: { event: Event; error: unknown } | undefined;
 	customEmojiListEvent: Event | undefined;
 	bookmarkEvent: Event | undefined;
 	pinnedNotesEvent: Event | undefined;
@@ -35,18 +32,6 @@ export function prepareAccountState(events: LoadedAccountEvents): PreparedAccoun
 	const { replaceableEvents, parameterizedReplaceableEvents } = events;
 
 	const metadataEvent = replaceableEvents.get(Kind.Metadata);
-	let authorProfile: Content.Metadata;
-	let invalidMetadata: PreparedAccountState['invalidMetadata'] = undefined;
-	if (metadataEvent === undefined) {
-		authorProfile = {};
-	} else {
-		try {
-			authorProfile = JSON.parse(metadataEvent.content);
-		} catch (error) {
-			authorProfile = {};
-			invalidMetadata = { event: metadataEvent, error };
-		}
-	}
 
 	const contactsEvent = replaceableEvents.get(Kind.Contacts);
 
@@ -88,8 +73,6 @@ export function prepareAccountState(events: LoadedAccountEvents): PreparedAccoun
 		contactsTags: contactsEvent?.tags ?? [],
 		followingHashtags: parseFollowingHashtags(replaceableEvents.get(Kind.InterestsList)),
 		metadataEvent,
-		authorProfile,
-		invalidMetadata,
 		customEmojiListEvent: replaceableEvents.get(Kind.UserEmojiList),
 		bookmarkEvent: replaceableEvents.get(Kind.BookmarkList),
 		pinnedNotesEvent: replaceableEvents.get(Kind.Pinlist),

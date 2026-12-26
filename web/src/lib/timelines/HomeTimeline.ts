@@ -23,7 +23,7 @@ import {
 } from '$lib/author/Action';
 import { customEmojiListEvent, storeCustomEmojis } from '$lib/author/CustomEmojis';
 import { isProfileBadgesEvent, updateProfileBadgesEvent } from '$lib/author/ProfileBadges';
-import { authorChannelsEventStore, storeMetadata } from '$lib/cache/Events';
+import { authorChannelsEventStore } from '$lib/cache/Events';
 import { updateFolloweesStore } from '$lib/Contacts';
 import { findIdentifier } from '$lib/nostr/protocol/event-address';
 import { Preferences, preferencesStore } from '$lib/Preferences';
@@ -60,7 +60,7 @@ import { updateBlossomServerList } from '$lib/author/BlossomServerList.svelte';
 import { createListContentDecrypter } from '$lib/List';
 import { auth } from '$lib/auth.svelte';
 import { isNotifiedEvent } from '$lib/features/notifications/application/is-notified-event';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
+import { storeRemoteMetadata } from '$lib/features/profile/application/profile.svelte';
 
 const maxTimelineLength = minTimelineLength * 2;
 const maxOlderInFlight = 2;
@@ -109,9 +109,6 @@ export class HomeTimeline extends NewTimeline {
 			tap(({ event }) => console.debug('[author event]', event.kind, event)),
 			share()
 		);
-		replaceable$.pipe(filterByKind(Kind.Metadata)).subscribe(({ event }) => {
-			profileState.applyEvent(event, true);
-		});
 		replaceable$.pipe(filterByKind(Kind.Contacts)).subscribe(({ event }) => {
 			updateFolloweesStore(event.tags);
 			this.subscribe();
@@ -189,7 +186,7 @@ export class HomeTimeline extends NewTimeline {
 				filterByKind(Kind.Metadata),
 				latestEach(({ event }) => event.pubkey)
 			)
-			.subscribe(({ event }) => storeMetadata(event));
+			.subscribe(({ event }) => storeRemoteMetadata(event));
 		observable$
 			.pipe(filterByKind(Kind.EventDeletion))
 			.subscribe(({ event }) => markEventsDeleted(event));

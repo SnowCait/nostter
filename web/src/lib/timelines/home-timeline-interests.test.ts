@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
 	use: vi.fn(),
 	cacheAccountEvent: vi.fn(),
 	ingestRemoteMute: vi.fn(),
-	ingestRemoteKindMute: vi.fn()
+	ingestRemoteKindMute: vi.fn(),
+	storeRemoteMetadata: vi.fn()
 }));
 vi.mock('rx-nostr', async (importOriginal) => ({
 	...(await importOriginal<typeof import('rx-nostr')>()),
@@ -47,10 +48,12 @@ vi.mock('$lib/features/mute/application/kind-mute-runtime.svelte', async (import
 vi.mock('$lib/auth.svelte', () => ({
 	auth: { pubkey: 'a'.repeat(64), followees: ['a'.repeat(64)], signer: undefined }
 }));
+vi.mock('$lib/features/profile/application/profile.svelte', () => ({
+	storeRemoteMetadata: mocks.storeRemoteMetadata
+}));
 
 import { HomeTimeline } from './HomeTimeline';
 import { followingHashtags } from '$lib/Interest';
-import { profileState } from '$lib/features/profile/application/profile.svelte';
 
 function interests(tags: string[][]): Nostr.Event {
 	return {
@@ -90,7 +93,6 @@ describe('HomeTimeline InterestsList refresh', () => {
 		expect(filters).toContainEqual(expect.objectContaining({ '#t': ['nostr', 'bitcoin'] }));
 	});
 });
-
 describe('HomeTimeline regular mute refresh', () => {
 	it('forwards a cache accepted kind 10000 event to the mute runtime', async () => {
 		const packets = new Subject<{ event: Nostr.Event; from: string }>();
@@ -130,35 +132,24 @@ describe('HomeTimeline kind mute refresh', () => {
 });
 
 describe('HomeTimeline profile refresh', () => {
-	it('applies a newer account metadata event after it is accepted by the cache', async () => {
+	it('accepts remote metadata independently of account-cache writes', () => {
 		const packets = new Subject<{ event: Nostr.Event; from: string }>();
 		mocks.use.mockReturnValue(packets);
 		const write = Promise.withResolvers<boolean>();
 		mocks.cacheAccountEvent.mockReset().mockReturnValue(write.promise);
-		const original = {
-			...interests([]),
-			id: 'a'.repeat(64),
-			kind: Kind.Metadata,
-			content: '{"name":"old"}'
-		};
-		const latest = {
-			...original,
-			id: 'b'.repeat(64),
-			created_at: 2,
-			content: '{"name":"new"}'
-		};
-		profileState.profile = { name: 'old' };
-		profileState.event = original;
+		mocks.storeRemoteMetadata.mockClear();
 		const timeline = new HomeTimeline();
 		timeline.subscribe();
-		packets.next({ event: latest, from: 'relay.example' });
-		expect(profileState.profile).toEqual({ name: 'old' });
-		write.resolve(true);
-		await vi.waitFor(() => expect(profileState.profile).toEqual({ name: 'new' }));
-		expect(profileState.event).toBe(latest);
+		const event = {
+			...interests([]),
+			id: 'metadata-event',
+			kind: Kind.Metadata,
+			content: '{"name":"new"}'
+		};
 
-		const another = { ...latest, id: 'c'.repeat(64), pubkey: 'b'.repeat(64), created_at: 3 };
-		packets.next({ event: another, from: 'relay.example' });
-		expect(profileState.event).toBe(latest);
+		packets.next({ event, from: 'relay.example' });
+
+		expect(mocks.storeRemoteMetadata).toHaveBeenCalledWith(event);
+		write.resolve(false);
 	});
 });

@@ -1,44 +1,26 @@
-import { kinds as Kind, type Event } from 'nostr-tools';
+import { kinds as Kind } from 'nostr-tools';
 import { now } from 'rx-nostr';
 import { filter, firstValueFrom } from 'rxjs';
-import type { Content } from 'nostr-typedef';
+import type { Content, Event } from 'nostr-typedef';
 import { auth } from '$lib/auth.svelte';
-import { cacheAccountEvent, storeMetadata } from '$lib/cache/Events';
+import { get } from 'svelte/store';
+import { cacheAccountEvent, metadataStore, storeMetadata } from '$lib/cache/Events';
 import { assertSignedEventPubkey } from '$lib/nostr/signing/assert-signed-event-pubkey';
-import { rxNostr } from '$lib/timelines/MainTimeline';
-import { shouldReplaceCurrentEvent } from '@nostter/nostr-protocol';
+import { rxNostr } from '$lib/relay-client';
 
 const pendingEvents = new Set<string>();
 
 class ProfileState {
-	profile = $state.raw<Content.Metadata>();
-	event = $state.raw<Event>();
 	remoteRevision = $state(0);
-
-	applyEvent(event: Event, remote: boolean): void {
-		if (event.pubkey !== auth.pubkey || !shouldReplaceCurrentEvent(event, this.event)) {
-			return;
-		}
-		let profile: unknown;
-		try {
-			profile = JSON.parse(event.content);
-		} catch (error) {
-			console.warn('[invalid profile metadata]', error, event);
-			return;
-		}
-		if (profile === null || typeof profile !== 'object' || Array.isArray(profile)) {
-			console.warn('[invalid profile metadata]', event);
-			return;
-		}
-		this.profile = profile as Content.Metadata;
-		this.event = event;
-		if (remote && !pendingEvents.has(event.id)) {
-			this.remoteRevision++;
-		}
-	}
 }
 
 export const profileState = new ProfileState();
+
+export function storeRemoteMetadata(event: Event): void {
+	if (storeMetadata(event) && event.pubkey === auth.pubkey && !pendingEvents.has(event.id)) {
+		profileState.remoteRevision++;
+	}
+}
 
 export async function saveProfile(profile: Content.Metadata, pubkey: string): Promise<void> {
 	const signer = auth.signer;
@@ -48,7 +30,7 @@ export async function saveProfile(profile: Content.Metadata, pubkey: string): Pr
 	const event = await signer.signEvent({
 		kind: Kind.Metadata,
 		content: JSON.stringify(profile),
-		tags: profileState.event?.tags ?? [],
+		tags: get(metadataStore).get(pubkey)?.event.tags ?? [],
 		created_at: now()
 	});
 	assertSignedEventPubkey(event, pubkey);
@@ -56,7 +38,6 @@ export async function saveProfile(profile: Content.Metadata, pubkey: string): Pr
 	try {
 		await firstValueFrom(rxNostr.send(event).pipe(filter(({ ok }) => ok)));
 		storeMetadata(event);
-		profileState.applyEvent(event, false);
 		await cacheAccountEvent(event);
 	} finally {
 		pendingEvents.delete(event.id);

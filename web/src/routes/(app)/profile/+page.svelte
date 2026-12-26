@@ -7,18 +7,23 @@
 	import { appName } from '$lib/app';
 	import { profileState, saveProfile } from '$lib/features/profile/application/profile.svelte';
 	import type { Content } from 'nostr-typedef';
+	import { metadataStore } from '$lib/cache/Events';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { auth } from '$lib/auth.svelte';
 	import { toast } from '$lib/components/toast';
+	import { copy } from '$lib/components/clipboard';
+	import IconCopy from '@tabler/icons-svelte-runes/icons/copy';
 
 	//#region Cropper
 
 	type Pixels = { height: number; width: number; x: number; y: number };
 
 	let draft = $state<Content.Metadata>();
+	let draftPubkey: string | undefined;
 	let remoteRevision = profileState.remoteRevision;
+	let metadata = $derived($metadataStore.get(auth.pubkey ?? ''));
 
 	let open = $state(false);
 	let url = $state('');
@@ -28,13 +33,14 @@
 	$effect(() => {
 		if (auth.isReady && auth.pubkey === undefined) {
 			goto('/');
-		} else if (auth.pubkey !== undefined && profileState.profile) {
+		} else if (auth.pubkey !== undefined) {
 			const latestRevision = profileState.remoteRevision;
-			if (draft === undefined) {
-				draft = structuredClone(profileState.profile);
+			if (draftPubkey !== auth.pubkey) {
+				draft = structuredClone(metadata?.content ?? {});
+				draftPubkey = auth.pubkey;
 				remoteRevision = latestRevision;
 			} else if (remoteRevision !== latestRevision) {
-				draft = structuredClone(profileState.profile);
+				draft = structuredClone(metadata?.content ?? {});
 				remoteRevision = latestRevision;
 				toast.add({
 					title: $_('profile.updated.title'),
@@ -184,6 +190,28 @@
 
 {#if draft}
 	{@const currentDraft = draft}
+	{#if metadata !== undefined && metadata.content === undefined}
+		<aside class="invalid-profile" role="alert">
+			<div class="invalid-profile-message">
+				<p class="invalid-profile-title">{$_('profile.invalid.title')}</p>
+				<p>{$_('profile.invalid.description')}</p>
+			</div>
+			<details>
+				<summary>{$_('profile.invalid.details')}</summary>
+				<div class="invalid-profile-code">
+					<pre>{metadata.event.content}</pre>
+					<button
+						class="clear composer-option active invalid-profile-copy"
+						type="button"
+						aria-label={$_('profile.invalid.copy')}
+						onclick={() => copy(metadata.event.content)}
+					>
+						<IconCopy size={18} aria-hidden="true" />
+					</button>
+				</div>
+			</details>
+		</aside>
+	{/if}
 	<ModalDialog bind:open onclose={close}>
 		<div class="crop">
 			<Cropper image={url} aspect={1} maxZoom={10} oncropcomplete={onCropComplete} />
@@ -329,6 +357,70 @@
 	textarea {
 		height: 20rem;
 		border: var(--default-border);
+	}
+
+	.invalid-profile {
+		padding: 1rem;
+		border: var(--default-border);
+		border-radius: var(--radius);
+		background-color: var(--accent-surface-low);
+		margin-bottom: 1rem;
+	}
+
+	.invalid-profile-message {
+		margin-bottom: 1rem;
+	}
+
+	.invalid-profile-message p {
+		margin: 0;
+	}
+
+	.invalid-profile-message p + p {
+		margin-top: 0.25rem;
+	}
+
+	.invalid-profile-title {
+		font-weight: 600;
+	}
+
+	.invalid-profile-code {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 52px;
+		margin: 0.75rem 0 0;
+	}
+
+	.invalid-profile pre {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		max-width: 100%;
+		max-height: 20rem;
+		margin: 0;
+		padding: 0.8rem 3.5rem 0.8rem 0.8rem;
+		border: var(--default-border);
+		border-radius: var(--radius);
+		background-color: var(--surface);
+		overflow: auto;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.invalid-profile-copy {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: start;
+		justify-self: start;
+		display: grid;
+		place-items: center;
+		margin-top: 1px;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		color: var(--accent);
+	}
+
+	.invalid-profile-copy:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
 
 	img {

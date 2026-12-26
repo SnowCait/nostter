@@ -22,7 +22,7 @@ import {
 import { Timeline as TL } from '$lib/Timeline';
 import { fetchMinutes } from '$lib/Helper';
 import { EventItem } from '$lib/Items';
-import { storeMetadata } from '$lib/cache/Events';
+import { storeRemoteMetadata } from '$lib/features/profile/application/profile.svelte';
 
 export const timelinesMap = new Map<string, UserFollowingTimeline>();
 export const currentPubkey = writable<string | undefined>();
@@ -58,7 +58,7 @@ export class UserFollowingTimeline implements Timeline {
 				latestEach(({ event }) => event.pubkey),
 				tap(({ event }) => console.debug('[rx-nostr metadata event]', event))
 			)
-			.subscribe(({ event }) => storeMetadata(event));
+			.subscribe(({ event }) => storeRemoteMetadata(event));
 		this.#subscription = observable$
 			.pipe(
 				filterByKind(0, { not: true }),

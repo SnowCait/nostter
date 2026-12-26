@@ -69,16 +69,12 @@ describe('prepareAccountState', () => {
 		expect(prepareAccountState(accountEvents()).lastReadAt).toBe(0);
 	});
 
-	it('prepares empty metadata/profile values for missing and invalid metadata', () => {
+	it('retains the account metadata event without parsing its content', () => {
 		const missing = prepareAccountState(accountEvents());
 		expect(missing.metadataEvent).toBeUndefined();
-		expect(missing.authorProfile).toEqual({});
 
 		const invalid = event(0, '{');
 		const state = prepareAccountState(accountEvents([invalid]));
 		expect(state.metadataEvent).toBe(invalid);
-		expect(state.authorProfile).toEqual({});
-		expect(state.invalidMetadata?.event).toBe(invalid);
-		expect(state.invalidMetadata?.error).toBeInstanceOf(SyntaxError);
 	});
 });
