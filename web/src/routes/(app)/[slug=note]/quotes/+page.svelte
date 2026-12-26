@@ -6,6 +6,7 @@
 	import type { pubkey } from '$lib/Types';
 	import type { LayoutData } from '../$types';
 	import { rxNostr, tie } from '$lib/timelines/MainTimeline';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import NotFound from '$lib/components/items/NotFound.svelte';
 	import TimelineView from '../../TimelineView.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -39,7 +40,7 @@
 	});
 </script>
 
-<h1>{$_('thread.quotes.title')}</h1>
+<PageHeader>{$_('thread.quotes.title')}</PageHeader>
 
 {#if items.length > 0}
 	<TimelineView {items} showLoading={false} />

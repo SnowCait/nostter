@@ -7,6 +7,7 @@
 	import { metadataReqEmit } from '$lib/timelines/MainTimeline';
 	import { auth } from '$lib/auth.svelte';
 	import { lastNotesMap } from '$lib/stores/LastNotes';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import TimelineView from '../TimelineView.svelte';
 
 	const followees = auth.followees;
@@ -25,6 +26,6 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('pages.latest')}</h1>
+<PageHeader>{$_('pages.latest')}</PageHeader>
 
 <TimelineView {items} showLoading={false} />

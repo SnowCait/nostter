@@ -14,6 +14,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { tie } from '$lib/timelines/MainTimeline';
 	import { rxNostr } from '$lib/relay-client';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import TimelineView from '../../TimelineView.svelte';
 
 	interface Props {
@@ -98,6 +99,6 @@
 	<title>{appName} - {$_('pinned-notes.title')}</title>
 </svelte:head>
 
-<h1>{$_('pinned-notes.title')}</h1>
+<PageHeader>{$_('pinned-notes.title')}</PageHeader>
 
 <TimelineView {items} showLoading={false} />
