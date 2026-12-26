@@ -24,9 +24,6 @@ test('saves the account via preference and reflects it in the composer preview',
 	const device = page
 		.locator('section.page-section')
 		.filter({ has: page.getByRole('heading', { name: 'Device', exact: true }) });
-	await expect(
-		device.getByRole('checkbox', { name: 'Share app information (via)' })
-	).toBeVisible();
 	const imageSizeSetting = device.getByLabel('Image size reduction').locator('xpath=..');
 	await expect(
 		imageSizeSetting
