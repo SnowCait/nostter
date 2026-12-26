@@ -29,7 +29,6 @@ export function getAccountLocalPreferences(pubkey: string): Persisted<AccountLoc
 					})
 			}
 		);
-		store.update(normalizeAccountLocalPreferences);
 		stores.set(pubkey, store);
 	}
 	return store;
