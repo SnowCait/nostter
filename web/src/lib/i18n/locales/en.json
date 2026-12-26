@@ -623,6 +623,7 @@
 		}
 	},
 	"timeline": {
+		"read_aloud": "Read aloud",
 		"update": "Show new posts"
 	},
 	"emoji": {

@@ -682,6 +682,34 @@ describe('session teardown', () => {
 		remoteSigner.dispose.mockResolvedValue(undefined);
 	});
 
+	it('stops read aloud when logging out or switching accounts', async () => {
+		const cancel = vi.fn();
+		const previousWindow = globalThis.window;
+		vi.stubGlobal('window', {
+			speechSynthesis: { cancel },
+			SpeechSynthesisUtterance: class {}
+		});
+		const { readAloud } = await import('./features/read-aloud/application/read-aloud.svelte');
+		const { auth } = await import('./auth.svelte');
+		const { Login, resetLoginState } = await import('./Login');
+		const { nip19 } = await import('nostr-tools');
+		try {
+			auth.establish({ pubkey: followee, followingPubkeys: [], loginMethod: 'npub' });
+			readAloud.setEnabled(true);
+			await new Login().withNpub(nip19.npubEncode(me));
+			expect(readAloud.enabled).toBe(false);
+			expect(cancel).toHaveBeenCalledTimes(1);
+
+			readAloud.setEnabled(true);
+			await resetLoginState();
+			expect(readAloud.enabled).toBe(false);
+			expect(cancel).toHaveBeenCalledTimes(2);
+		} finally {
+			readAloud.setEnabled(false);
+			vi.stubGlobal('window', previousWindow);
+		}
+	});
+
 	it('detaches the remote signer and clears session state before cleanup completes', async () => {
 		const cleanup = Promise.withResolvers<void>();
 		remoteSigner.dispose.mockReturnValue(cleanup.promise);

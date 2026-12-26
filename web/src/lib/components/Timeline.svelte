@@ -3,7 +3,6 @@
 	import { _ } from 'svelte-i18n';
 	import { EventItem } from '$lib/Items';
 	import { deletedEventIdsByPubkey } from '$lib/features/event-deletion/application/deletion-state';
-	import { isMuteEvent } from '$lib/stores/Author';
 	import { auth } from '$lib/auth.svelte';
 	import { isNotifiedEvent } from '$lib/features/notifications/application/is-notified-event';
 	import Loading from './Loading.svelte';
@@ -14,7 +13,7 @@
 	import { HomeTimeline } from '$lib/timelines/HomeTimeline';
 	import { excludeKinds } from '$lib/TimelineFilter';
 	import { scrollY } from 'svelte/reactivity/window';
-	import { isVisibleNotification } from '$lib/preferences/NotificationVisibility.svelte';
+	import { isTimelineEventVisible } from '$lib/timelines/timeline-event-visibility';
 	import { onTimelineScrollToTop } from '$lib/timelines/ScrollToTop';
 	import { navigateTo, preventMiddleClickDefault } from '$lib/EventNavigation';
 
@@ -163,14 +162,13 @@
 	});
 
 	let visibleEvents = $derived(
-		timeline.events.filter(
-			(event) =>
-				!isMuteEvent(event) &&
-				!$deletedEventIdsByPubkey.get(event.pubkey)?.has(event.id) &&
-				// TODO: Not to depend on HomeTimeline in Svelte 5
-				// NOTE: isVisibleNotification always includes followees
-				(!(timeline instanceof HomeTimeline) ||
-					(!$excludeKinds.includes(event.kind) && isVisibleNotification(event.pubkey)))
+		timeline.events.filter((event) =>
+			isTimelineEventVisible(
+				event,
+				$deletedEventIdsByPubkey,
+				timeline instanceof HomeTimeline,
+				$excludeKinds
+			)
 		)
 	);
 </script>

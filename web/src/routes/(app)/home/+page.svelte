@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { auth } from '$lib/auth.svelte';
+	import { onMount } from 'svelte';
+	import { readAloud } from '$lib/features/read-aloud/application/read-aloud.svelte';
 	import { goto } from '$app/navigation';
 	import { timeline } from '$lib/timelines/HomeTimeline';
 	import { applyTimelieFilter } from '$lib/TimelineFilter';
@@ -18,6 +20,11 @@
 		elements: { root, content, trigger },
 		states: { open }
 	} = createCollapsible();
+
+	let speechSupported = $state(false);
+	onMount(() => {
+		speechSupported = readAloud.supported;
+	});
 
 	let initialized = false;
 	$effect(() => {
@@ -44,6 +51,18 @@
 		<section>
 			<h2>{$_('preferences.timeline_filter.title')}</h2>
 			<TimelineFilter />
+		</section>
+
+		<section>
+			<label>
+				<input
+					type="checkbox"
+					checked={readAloud.enabled}
+					disabled={!speechSupported}
+					onchange={(event) => readAloud.setEnabled(event.currentTarget.checked)}
+				/>
+				{$_('timeline.read_aloud')}
+			</label>
 		</section>
 
 		{#if auth.isAuthenticated}

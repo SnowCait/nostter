@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
 	cacheAccountEvent: vi.fn(),
 	ingestRemoteMute: vi.fn(),
 	ingestRemoteKindMute: vi.fn(),
-	storeRemoteMetadata: vi.fn()
+	storeRemoteMetadata: vi.fn(),
+	speak: vi.fn(),
+	visible: vi.fn<(event: Nostr.Event) => boolean>(() => true)
 }));
 vi.mock('rx-nostr', async (importOriginal) => ({
 	...(await importOriginal<typeof import('rx-nostr')>()),
@@ -22,6 +24,10 @@ vi.mock('./MainTimeline', () => ({
 	referencesReqEmit: vi.fn(),
 	storeSeenOn: vi.fn()
 }));
+vi.mock('$lib/features/read-aloud/application/read-aloud.svelte', () => ({
+	readAloud: { speak: mocks.speak }
+}));
+vi.mock('./timeline-event-visibility', () => ({ isTimelineEventVisible: mocks.visible }));
 vi.mock('$lib/UserStatus', () => ({ updateUserStatus: vi.fn(), userStatusReqEmit: vi.fn() }));
 vi.mock('$lib/author/Action', () => ({
 	authorActionReqEmit: vi.fn(),
@@ -46,7 +52,12 @@ vi.mock('$lib/features/mute/application/kind-mute-runtime.svelte', async (import
 	ingestRemoteKindMute: mocks.ingestRemoteKindMute
 }));
 vi.mock('$lib/auth.svelte', () => ({
-	auth: { pubkey: 'a'.repeat(64), followees: ['a'.repeat(64)], signer: undefined }
+	auth: {
+		pubkey: 'a'.repeat(64),
+		followees: ['a'.repeat(64)],
+		followeesSet: new Set(['a'.repeat(64)]),
+		signer: undefined
+	}
 }));
 vi.mock('$lib/features/profile/application/profile.svelte', () => ({
 	storeRemoteMetadata: mocks.storeRemoteMetadata
@@ -151,5 +162,40 @@ describe('HomeTimeline profile refresh', () => {
 
 		expect(mocks.storeRemoteMetadata).toHaveBeenCalledWith(event);
 		write.resolve(false);
+	});
+});
+
+describe('HomeTimeline read aloud', () => {
+	it('forwards visible new notes once, including own notes, and excludes history and catch-up', () => {
+		const live = new Subject<{ event: Nostr.Event; from: string }>();
+		const older = new Subject<{ event: Nostr.Event; from: string }>();
+		const catchUp = new Subject<{ event: Nostr.Event; from: string }>();
+		mocks.use
+			.mockReset()
+			.mockReturnValueOnce(live)
+			.mockReturnValueOnce(older)
+			.mockReturnValueOnce(catchUp);
+		mocks.speak.mockClear();
+		mocks.visible.mockImplementation((event: Nostr.Event) => event.content !== 'hidden');
+		const timeline = new HomeTimeline();
+		timeline.subscribe();
+		const note = {
+			...interests([]),
+			id: 'visible',
+			kind: Kind.ShortTextNote,
+			content: 'own note'
+		};
+		live.next({ event: note, from: 'relay.example' });
+		live.next({ event: note, from: 'other.example' });
+		live.next({ event: { ...note, id: 'hidden', content: 'hidden' }, from: 'relay.example' });
+		live.next({
+			event: { ...note, id: 'reaction', kind: Kind.Reaction },
+			from: 'relay.example'
+		});
+		timeline.older();
+		older.next({ event: { ...note, id: 'old' }, from: 'relay.example' });
+		timeline.retrieve(20, 10);
+		catchUp.next({ event: { ...note, id: 'catch-up' }, from: 'relay.example' });
+		expect(mocks.speak).toHaveBeenCalledExactlyOnceWith(note);
 	});
 });
