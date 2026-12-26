@@ -86,7 +86,7 @@ it('preserves stored credentials on startup failure and retries with a new insta
 it('passes external signing requests to the original signer without changing their tags', async () => {
 	await login(pubkey);
 	await vi.waitFor(() => expect(remoteSigner.status).toBe('running'));
-	const event = { kind: 13, content: 'encrypted', created_at: 123, tags: [['client', 'other']] };
+	const event = { kind: 1, content: 'encrypted', created_at: 123, tags: [['client', 'other']] };
 	for (const shareAppInformation of [false, true]) {
 		getAccountLocalPreferences(pubkey).update((value) => ({ ...value, shareAppInformation }));
 		await constructed.mock.lastCall![0].signer.signEvent(event);
