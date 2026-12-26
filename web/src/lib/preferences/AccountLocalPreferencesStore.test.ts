@@ -1,59 +1,123 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getAccountLocalPreferences } from './AccountLocalPreferences';
+import { createAccountSigner } from '$lib/features/account/application/account-signer';
 
-const { persistedStore, storedValues } = vi.hoisted(() => {
-	const storedValues = new Map<string, object>();
-	return {
-		storedValues,
-		persistedStore: vi.fn((key: string, initialValue: object) => {
-			let value = storedValues.get(key) ?? initialValue;
-			return {
-				subscribe(run: (value: object) => void) {
-					run(value);
-					return () => undefined;
-				},
-				set(next: object) {
-					value = next;
-				},
-				update(update: (current: object) => object) {
-					value = update(value);
-				},
-				reset: vi.fn()
-			};
-		})
-	};
+const saved = new Map<string, string>();
+const localStorage = {
+	getItem: (key: string) => saved.get(key) ?? null,
+	setItem: (key: string, value: string) => saved.set(key, value)
+};
+let browserWindow: EventTarget;
+
+beforeEach(() => {
+	saved.clear();
+	browserWindow = new EventTarget();
+	vi.stubGlobal('window', browserWindow);
+	vi.stubGlobal('document', {});
+	vi.stubGlobal('localStorage', localStorage);
 });
 
-vi.mock('$lib/platform/storage/persisted-store', () => ({ persistedStore }));
-
-import { getAccountLocalPreferences } from './AccountLocalPreferences';
+afterEach(() => vi.unstubAllGlobals());
 
 describe('getAccountLocalPreferences', () => {
-	beforeEach(() => {
-		persistedStore.mockClear();
-		storedValues.clear();
-	});
-
-	it('creates one persisted preferences store per account', () => {
+	it('defaults to enabled and keeps accounts independent', () => {
 		const alice = getAccountLocalPreferences('alice-store-test');
 		const sameAlice = getAccountLocalPreferences('alice-store-test');
 		const bob = getAccountLocalPreferences('bob-store-test');
-
 		expect(alice).toBe(sameAlice);
-		expect(alice).not.toBe(bob);
-		expect(persistedStore).toHaveBeenCalledWith('preferences:alice-store-test', {});
-		expect(persistedStore).toHaveBeenCalledWith('preferences:bob-store-test', {});
-		expect(persistedStore).toHaveBeenCalledTimes(2);
+		expect(get(alice).via).toBe(true);
+		expect(get(bob).via).toBe(true);
+		alice.update((preferences) => ({ ...preferences, via: false }));
+		expect(get(alice).via).toBe(false);
+		expect(get(bob).via).toBe(true);
 	});
 
-	it('normalizes the old persisted Blossom shape when reading it', () => {
-		storedValues.set('preferences:old-blossom-store-test', {
-			mediaUploader: { type: 'blossom' }
-		});
-		const store = getAccountLocalPreferences('old-blossom-store-test');
-		let value: object | undefined;
-		store.subscribe((current) => (value = current))();
-		expect(value).toEqual({
+	it('normalizes stored data without a via setting and preserves explicitly disabled values', () => {
+		saved.set(
+			'nostter:preferences:legacy-store-test',
+			JSON.stringify({
+				mediaUploader: { type: 'blossom' }
+			})
+		);
+		saved.set(
+			'nostter:preferences:disabled-store-test',
+			JSON.stringify({
+				via: false,
+				mediaUploader: { type: 'nip96', server: 'https://example.com' }
+			})
+		);
+		expect(get(getAccountLocalPreferences('legacy-store-test'))).toEqual({
+			via: true,
 			mediaUploader: { type: 'blossom', server: 'https://blossom.band' }
 		});
+		expect(get(getAccountLocalPreferences('disabled-store-test'))).toEqual({
+			via: false,
+			mediaUploader: { type: 'nip96', server: 'https://example.com' }
+		});
+	});
+
+	it('normalizes incoming changes from another tab', () => {
+		const store = getAccountLocalPreferences('cross-tab-store-test');
+		let current = get(store);
+		const unsubscribe = store.subscribe((value) => (current = value));
+		const notify = (newValue: object) => {
+			const event = new Event('storage');
+			Object.assign(event, {
+				key: 'nostter:preferences:cross-tab-store-test',
+				newValue: JSON.stringify(newValue)
+			});
+			browserWindow.dispatchEvent(event);
+		};
+		notify({ via: false, mediaUploader: { type: 'nip96', server: 'https://example.com' } });
+		expect(current).toEqual({
+			via: false,
+			mediaUploader: { type: 'nip96', server: 'https://example.com' }
+		});
+		notify({ mediaUploader: { type: 'blossom' } });
+		expect(current).toEqual({
+			via: true,
+			mediaUploader: { type: 'blossom', server: 'https://blossom.band' }
+		});
+		unsubscribe();
+	});
+
+	it('keeps an active signer synchronized until it is disposed', async () => {
+		const dispose = vi.fn(async () => {});
+		const rawSign = vi.fn(async (event) => ({
+			...event,
+			id: 'id',
+			sig: 'sig',
+			pubkey: 'pubkey'
+		}));
+		const signer = createAccountSigner(
+			{ getPublicKey: async () => 'pubkey', signEvent: rawSign, dispose },
+			'signer-sync-test'
+		);
+		const event = new Event('storage');
+		Object.assign(event, {
+			key: 'nostter:preferences:signer-sync-test',
+			newValue: JSON.stringify({ via: false })
+		});
+		browserWindow.dispatchEvent(event);
+		await signer.signEvent({
+			kind: 1,
+			created_at: 1,
+			content: '',
+			tags: [
+				['client', 'old'],
+				['t', 'test']
+			]
+		});
+		expect(rawSign).toHaveBeenCalledWith({
+			kind: 1,
+			created_at: 1,
+			content: '',
+			tags: [['t', 'test']]
+		});
+		const removeListener = vi.spyOn(browserWindow, 'removeEventListener');
+		await signer.dispose?.();
+		expect(removeListener).toHaveBeenCalledWith('storage', expect.any(Function));
+		expect(dispose).toHaveBeenCalledOnce();
 	});
 });

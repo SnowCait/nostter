@@ -39,7 +39,6 @@
 	import Via from '../Via.svelte';
 	import { createViaTag } from '$lib/author/Via';
 	import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
-	import { readable } from 'svelte/store';
 	import { Collapsible } from 'melt/builders';
 	import ContinuePosting from './ContinuePosting.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
@@ -114,9 +113,8 @@
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
 	let contentWarningReason: string | undefined = $state();
-	const emptyPreferences = readable({ via: true });
 	const preferences = $derived(
-		auth.pubkey === undefined ? emptyPreferences : getAccountLocalPreferences(auth.pubkey)
+		auth.pubkey === undefined ? undefined : getAccountLocalPreferences(auth.pubkey)
 	);
 
 	let textarea = $state<HTMLTextAreaElement>();
@@ -786,7 +784,7 @@
 	{#if content !== '' || localAttachments.hasAttachments}
 		<section class="preview card">
 			<ContentComponent content={Content.replaceNip19(content)} {tags} {localMedia} />
-			{#if $preferences.via ?? true}
+			{#if $preferences?.via}
 				<div>
 					<Via tags={[createViaTag()]} />
 				</div>

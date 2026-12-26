@@ -12,7 +12,7 @@
 	<label>
 		<input
 			type="checkbox"
-			checked={$preferences.via ?? true}
+			checked={$preferences.via}
 			onchange={(event) =>
 				preferences.update((value) => ({
 					...value,
