@@ -72,4 +72,28 @@ describe('resolveProfileDisplayName', () => {
 			resolveProfileDisplayName(pubkey, undefined, { ...options, multiline: true }).text
 		).toBe(options.fallback);
 	});
+
+	it.each([
+		[{ display_name: 123, name: 'Valid name\nSecond line' }, 'Valid name'],
+		[{ display_name: {}, name: ['invalid'], nip05: '_@example.com' }, 'example.com'],
+		[{ display_name: ['invalid'], name: true }, 'Unknown'],
+		[{ display_name: '', name: 'Valid name' }, 'Valid name'],
+		[{ display_name: '\n ', name: 'Ignored' }, '']
+	])(
+		'skips non-string profile names and preserves the existing priority',
+		(content, expected) => {
+			const metadata = new Metadata({
+				...profile('').event,
+				content: JSON.stringify(content)
+			});
+			expect(resolveProfileDisplayName(pubkey, metadata, { fallback: 'Unknown' }).text).toBe(
+				expected
+			);
+			if (expected === 'Unknown') {
+				expect(resolveProfileDisplayName(pubkey, metadata).text).toBe(
+					alternativeName(pubkey)
+				);
+			}
+		}
+	);
 });
