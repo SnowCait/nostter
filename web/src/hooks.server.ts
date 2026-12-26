@@ -55,7 +55,7 @@ const cspDirectives: Record<string, string[]> = {
 	'worker-src': ["'self'", 'blob:'],
 	'object-src': ["'none'"],
 	'base-uri': ["'self'"],
-	'frame-ancestors': ["'self'", 'https://deck.nostter.app'],
+	'frame-ancestors': ["'self'", 'https:'],
 	'form-action': ["'self'"],
 	'manifest-src': ["'self'"]
 };
