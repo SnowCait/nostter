@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { expectSigningSession, publishFollowList } from '../login-helpers';
 import { e2eRelayUrl } from '../e2e-relay-url';
+import { expectImageReady } from './image-ready';
 
 const key = new Uint8Array(32).fill(41);
 const pubkey = getPublicKey(key);
@@ -113,7 +114,7 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 			.getByRole('article')
 			.filter({ hasText: 'This is how a post will look.' });
 		await expect(preview.getByText('Preferences User', { exact: true })).toBeVisible();
-		await expect(preview.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+		await expectImageReady(preview.locator('img').first(), 192);
 		const settings = page
 			.getByRole('heading', { name: 'Work as Remote Signer (experimental)' })
 			.locator('..');
@@ -141,9 +142,10 @@ for (const state of ['preferences', 'signer-disabled', 'signer-empty', 'signer-c
 				await expect(
 					settings.getByRole('button', { name: 'Actions for another.example' })
 				).toBeVisible();
-				await expect(
-					settings.locator('img[src="https://client.example/icon.svg"]')
-				).toHaveJSProperty('naturalWidth', 192);
+				await expectImageReady(
+					settings.locator('img[src="https://client.example/icon.svg"]'),
+					192
+				);
 			}
 		}
 		await page.mouse.move(0, 0);

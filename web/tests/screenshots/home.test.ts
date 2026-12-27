@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { finalizeEvent, generateSecretKey, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
 import { expectSigningSession } from '../login-helpers';
+import { expectImageReady } from './image-ready';
 
 test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
 
@@ -89,7 +90,7 @@ test('home suggests finding people when the signing account has no follows', asy
 		const post = page.getByRole('article').filter({ hasText: content });
 		await expect(post).toBeInViewport();
 		await expect(post.getByText('Home User', { exact: true }).first()).toBeVisible();
-		await expect(post.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+		await expectImageReady(post.locator('img').first(), 192);
 		await expect(guide).toBeVisible();
 		await page.clock.setFixedTime(new Date((postTime + 60) * 1000));
 		await page.mouse.move(0, 0);

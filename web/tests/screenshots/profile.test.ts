@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
+import { expectImageReady, expectRobohashReady } from './image-ready';
 
 const ownKey = new Uint8Array(32).fill(1);
 const otherKey = new Uint8Array(32).fill(2);
@@ -164,16 +165,9 @@ for (const [index, profile] of profiles.entries()) {
 		const postItem = page.getByRole('article').filter({ hasText: post });
 		await expect(postItem).toBeInViewport();
 		if (index === 0) {
-			await expect(postItem.locator('img').first()).toHaveJSProperty('naturalWidth', 192);
+			await expectImageReady(postItem.locator('img').first(), 192);
 		} else {
-			await expect
-				.poll(() =>
-					postItem
-						.locator('canvas')
-						.first()
-						.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL().length)
-				)
-				.toBeGreaterThan(1000);
+			await expectRobohashReady(postItem.locator('canvas').first());
 		}
 		if (index === 3) {
 			await expect(
@@ -184,21 +178,11 @@ for (const [index, profile] of profiles.entries()) {
 				page.locator('.relationships').getByRole('link', { name: '1', exact: true })
 			).toBeVisible();
 		}
-		await expect(page.locator('main .banner img')).toHaveJSProperty('naturalWidth', 1200);
+		await expectImageReady(page.locator('main .banner img'), 1200);
 		if (index === 0) {
-			await expect(page.locator('main .picture img').first()).toHaveJSProperty(
-				'naturalWidth',
-				192
-			);
+			await expectImageReady(page.locator('main .picture img').first(), 192);
 		} else {
-			await expect
-				.poll(() =>
-					page
-						.locator('main .picture canvas')
-						.first()
-						.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL().length)
-				)
-				.toBeGreaterThan(1000);
+			await expectRobohashReady(page.locator('main .picture canvas').first());
 		}
 
 		const screen = testInfo.project.name.slice('screenshots-'.length);
@@ -215,6 +199,11 @@ for (const [index, profile] of profiles.entries()) {
 		await expect(preview).toBeVisible();
 		await expect(preview.locator('.name-line .label')).toHaveText(labels);
 		await expect(preview.locator('.nip05 .label')).toHaveText(profile.nip05 ? 'Unknown' : []);
+		if (index === 0) {
+			await expectImageReady(preview.locator('.picture img'), 192);
+		} else {
+			await expectRobohashReady(preview.locator('.picture canvas'));
+		}
 		await page.screenshot({
 			path: screenshotPath(`${title}-preview`),
 			fullPage: false,
@@ -239,6 +228,9 @@ test('japanese-labels', async ({ page }, testInfo) => {
 
 	const postItem = page.getByRole('article').filter({ hasText: profiles[1].post });
 	await expect(postItem).toBeInViewport();
+	await expectRobohashReady(postItem.locator('canvas').first());
+	await expectImageReady(page.locator('main .banner img'), 1200);
+	await expectRobohashReady(page.locator('main .picture canvas').first());
 	const screen = testInfo.project.name.slice('screenshots-'.length);
 	const screenshotPath = (name: string) =>
 		resolve(testInfo.project.outputDir, 'ui-screenshots', 'profile', `${name}.${screen}.png`);
@@ -247,6 +239,7 @@ test('japanese-labels', async ({ page }, testInfo) => {
 	const preview = page.locator('.profile-preview-card');
 	await expect(preview).toBeVisible();
 	await expect(preview.locator('.name-line .label')).toHaveText(labels);
+	await expectRobohashReady(preview.locator('.picture canvas'));
 	await page.screenshot({
 		path: screenshotPath('japanese-labels-preview'),
 		fullPage: false,

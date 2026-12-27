@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { finalizeEvent, getPublicKey, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
 import { expectSigningSession } from '../login-helpers';
+import { expectImageReady } from './image-ready';
 
 const imageOrigin = 'https://channel-images.example';
 const createdAt = 1735689600;
@@ -180,7 +181,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 		channelEntries.filter({ hasText: 'Mountain chat' }).getByText('Alice', { exact: true })
 	).toBeVisible();
 	for (const image of await channelEntries.locator('img').all()) {
-		await expect(image).toHaveJSProperty('naturalWidth', 192);
+		await expectImageReady(image, 192);
 	}
 	await capture('list');
 
@@ -199,7 +200,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	await expect(
 		page.locator('.message:visible').filter({ hasText: 'I will bring a map.' })
 	).toBeInViewport({ timeout: 15000 });
-	await expect(page.locator('header .avatar img')).toHaveJSProperty('naturalWidth', 192);
+	await expectImageReady(page.locator('header .avatar img'), 192);
 	await expect(
 		page.locator('.message:visible').getByRole('link', { name: 'Alice', exact: true }).first()
 	).toBeVisible();
@@ -207,7 +208,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 		page.locator('.message:visible').getByRole('link', { name: 'Bob', exact: true }).first()
 	).toBeVisible();
 	for (const image of await page.locator('.message:visible > .left img').all()) {
-		await expect(image).toHaveJSProperty('naturalWidth', 192);
+		await expectImageReady(image, 192);
 	}
 	await capture('detail-few');
 
@@ -217,7 +218,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 	await expect(details.getByText('A place to share mountain stories.')).toBeVisible();
 	await expect(details.getByText('Alice', { exact: true })).toBeVisible();
 	for (const image of await details.locator('img').all()) {
-		await expect(image).toHaveJSProperty('naturalWidth', 192);
+		await expectImageReady(image, 192);
 	}
 	await capture('info-dialog');
 	await page.keyboard.press('Escape');
@@ -256,7 +257,7 @@ test('channel pages', async ({ page, context }, testInfo) => {
 			);
 		})
 		.toBe(true);
-	await expect(lastMessage.locator('.left img')).toHaveJSProperty('naturalWidth', 192);
+	await expectImageReady(lastMessage.locator('.left img'), 192);
 	await expect(page.getByPlaceholder('Message', { exact: true })).toBeVisible();
 	await capture('detail-many');
 });
