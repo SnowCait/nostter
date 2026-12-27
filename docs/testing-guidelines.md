@@ -67,6 +67,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for development environment setup and 
 
 - Use the existing desktop and mobile Playwright projects.
 - Wait until the intended UI state is ready, including relevant data and images, before capturing screenshots.
+- Use the screenshot test's shared image readiness assertions for expected images and Robohash avatars; wait for actual decoding or canvas drawing rather than only element visibility. Do not wait for images deliberately excluded from the screenshot.
+- Two visually identical consecutive screenshots are not proof that asynchronous rendering has completed.
 - Control time, test data, external images, animations, and other sources of unintended visual differences as needed.
 - Ensure hover, focus, dialog, and other interaction states match the intended screenshot.
 - Use descriptive filenames that identify the captured screen and UI state.

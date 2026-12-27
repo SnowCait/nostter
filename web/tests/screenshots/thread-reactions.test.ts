@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
 	finalizeEvent,
 	getPublicKey,
@@ -10,18 +10,9 @@ import {
 	type Filter
 } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
+import { expectImageReady } from './image-ready';
 
 type RelayMessage = ['REQ', string, ...Filter[]] | ['EVENT', Event] | ['CLOSE', string];
-
-async function expectLoaded(image: Locator) {
-	await expect
-		.poll(() =>
-			image.evaluate(
-				(element: HTMLImageElement) => element.complete && element.naturalWidth > 0
-			)
-		)
-		.toBe(true);
-}
 
 const keys = Array.from({ length: 30 }, (_, index) => new Uint8Array(32).fill(index + 1));
 const createdAt = 1735689600;
@@ -280,14 +271,14 @@ for (const count of [0, 2, 30]) {
 		await expect(
 			page.locator('.focused-post').getByText('reactor-0', { exact: true }).first()
 		).toBeVisible();
-		await expectLoaded(page.locator('.focused-post img').first());
+		await expectImageReady(page.locator('.focused-post img').first());
 		const replyArticle = page
 			.getByRole('article')
 			.filter({ hasText: 'A reply in the thread.' })
 			.first();
 		await expect(replyArticle.getByText('reactor-1', { exact: true }).first()).toBeVisible();
-		await expectLoaded(replyArticle.locator('img').first());
-		await expectLoaded(replyArticle.getByAltText('example').first());
+		await expectImageReady(replyArticle.locator('img').first());
+		await expectImageReady(replyArticle.getByAltText('example').first());
 		const activity = page.locator('.thread-activity');
 		const links = page.locator('.thread-links');
 		await expect(links.getByRole('link', { name: 'Previous and next notes' })).toBeVisible();
@@ -338,7 +329,7 @@ for (const count of [0, 2, 30]) {
 		await expect(long.locator('.count')).toHaveText(String(count));
 		await expect(regular).toBeVisible();
 		await expect(custom).toBeVisible();
-		await expectLoaded(custom.getByAltText('example'));
+		await expectImageReady(custom.getByAltText('example'));
 		await expect(
 			activity.getByRole('button', { name: `Reactions: ${emojiUrl}, 1` })
 		).toBeVisible();
@@ -382,7 +373,7 @@ for (const count of [0, 2, 30]) {
 			'href',
 			`/${nip19.nprofileEncode({ pubkey: getPublicKey(keys[0]) })}`
 		);
-		await expectLoaded(dialog.locator('.activity-users img').first());
+		await expectImageReady(dialog.locator('.activity-users img').first());
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		if (count === 2) {
 			await repost.click();
@@ -392,9 +383,9 @@ for (const count of [0, 2, 30]) {
 			);
 			await page.goBack();
 			await expect(long).toBeVisible();
-			await expectLoaded(page.locator('.focused-post img').first());
-			await expectLoaded(replyArticle.locator('img').first());
-			await expectLoaded(replyArticle.getByAltText('example').first());
+			await expectImageReady(page.locator('.focused-post img').first());
+			await expectImageReady(replyArticle.locator('img').first());
+			await expectImageReady(replyArticle.getByAltText('example').first());
 		}
 		await long.click();
 		dialog = page.getByRole('dialog');
@@ -479,26 +470,26 @@ for (const count of [0, 2, 30]) {
 			await dialog.locator('.activity-users li').last().scrollIntoViewIfNeeded();
 			await expect(dialog.getByText('reactor-29', { exact: true })).toBeVisible();
 		}
-		await expectLoaded(dialog.locator('.activity-users img').last());
+		await expectImageReady(dialog.locator('.activity-users img').last());
 		await expect
 			.poll(() =>
-				dialog.locator('.activity-users img').evaluateAll((images) => {
-					const list = images[0]?.closest('.dialog-body')?.getBoundingClientRect();
-					if (!list) {
-						return false;
-					}
-					return images
-						.filter((image) => {
+				dialog
+					.locator('.activity-users img')
+					.evaluateAll(async (images: HTMLImageElement[]) => {
+						const list = images[0]?.closest('.dialog-body')?.getBoundingClientRect();
+						if (!list) {
+							return false;
+						}
+						const visible = images.filter((image) => {
 							const rect = image.getBoundingClientRect();
 							return rect.bottom > list.top && rect.top < list.bottom;
-						})
-						.every(
-							(image) =>
-								image instanceof HTMLImageElement &&
-								image.complete &&
-								image.naturalWidth > 0
-						);
-				})
+						});
+						if (!visible.every((image) => image.complete && image.naturalWidth > 0)) {
+							return false;
+						}
+						await Promise.all(visible.map((image) => image.decode()));
+						return true;
+					})
 			)
 			.toBe(true);
 		await page.screenshot({
@@ -565,7 +556,7 @@ for (const count of [0, 2, 30]) {
 		await expect(dialog.locator('.activity-users li').nth(0)).toContainText('Zap comment 4');
 		await expect(dialog.locator('.activity-users li').nth(1)).toContainText('Zap comment 2');
 		for (const image of await dialog.locator('.activity-users img').all()) {
-			await expectLoaded(image);
+			await expectImageReady(image);
 		}
 		if (count === 2) {
 			await page.screenshot({
@@ -697,7 +688,7 @@ for (const count of [0, 2, 30]) {
 			.toBe(true);
 		await expect(dialog.getByText('Example set')).toBeVisible();
 		await expect(dialog.locator('.emoji-set')).toHaveAttribute('open', '');
-		await expectLoaded(dialog.locator('.activity-users img').first());
+		await expectImageReady(dialog.locator('.activity-users img').first());
 		await page.screenshot({
 			path: resolve(
 				testInfo.project.outputDir,
@@ -736,7 +727,7 @@ for (const count of [0, 2, 30]) {
 		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
 		if (count === 2) {
 			for (const image of await replyArticle.locator('.popover img').all()) {
-				await expectLoaded(image);
+				await expectImageReady(image);
 			}
 			await page.screenshot({
 				path: resolve(
@@ -796,12 +787,12 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.locator('.focused-post').getByText('reactor-0', { exact: true }).first()
 			).toBeVisible();
-			await expectLoaded(page.locator('.focused-post img').first());
+			await expectImageReady(page.locator('.focused-post img').first());
 			await expect(
 				replyArticle.getByText('reactor-1', { exact: true }).first()
 			).toBeVisible();
-			await expectLoaded(replyArticle.locator('img').first());
-			await expectLoaded(replyArticle.getByAltText('example').first());
+			await expectImageReady(replyArticle.locator('img').first());
+			await expectImageReady(replyArticle.getByAltText('example').first());
 			await expect(
 				page.getByRole('button', { name: 'リアクション: いいね, 1' })
 			).toBeVisible();
@@ -815,7 +806,7 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('dialog').getByText('reactor-0', { exact: true })
 			).toBeVisible();
-			await expectLoaded(page.getByRole('dialog').locator('.activity-users img').first());
+			await expectImageReady(page.getByRole('dialog').locator('.activity-users img').first());
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
@@ -837,7 +828,7 @@ for (const count of [0, 2, 30]) {
 				.getByRole('dialog')
 				.locator('.activity-users img')
 				.all()) {
-				await expectLoaded(image);
+				await expectImageReady(image);
 			}
 			await page.screenshot({
 				path: resolve(
@@ -853,8 +844,8 @@ for (const count of [0, 2, 30]) {
 			await expect(
 				page.getByRole('dialog').getByRole('button', { name: ':example: を送る' })
 			).toHaveText('を送る');
-			await expectLoaded(page.getByRole('dialog').locator('.reaction-image img'));
-			await expectLoaded(page.getByRole('dialog').locator('.activity-users img').first());
+			await expectImageReady(page.getByRole('dialog').locator('.reaction-image img'));
+			await expectImageReady(page.getByRole('dialog').locator('.activity-users img').first());
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,
