@@ -9,6 +9,7 @@
 	import type { Content } from 'nostr-typedef';
 	import { metadataStore } from '$lib/cache/Events';
 	import MediaPicker from '$lib/components/MediaPicker.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import ProfileImage from '$lib/components/profile/ProfileImage.svelte';
 	import ModalDialog from '$lib/components/ModalDialog.svelte';
 	import { auth } from '$lib/auth.svelte';
@@ -186,7 +187,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('pages.profile_edit')}</h1>
+<PageHeader>{$_('pages.profile_edit')}</PageHeader>
 
 {#if draft}
 	{@const currentDraft = draft}

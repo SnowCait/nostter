@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import QrCodeScanner from '$lib/components/QRCodeScanner.svelte';
 </script>
 
@@ -7,5 +8,5 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('qrcode.scan')}</h1>
+<PageHeader>{$_('qrcode.scan')}</PageHeader>
 <QrCodeScanner />

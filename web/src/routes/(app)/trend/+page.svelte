@@ -4,6 +4,7 @@
 	import { nip19 } from 'nostr-tools';
 	import { appName } from '$lib/app';
 	import { japaneseBotNpub, trendingPeopleBotNpub } from '$lib/Constants';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import UserFollowingTimeline from '../[slug=npub]/(tabs)/timeline/UserFollowingTimeline.svelte';
 
 	let pubkey: string | undefined = $state();
@@ -19,7 +20,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<h1>{$_('layout.header.global')}</h1>
+<PageHeader>{$_('layout.header.global')}</PageHeader>
 
 <div class="message">{$_('pages.trend.message')}<br />{$_('pages.trend.message2')}</div>
 
