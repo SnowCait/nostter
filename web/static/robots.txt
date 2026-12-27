@@ -31,7 +31,6 @@ Disallow: /qrcode
 Disallow: /relays
 Disallow: /replay
 Disallow: /search
-Disallow: /trend
 
 User-agent: *
 Disallow: /cdn-cgi/

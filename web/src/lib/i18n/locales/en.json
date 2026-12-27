@@ -7,7 +7,6 @@
 		"header": {
 			"home": "Home",
 			"search": "Search",
-			"global": "Trend",
 			"notifications": "Notifications",
 			"bookmarks": "Bookmarks",
 			"channels": "Channels",
@@ -67,10 +66,6 @@
 		"media": "Media",
 		"latest": "Latest notes",
 		"public": "Public",
-		"trend": {
-			"message": "Trend was integrated into Public.",
-			"message2": "This page will be removed in the future."
-		},
 		"notes": "Notes"
 	},
 	"login": {
