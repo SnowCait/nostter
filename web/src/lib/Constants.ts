@@ -3,9 +3,6 @@ import { unique } from './array';
 import { profileBadgesKind } from './ProfileBadgesEvent';
 
 export const uriScheme = 'web+nostr';
-export const japaneseBotNpub = 'npub1pp79ruvjd7xned8lgh6n4rhz4pg3els3x5n6kr58l8zcyysp5c0qrkan2p';
-export const trendingPeopleBotNpub =
-	'npub1qsytpsj0pk8pfyk2msyx8ymmvkavn2lg2pxdxsdxufeu83ax5ymsgd4t3w';
 export const minTimelineLength = 25;
 export const timelineLoadSince = Math.floor(new Date(2022, 0, 1).getTime() / 1000);
 export const filterLimitItems = 1000;
