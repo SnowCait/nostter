@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Html5QrcodeScanner } from 'html5-qrcode';
+	import { Html5QrcodeScanner, Html5QrcodeScannerState } from 'html5-qrcode';
 	import { goto } from '$app/navigation';
 
 	onMount(() => {
@@ -15,7 +15,9 @@
 		scanner.render(async (text: string) => {
 			console.log('[qrcode scanner]', text);
 			if (text.startsWith('nostr:npub1') || text.startsWith('nostr:nprofile1')) {
-				scanner.pause(true);
+				if (scanner.getState() === Html5QrcodeScannerState.SCANNING) {
+					scanner.pause(true);
+				}
 				await goto(`/${text.substring('nostr:'.length)}`);
 			}
 		}, undefined);
