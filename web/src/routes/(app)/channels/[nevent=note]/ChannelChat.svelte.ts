@@ -5,7 +5,6 @@ import {
 	ChannelMessage,
 	ChannelMetadata as ChannelMetadataKind
 } from 'nostr-tools/kinds';
-import { sortEvents } from 'nostr-tools/core';
 import {
 	createRxForwardReq,
 	createRxBackwardReq,
@@ -18,6 +17,7 @@ import { tap, type Subscription } from 'rxjs';
 import { minTimelineLength } from '$lib/Constants';
 import { unique } from '$lib/array';
 import { parseChannelMetadata, type ChannelMetadata } from '$lib/nostr/protocol/nip28';
+import { fetchEvents } from '$lib/nostr/relay/event-operations';
 import { referencesReqEmit, rxNostr, tie } from '$lib/timelines/MainTimeline';
 
 const recentWindow = 5 * 60;
@@ -53,6 +53,7 @@ export class ChannelChat {
 	readonly #seen = new Set<string>();
 	readonly #latestKind41ByAuthor = new Map<string, Event>();
 
+	#historyUntil: number | undefined;
 	#kind40: Event | undefined;
 	#liveSubscription: Subscription | undefined;
 	#metadataSubscription: Subscription | undefined;
@@ -92,45 +93,39 @@ export class ChannelChat {
 		}
 		this.loading = true;
 
-		const until = this.messages.length > 0 ? this.messages[0].created_at : now();
-
+		const filter = { kinds: [ChannelMessage], '#e': [this.#channelId] };
+		const boundary = this.#historyUntil;
+		const until = boundary ?? now();
 		this.#subscribeRecentWindow(until);
+		// A timestamp alone cannot identify the last event of a page. Retrieve the
+		// entire boundary second separately so duplicates cannot consume the older limit.
+		const filters =
+			boundary === undefined
+				? [{ ...filter, until, limit: minTimelineLength }]
+				: [
+						{ ...filter, since: boundary, until: boundary },
+						{ ...filter, until: boundary - 1, limit: minTimelineLength }
+					];
 
-		let olderCount = 0;
-		const collected: Event[] = [];
-		const { promise, resolve } = Promise.withResolvers<void>();
-		const req = createRxBackwardReq();
-		rxNostr
-			.use(req, this.#useOptions)
-			.pipe(
-				tie,
-				uniq(),
-				tap(({ event }) => referencesReqEmit(event))
-			)
-			.subscribe({
-				next: ({ event }) => {
-					if (event.created_at < until) {
-						olderCount++;
-					}
-					if (!this.#seen.has(event.id)) {
-						collected.push(event);
-					}
-				},
-				complete: () => resolve(),
-				error: () => resolve()
-			});
-		req.emit([
-			{ kinds: [ChannelMessage], '#e': [this.#channelId], until, limit: minTimelineLength }
-		]);
-		req.over();
-		await promise;
-
-		if (olderCount === 0) {
-			this.reachedStart = true;
-		} else {
-			this.#prependHistory(collected);
+		try {
+			const events = await fetchEvents(filters, this.#useOptions.on);
+			const page = (
+				boundary === undefined
+					? events
+					: events.filter(
+							(event) => event.created_at < boundary || !this.#seen.has(event.id)
+						)
+			).slice(0, minTimelineLength);
+			const oldest = page.at(-1);
+			if (oldest === undefined) {
+				this.reachedStart = true;
+				return;
+			}
+			this.#historyUntil = oldest.created_at;
+			this.#mergeHistory(page.reverse());
+		} finally {
+			this.loading = false;
 		}
-		this.loading = false;
 	}
 
 	dispose(): void {
@@ -218,16 +213,18 @@ export class ChannelChat {
 			index < 0 ? [...this.messages, event] : this.messages.toSpliced(index, 0, event);
 	}
 
-	#prependHistory(events: Event[]): void {
+	#mergeHistory(events: Event[]): void {
 		const fresh = events.filter((event) => !this.#seen.has(event.id));
 		if (fresh.length === 0) {
 			return;
 		}
 		for (const event of fresh) {
 			this.#seen.add(event.id);
+			referencesReqEmit(event);
 		}
-		this.shift = true;
-		this.messages = [...sortEvents([...fresh]).reverse(), ...this.messages];
+		const merged = [...fresh, ...this.messages].sort((a, b) => a.created_at - b.created_at);
+		this.shift = merged[fresh.length] === this.messages[0];
+		this.messages = merged;
 	}
 
 	#resolveMetadata(): void {
