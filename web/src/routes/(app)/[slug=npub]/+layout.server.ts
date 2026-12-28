@@ -19,13 +19,23 @@ type Data = {
 	image?: string;
 };
 
-export const load: LayoutServerLoad<Data> = async ({ params, platform }) => {
+export const load: LayoutServerLoad<Data> = async ({ params, platform, isDataRequest }) => {
 	const { pubkey, relays } = await User.decode(params.slug);
 	if (pubkey === undefined) {
 		error(404, 'Not Found');
 	}
 
 	await checkRestriction(pubkey, platform);
+
+	if (isDataRequest) {
+		return {
+			pubkey,
+			relays,
+			metadataEvent: undefined,
+			title: `${appName} - ghost`,
+			description: ''
+		};
+	}
 
 	const metadataEvent = await fetchMetadata(
 		pubkey,
