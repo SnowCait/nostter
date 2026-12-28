@@ -3,7 +3,7 @@
 	import { nip05 } from 'nostr-tools';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { metadataStore } from '$lib/cache/Events';
-	import { profilePageHead } from '$lib/features/profile/presentation/profile-page-head';
+	import { appName } from '$lib/app';
 	import { referencesReqEmit } from '$lib/timelines/MainTimeline';
 	import { replaceableEvents, replaceableEventsReqEmit } from '$lib/Profile';
 	import type { LayoutProps } from './$types';
@@ -54,7 +54,7 @@
 </script>
 
 <svelte:head>
-	<title>{metadata === undefined ? data.title : profilePageHead(metadata).title}</title>
+	<title>{metadata === undefined ? data.title : `${appName} - ${metadata.displayName}`}</title>
 </svelte:head>
 
 <ProfileTabs tab="notes" {slug} />

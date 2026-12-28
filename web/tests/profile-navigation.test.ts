@@ -95,10 +95,6 @@ test('navigates to an uncached profile without waiting for its metadata and reus
 
 	await navigate(bobPath + '/followers');
 	await expect(page).toHaveTitle('nostter - Followers');
-	await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
-		'content',
-		'nostter - Bob'
-	);
 
 	await navigate(alicePath);
 	await expect(header).toHaveText('Alice');

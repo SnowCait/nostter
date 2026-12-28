@@ -13,7 +13,7 @@
 	import ProfileTabs from '../ProfileTabs.svelte';
 	import { page } from '$app/state';
 	import { metadataStore } from '$lib/cache/Events';
-	import { profilePageHead } from '$lib/features/profile/presentation/profile-page-head';
+	import { appName } from '$lib/app';
 
 	const { data }: LayoutProps = $props();
 
@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>{metadata === undefined ? data.title : profilePageHead(metadata).title}</title>
+	<title>{metadata === undefined ? data.title : `${appName} - ${metadata.displayName}`}</title>
 </svelte:head>
 
 <ProfileTabs tab="polls" {slug} />
