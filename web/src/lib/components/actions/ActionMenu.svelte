@@ -150,7 +150,6 @@
 	<div class="develop">
 		<h5>Event ID</h5>
 		<div>{nip19.noteEncode(item.event.id)}</div>
-		<br />
 		<div>{nevent}</div>
 		<h5>Event JSON</h5>
 		<code>{JSON.stringify(item.event, null, 2)}</code>
@@ -181,11 +180,6 @@
 {/if}
 
 <style>
-	.develop {
-		cursor: default;
-		background-color: var(--surface);
-	}
-
 	.action-menu {
 		display: flex;
 		justify-content: space-between;

@@ -91,7 +91,6 @@
 	<div class="develop">
 		<h5>Event ID</h5>
 		<div>{nip19.noteEncode(event.id)}</div>
-		<br />
 		<div>{nevent}</div>
 		<h5>Event JSON</h5>
 		<code>{JSON.stringify(event, null, 2)}</code>
