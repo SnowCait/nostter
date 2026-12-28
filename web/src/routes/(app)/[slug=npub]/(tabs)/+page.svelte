@@ -2,8 +2,9 @@
 	import { page } from '$app/state';
 	import { nip05 } from 'nostr-tools';
 	import { afterNavigate, replaceState } from '$app/navigation';
-	import { metadataStore, storeMetadata } from '$lib/cache/Events';
-	import { metadataReqEmit, referencesReqEmit } from '$lib/timelines/MainTimeline';
+	import { metadataStore } from '$lib/cache/Events';
+	import { profilePageHead } from '$lib/features/profile/presentation/profile-page-head';
+	import { referencesReqEmit } from '$lib/timelines/MainTimeline';
 	import { replaceableEvents, replaceableEventsReqEmit } from '$lib/Profile';
 	import type { LayoutProps } from './$types';
 	import { developerMode } from '$lib/stores/Preference';
@@ -19,13 +20,7 @@
 	afterNavigate(() => {
 		console.debug('[npub page]', data.pubkey);
 
-		if (metadata === undefined) {
-			if (data.metadataEvent !== undefined) {
-				storeMetadata(data.metadataEvent);
-			} else {
-				metadataReqEmit([data.pubkey]);
-			}
-		} else {
+		if (metadata !== undefined) {
 			referencesReqEmit(metadata.event);
 			overwriteSlug();
 		}
@@ -57,6 +52,10 @@
 		});
 	}
 </script>
+
+<svelte:head>
+	<title>{metadata === undefined ? data.title : profilePageHead(metadata).title}</title>
+</svelte:head>
 
 <ProfileTabs tab="notes" {slug} />
 

@@ -7,7 +7,13 @@ import { auth } from '$lib/auth.svelte';
 import { metadataStore, storeMetadata, followeeEventCache } from '$lib/cache/Events';
 import { rxNostr } from '$lib/relay-client';
 import { db } from '$lib/cache/db';
-import { profileState, saveProfile, storeRemoteMetadata } from './profile.svelte';
+import {
+	loadProfileMetadata,
+	profileState,
+	saveProfile,
+	storeRemoteMetadata
+} from './profile.svelte';
+import { metadataRelays } from '$lib/Constants';
 
 const pubkey = 'a'.repeat(64);
 
@@ -119,5 +125,47 @@ describe('profile metadata updates', () => {
 		await saving;
 		expect(get(metadataStore).get(pubkey)?.event).toBe(signed);
 		expect(profileState.remoteRevision).toBe(0);
+	});
+});
+
+describe('profile page metadata', () => {
+	it('reuses cached metadata without issuing a relay request', () => {
+		const cached = event('a', 2);
+		storeMetadata(cached);
+		const use = vi.spyOn(rxNostr, 'use');
+
+		loadProfileMetadata(pubkey, ['wss://hint.example/']);
+
+		expect(use).not.toHaveBeenCalled();
+		expect(get(metadataStore).get(pubkey)?.event).toBe(cached);
+	});
+
+	it('uses metadata included in a direct page response without requesting it again', () => {
+		const stored = event('a', 1);
+		const use = vi.spyOn(rxNostr, 'use');
+
+		loadProfileMetadata(pubkey, [], stored);
+
+		expect(use).not.toHaveBeenCalled();
+		expect(get(metadataStore).get(pubkey)?.event).toBe(stored);
+	});
+
+	it('requests missing metadata using relay hints and stops listening when the page changes', () => {
+		const packets = new Subject<{ event: Event; from: string }>();
+		const use = vi.spyOn(rxNostr, 'use').mockReturnValue(packets as never);
+		const hint = 'wss://hint.example/';
+
+		const subscription = loadProfileMetadata(pubkey, [hint]);
+		expect(use).toHaveBeenCalledOnce();
+		expect(use.mock.calls[0][1]).toEqual({
+			on: { defaultReadRelays: true, relays: [...metadataRelays, hint] }
+		});
+
+		const received = event('a', 1);
+		packets.next({ event: received, from: hint });
+		expect(get(metadataStore).get(pubkey)?.event).toBe(received);
+		subscription?.unsubscribe();
+		packets.next({ event: event('b', 2), from: hint });
+		expect(get(metadataStore).get(pubkey)?.event).toBe(received);
 	});
 });

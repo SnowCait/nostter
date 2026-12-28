@@ -12,10 +12,13 @@
 	import { onDestroy } from 'svelte';
 	import ProfileTabs from '../ProfileTabs.svelte';
 	import { page } from '$app/state';
+	import { metadataStore } from '$lib/cache/Events';
+	import { profilePageHead } from '$lib/features/profile/presentation/profile-page-head';
 
 	const { data }: LayoutProps = $props();
 
 	let slug = $derived(page.params.slug!);
+	let metadata = $derived($metadataStore.get(data.pubkey));
 
 	const limit = 50;
 	const events = $state<Nostr.Event[]>([]);
@@ -42,6 +45,10 @@
 		subscription?.unsubscribe();
 	});
 </script>
+
+<svelte:head>
+	<title>{metadata === undefined ? data.title : profilePageHead(metadata).title}</title>
+</svelte:head>
 
 <ProfileTabs tab="polls" {slug} />
 

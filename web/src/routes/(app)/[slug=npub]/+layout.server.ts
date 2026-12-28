@@ -5,13 +5,13 @@ import type { LayoutServerLoad } from './$types';
 import { metadataStore, storeMetadata } from '$lib/cache/Events';
 import { checkRestriction } from '$lib/server/Restriction';
 import { fetchMetadata } from '$lib/Api';
-import { appName } from '$lib/app';
 import { defaultRelays } from '$lib/Constants';
 import { User } from '$lib/User';
-import { robohash } from '$lib/Items';
+import { profilePageHead } from '$lib/features/profile/presentation/profile-page-head';
 
 type Data = {
 	pubkey: string;
+	profilePubkey: string;
 	relays: string[];
 	metadataEvent: Nostr.Event | undefined;
 	title: string;
@@ -19,13 +19,23 @@ type Data = {
 	image?: string;
 };
 
-export const load: LayoutServerLoad<Data> = async ({ params, platform }) => {
+export const load: LayoutServerLoad<Data> = async ({ params, platform, isDataRequest }) => {
 	const { pubkey, relays } = await User.decode(params.slug);
 	if (pubkey === undefined) {
 		error(404, 'Not Found');
 	}
 
 	await checkRestriction(pubkey, platform);
+
+	if (isDataRequest) {
+		return {
+			pubkey,
+			profilePubkey: pubkey,
+			relays,
+			metadataEvent: undefined,
+			...profilePageHead()
+		};
+	}
 
 	const metadataEvent = await fetchMetadata(
 		pubkey,
@@ -36,18 +46,11 @@ export const load: LayoutServerLoad<Data> = async ({ params, platform }) => {
 		storeMetadata(metadataEvent);
 	}
 
-	const $metadataStore = get(metadataStore);
-	const metadata = $metadataStore.get(pubkey);
-
-	const data: Data = {
+	return {
 		pubkey,
+		profilePubkey: pubkey,
 		relays,
 		metadataEvent,
-		title: `${appName} - ${metadata?.displayName ?? 'ghost'}`,
-		description: metadata?.about.replaceAll('\n', ' ') ?? ''
+		...profilePageHead(get(metadataStore).get(pubkey))
 	};
-	if (metadata !== undefined) {
-		data.image = metadata.picture ?? robohash(pubkey);
-	}
-	return data;
 };

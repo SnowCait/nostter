@@ -7,6 +7,8 @@ import { get } from 'svelte/store';
 import { cacheAccountEvent, metadataStore, storeMetadata } from '$lib/cache/Events';
 import { assertSignedEventPubkey } from '$lib/nostr/signing/assert-signed-event-pubkey';
 import { rxNostr } from '$lib/relay-client';
+import { metadataRelays } from '$lib/Constants';
+import { requestEvents } from '$lib/nostr/relay/event-operations';
 
 const pendingEvents = new Set<string>();
 
@@ -20,6 +22,23 @@ export function storeRemoteMetadata(event: Event): void {
 	if (storeMetadata(event) && event.pubkey === auth.pubkey && !pendingEvents.has(event.id)) {
 		profileState.remoteRevision++;
 	}
+}
+
+export function loadProfileMetadata(pubkey: string, relays: string[], metadataEvent?: Event) {
+	if (metadataEvent !== undefined) {
+		storeMetadata(metadataEvent);
+	}
+	if (get(metadataStore).has(pubkey)) {
+		return;
+	}
+
+	return requestEvents([{ kinds: [Kind.Metadata], authors: [pubkey], limit: 1 }], {
+		defaultReadRelays: true,
+		relays: [...metadataRelays, ...relays]
+	}).subscribe({
+		next: storeRemoteMetadata,
+		error: (error) => console.warn('[profile metadata fetch error]', error)
+	});
 }
 
 export async function saveProfile(profile: Content.Metadata, pubkey: string): Promise<void> {
