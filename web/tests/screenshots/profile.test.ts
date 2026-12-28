@@ -1,8 +1,49 @@
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
 import { expectImageReady, expectRobohashReady } from './image-ready';
+
+const test = base.extend<{ profileDiagnostics: void }>({
+	profileDiagnostics: [
+		async ({ page }, use, testInfo) => {
+			const diagnostics: string[] = [];
+			const record = (message: string) =>
+				diagnostics.push(`${new Date().toISOString()} ${message}`);
+
+			let connection = 0;
+			page.on('websocket', (socket) => {
+				if (socket.url() !== e2eRelayUrl) {
+					return;
+				}
+				const id = ++connection;
+				record(`[relay ${id}] ${socket.url()}`);
+				socket.on('framesent', ({ payload }) => record(`[relay ${id} sent] ${payload}`));
+				socket.on('framereceived', ({ payload }) =>
+					record(`[relay ${id} received] ${payload}`)
+				);
+				socket.on('close', () => record(`[relay ${id}] closed`));
+				socket.on('socketerror', (error) => record(`[relay ${id}] error: ${error}`));
+			});
+			page.on('console', (message) => {
+				const text = message.text();
+				if (
+					text.startsWith('[npub contacts') ||
+					text.startsWith('[connection]') ||
+					text.startsWith('[follow list cache read failed]')
+				) {
+					record(`[browser ${message.type()}] ${text}`);
+				}
+			});
+
+			await use();
+			if (testInfo.status !== testInfo.expectedStatus) {
+				console.log(`[profile diagnostics: ${testInfo.title}]\n${diagnostics.join('\n')}`);
+			}
+		},
+		{ auto: true }
+	]
+});
 
 const ownKey = new Uint8Array(32).fill(1);
 const otherKey = new Uint8Array(32).fill(2);
