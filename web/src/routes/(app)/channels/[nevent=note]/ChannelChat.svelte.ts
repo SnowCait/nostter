@@ -5,7 +5,6 @@ import {
 	ChannelMessage,
 	ChannelMetadata as ChannelMetadataKind
 } from 'nostr-tools/kinds';
-import { sortEvents } from 'nostr-tools/core';
 import {
 	createRxForwardReq,
 	createRxBackwardReq,
@@ -18,6 +17,7 @@ import { tap, type Subscription } from 'rxjs';
 import { minTimelineLength } from '$lib/Constants';
 import { unique } from '$lib/array';
 import { parseChannelMetadata, type ChannelMetadata } from '$lib/nostr/protocol/nip28';
+import { fetchEvents } from '$lib/nostr/relay/event-operations';
 import { referencesReqEmit, rxNostr, tie } from '$lib/timelines/MainTimeline';
 
 const recentWindow = 5 * 60;
@@ -92,45 +92,32 @@ export class ChannelChat {
 		}
 		this.loading = true;
 
-		const until = this.messages.length > 0 ? this.messages[0].created_at : now();
-
+		const oldest = this.messages[0];
+		const until = oldest?.created_at ?? now();
 		this.#subscribeRecentWindow(until);
 
-		let olderCount = 0;
-		const collected: Event[] = [];
-		const { promise, resolve } = Promise.withResolvers<void>();
-		const req = createRxBackwardReq();
-		rxNostr
-			.use(req, this.#useOptions)
-			.pipe(
-				tie,
-				uniq(),
-				tap(({ event }) => referencesReqEmit(event))
-			)
-			.subscribe({
-				next: ({ event }) => {
-					if (event.created_at < until) {
-						olderCount++;
+		try {
+			const events = await fetchEvents(
+				[
+					{
+						kinds: [ChannelMessage],
+						'#e': [this.#channelId],
+						// The recent window already includes the boundary second.
+						until: oldest === undefined ? until : until - 1,
+						limit: minTimelineLength
 					}
-					if (!this.#seen.has(event.id)) {
-						collected.push(event);
-					}
-				},
-				complete: () => resolve(),
-				error: () => resolve()
-			});
-		req.emit([
-			{ kinds: [ChannelMessage], '#e': [this.#channelId], until, limit: minTimelineLength }
-		]);
-		req.over();
-		await promise;
-
-		if (olderCount === 0) {
-			this.reachedStart = true;
-		} else {
-			this.#prependHistory(collected);
+				],
+				this.#useOptions.on
+			);
+			const page = events.slice(0, minTimelineLength);
+			if (page.length === 0) {
+				this.reachedStart = true;
+			} else {
+				this.#mergeHistory(page.reverse());
+			}
+		} finally {
+			this.loading = false;
 		}
-		this.loading = false;
 	}
 
 	dispose(): void {
@@ -218,16 +205,18 @@ export class ChannelChat {
 			index < 0 ? [...this.messages, event] : this.messages.toSpliced(index, 0, event);
 	}
 
-	#prependHistory(events: Event[]): void {
+	#mergeHistory(events: Event[]): void {
 		const fresh = events.filter((event) => !this.#seen.has(event.id));
 		if (fresh.length === 0) {
 			return;
 		}
 		for (const event of fresh) {
 			this.#seen.add(event.id);
+			referencesReqEmit(event);
 		}
-		this.shift = true;
-		this.messages = [...sortEvents([...fresh]).reverse(), ...this.messages];
+		const merged = [...fresh, ...this.messages].sort((a, b) => a.created_at - b.created_at);
+		this.shift = merged[fresh.length] === this.messages[0];
+		this.messages = merged;
 	}
 
 	#resolveMetadata(): void {
