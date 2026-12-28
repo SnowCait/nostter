@@ -139,7 +139,7 @@ describe('channel history pagination', () => {
 	});
 
 	it('continues through a full page sharing the same timestamp without skipping older events', async () => {
-		const sameSecond = Array.from({ length: 26 }, (_, i) => message(i + 1, 1000));
+		const sameSecond = Array.from({ length: 26 }, (_, i) => message(i + 1, 2000));
 		const older = message(27, 100);
 		mockRelays([...sameSecond, older]);
 

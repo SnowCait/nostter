@@ -53,7 +53,6 @@ export class ChannelChat {
 	readonly #seen = new Set<string>();
 	readonly #latestKind41ByAuthor = new Map<string, Event>();
 
-	#historyUntil: number | undefined;
 	#kind40: Event | undefined;
 	#liveSubscription: Subscription | undefined;
 	#metadataSubscription: Subscription | undefined;
@@ -93,36 +92,29 @@ export class ChannelChat {
 		}
 		this.loading = true;
 
-		const filter = { kinds: [ChannelMessage], '#e': [this.#channelId] };
-		const boundary = this.#historyUntil;
-		const until = boundary ?? now();
+		const oldest = this.messages[0];
+		const until = oldest?.created_at ?? now();
 		this.#subscribeRecentWindow(until);
-		// A timestamp alone cannot identify the last event of a page. Retrieve the
-		// entire boundary second separately so duplicates cannot consume the older limit.
-		const filters =
-			boundary === undefined
-				? [{ ...filter, until, limit: minTimelineLength }]
-				: [
-						{ ...filter, since: boundary, until: boundary },
-						{ ...filter, until: boundary - 1, limit: minTimelineLength }
-					];
 
 		try {
-			const events = await fetchEvents(filters, this.#useOptions.on);
-			const page = (
-				boundary === undefined
-					? events
-					: events.filter(
-							(event) => event.created_at < boundary || !this.#seen.has(event.id)
-						)
-			).slice(0, minTimelineLength);
-			const oldest = page.at(-1);
-			if (oldest === undefined) {
+			const events = await fetchEvents(
+				[
+					{
+						kinds: [ChannelMessage],
+						'#e': [this.#channelId],
+						// The recent window already includes the boundary second.
+						until: oldest === undefined ? until : until - 1,
+						limit: minTimelineLength
+					}
+				],
+				this.#useOptions.on
+			);
+			const page = events.slice(0, minTimelineLength);
+			if (page.length === 0) {
 				this.reachedStart = true;
-				return;
+			} else {
+				this.#mergeHistory(page.reverse());
 			}
-			this.#historyUntil = oldest.created_at;
-			this.#mergeHistory(page.reverse());
 		} finally {
 			this.loading = false;
 		}
