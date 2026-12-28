@@ -4,6 +4,7 @@ import { finalizeEvent, getPublicKey, kinds, nip19, Relay } from 'nostr-tools';
 import { e2eRelayUrl } from '../e2e-relay-url';
 import { expectImageReady, expectRobohashReady } from './image-ready';
 
+// Capture evidence for intermittent missing "Follows you" labels without changing the test behavior.
 const test = base.extend<{ profileDiagnostics: void }>({
 	profileDiagnostics: [
 		async ({ page }, use, testInfo) => {
