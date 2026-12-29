@@ -25,9 +25,9 @@ describe('isNotificationEvent', () => {
 	});
 
 	it('does not match an event authored by the account', () => {
-		expect(isNotificationEvent(event(accountPubkey, [['p', accountPubkey]]), accountPubkey)).toBe(
-			false
-		);
+		expect(
+			isNotificationEvent(event(accountPubkey, [['p', accountPubkey]]), accountPubkey)
+		).toBe(false);
 	});
 
 	it('does not match an event without an account p tag', () => {
@@ -76,13 +76,19 @@ describe('isNotificationEvent', () => {
 
 	it('does not match a reaction without a p tag', () => {
 		expect(
-			isNotificationEvent(event('another-pubkey', [['e', 'event-id']], Reaction), accountPubkey)
+			isNotificationEvent(
+				event('another-pubkey', [['e', 'event-id']], Reaction),
+				accountPubkey
+			)
 		).toBe(false);
 	});
 
 	it('does not match a reaction authored by the account', () => {
 		expect(
-			isNotificationEvent(event(accountPubkey, [['p', accountPubkey]], Reaction), accountPubkey)
+			isNotificationEvent(
+				event(accountPubkey, [['p', accountPubkey]], Reaction),
+				accountPubkey
+			)
 		).toBe(false);
 	});
 
