@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { Subject } from 'rxjs';
+import { Metadata, ShortTextNote } from 'nostr-tools/kinds';
 import type * as Nostr from 'nostr-typedef';
 
 const mocks = vi.hoisted(() => ({ use: vi.fn(), storeRemoteMetadata: vi.fn() }));
@@ -24,13 +25,13 @@ it('releases the shared live request when the following timeline is unsubscribed
 	const metadata: Nostr.Event = {
 		id: '1'.repeat(64),
 		pubkey: followee,
-		kind: 0,
+		kind: Metadata,
 		created_at: 1,
 		tags: [],
 		content: '{}',
 		sig: 'f'.repeat(128)
 	};
-	const note: Nostr.Event = { ...metadata, id: '2'.repeat(64), kind: 1 };
+	const note: Nostr.Event = { ...metadata, id: '2'.repeat(64), kind: ShortTextNote };
 	const send = (event: Nostr.Event) => packets.next({ event, from: 'wss://relay.example/' });
 
 	timeline.subscribe();
