@@ -7,7 +7,8 @@ import {
 	now,
 	uniq
 } from 'rx-nostr';
-import { filter, share, tap, type Subscription } from 'rxjs';
+import { filter, share, tap, Subscription } from 'rxjs';
+import { Metadata } from 'nostr-tools/kinds';
 import type { Timeline } from './Timeline.svelte';
 import { referencesReqEmit, rxNostr, tie } from './MainTimeline';
 import { authorActionReqEmit } from '$lib/author/Action';
@@ -52,28 +53,33 @@ export class UserFollowingTimeline implements Timeline {
 		const since = this.#newest;
 		const req = createRxForwardReq();
 		const observable$ = rxNostr.use(req).pipe(tie, uniq(), share());
-		observable$
-			.pipe(
-				filterByKind(0),
-				latestEach(({ event }) => event.pubkey),
-				tap(({ event }) => console.debug('[rx-nostr metadata event]', event))
-			)
-			.subscribe(({ event }) => storeRemoteMetadata(event));
-		this.#subscription = observable$
-			.pipe(
-				filterByKind(0, { not: true }),
-				tap(({ event }) => {
-					referencesReqEmit(event);
-					authorActionReqEmit(event);
+		this.#subscription = new Subscription();
+		this.#subscription.add(
+			observable$
+				.pipe(
+					filterByKind(Metadata),
+					latestEach(({ event }) => event.pubkey),
+					tap(({ event }) => console.debug('[rx-nostr metadata event]', event))
+				)
+				.subscribe(({ event }) => storeRemoteMetadata(event))
+		);
+		this.#subscription.add(
+			observable$
+				.pipe(
+					filterByKind(Metadata, { not: true }),
+					tap(({ event }) => {
+						referencesReqEmit(event);
+						authorActionReqEmit(event);
+					})
+				)
+				.subscribe(({ event }) => {
+					console.debug('[user following timeline subscribe event]', event);
+					const item = new EventItem(event);
+					this.items.unshift(item);
 				})
-			)
-			.subscribe(({ event }) => {
-				console.debug('[user following timeline subscribe event]', event);
-				const item = new EventItem(event);
-				this.items.unshift(item);
-			});
+		);
 		const followeesFilters = chunk(this.#followees, filterLimitItems).map((followees) => ({
-			kinds: [0, ...followeesFilterKinds],
+			kinds: [Metadata, ...followeesFilterKinds],
 			authors: followees,
 			since
 		}));
