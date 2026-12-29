@@ -99,7 +99,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends fonts-dejavu-core=2.37-8build1 fonts-dejavu-mono=2.37-8build1
       - run: npm ci
-      - run: npm run test:e2e -w web
+      - run: npm run test:e2e -w web -- --workers=4
         env:
           E2E_RELAY_URL: ws://relay:8080/
 
