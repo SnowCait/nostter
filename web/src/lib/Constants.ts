@@ -93,7 +93,8 @@ const defaultRelayUrls = import.meta.env.VITE_DEFAULT_RELAYS
 			'wss://nos.lol/',
 			'wss://relay.damus.io/',
 			'wss://relay.primal.net/',
-			'wss://relay.ditto.pub/'
+			'wss://relay.ditto.pub/',
+			'wss://relay.nostrcheck.me/'
 		];
 
 export const defaultRelays = defaultRelayUrls.map((url) => ({
@@ -135,7 +136,8 @@ const searchRelayUrls = import.meta.env.VITE_SEARCH_RELAYS
 			'wss://search.nos.today/',
 			'wss://x.kojira.io/',
 			'wss://search.yabu.me/',
-			'wss://relay.ditto.pub/'
+			'wss://relay.ditto.pub/',
+			'wss://relay.nostrcheck.me/'
 		];
 
 export const searchRelays = searchRelayUrls.map((url) => url.trim());
