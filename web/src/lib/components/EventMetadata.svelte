@@ -41,8 +41,7 @@
 			</div>
 			{#if metadata !== undefined && metadata.displayName !== metadata.name}
 				<div class="name">
-					<span>@</span>
-					<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
+					<EmojifiedContent content={'@' + metadata.name} tags={metadata.event.tags} />
 				</div>
 			{/if}
 			<div class="created_at">
@@ -122,15 +121,18 @@
 
 	.name {
 		color: var(--accent-gray);
-		flex-shrink: 2;
+		flex: 1 1 0;
 	}
 
 	.display_name,
 	.name {
+		min-width: 0;
+	}
+
+	.name {
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
-		display: flex;
 	}
 
 	.created_at {

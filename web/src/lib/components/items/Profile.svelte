@@ -31,8 +31,7 @@
 			</div>
 			{#if metadata.content?.name || metadata.content?.display_name || metadata.normalizedNip05}
 				<div class="name">
-					<span>@</span>
-					<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
+					<EmojifiedContent content={'@' + metadata.name} tags={metadata.event.tags} />
 				</div>
 			{/if}
 			{#if auth.signer !== undefined}
@@ -83,15 +82,18 @@
 	.name {
 		color: var(--accent-gray);
 		font-size: 15px;
-		flex-shrink: 2;
+		flex: 1 1 0;
 	}
 
 	.display_name,
 	.name {
+		min-width: 0;
+	}
+
+	.name {
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
-		display: flex;
 	}
 
 	.follow {

@@ -178,5 +178,6 @@
 <style>
 	a {
 		display: inline-flex;
+		max-width: 100%;
 	}
 </style>

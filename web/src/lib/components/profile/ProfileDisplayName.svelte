@@ -12,8 +12,26 @@
 	let name = $derived(resolveProfileDisplayName(pubkey, metadata, { multiline }));
 </script>
 
-{#if name.tags !== undefined}
-	<EmojifiedContent content={name.text} tags={name.tags} />
-{:else}
-	<span>{name.text}</span>
-{/if}
+<span class:multiline>
+	{#if name.tags !== undefined}
+		<EmojifiedContent content={name.text} tags={name.tags} />
+	{:else}
+		{name.text}
+	{/if}
+</span>
+
+<style>
+	span {
+		display: block;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.multiline {
+		overflow: visible;
+		white-space: break-spaces;
+		overflow-wrap: anywhere;
+	}
+</style>

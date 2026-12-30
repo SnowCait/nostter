@@ -41,12 +41,14 @@
 <ul>
 	{#each $mutePubkeys as pubkey}
 		<li>
-			<a href="/{nip19.npubEncode(pubkey)}">
-				<OnelineProfile {pubkey} />
-			</a>
-			<button class="clear" disabled={unmuting} onclick={() => onUnmute(pubkey)}>
-				<IconTrash size={18} />
-			</button>
+			<div class="entry">
+				<a href="/{nip19.npubEncode(pubkey)}">
+					<OnelineProfile {pubkey} />
+				</a>
+				<button class="clear" disabled={unmuting} onclick={() => onUnmute(pubkey)}>
+					<IconTrash size={18} />
+				</button>
+			</div>
 		</li>
 	{:else}
 		<li>{$_('preferences.mute.none')}</li>
@@ -54,7 +56,18 @@
 </ul>
 
 <style>
+	.entry {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	a {
+		min-width: 0;
+	}
+
 	button {
+		flex-shrink: 0;
 		color: var(--accent-gray);
 	}
 </style>
