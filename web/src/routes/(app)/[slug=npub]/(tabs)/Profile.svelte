@@ -248,6 +248,7 @@
 
 <style>
 	.edit-nickname {
+		flex-shrink: 0;
 		margin-inline-start: 0.5rem;
 		color: var(--accent-gray);
 	}
@@ -257,6 +258,11 @@
 		align-items: center;
 		margin: 0;
 		font-size: 1.5rem;
+	}
+
+	.public-display-name,
+	.user-name {
+		white-space: break-spaces;
 		overflow-wrap: anywhere;
 	}
 
@@ -336,7 +342,7 @@
 	}
 
 	.user-name {
-		display: flex;
+		min-width: 0;
 		color: gray;
 		font-size: 1em;
 		font-weight: 400;

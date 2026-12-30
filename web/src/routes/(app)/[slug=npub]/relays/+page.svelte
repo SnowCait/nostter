@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getPrivateNickname } from '$lib/features/private-nicknames/application/private-nicknames.svelte';
+	import { resolveProfileDisplayName } from '$lib/components/profile/profile-display-name';
 	import { clearReadExclusions } from '$lib/nostr/relay/read-exclusion';
 	import { isPublicRelayUrl } from '@nostter/nostr-kit';
 	import { _ } from 'svelte-i18n';
@@ -31,7 +32,11 @@
 
 	let pubkey = $derived(data.pubkey);
 	let metadata = $derived($metadataStore.get(pubkey));
-	let displayName = $derived(getPrivateNickname(pubkey) ?? metadata?.displayName);
+	let displayName = $derived(
+		metadata !== undefined || getPrivateNickname(pubkey) !== undefined
+			? resolveProfileDisplayName(pubkey, metadata).text
+			: undefined
+	);
 
 	let relays: { url: string; read: boolean; write: boolean }[] = $state([]);
 	let editable = $state(false);
@@ -227,8 +232,26 @@
 </form>
 
 <style>
+	h1 {
+		display: flex;
+		align-items: baseline;
+		gap: 0.25rem;
+	}
+
+	.display-name,
+	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	.name {
 		color: gray;
+	}
+
+	h1 > span:last-child {
+		flex-shrink: 0;
 	}
 
 	ul {

@@ -332,6 +332,7 @@
 	.profile div:last-child {
 		display: flex;
 		align-items: center;
+		min-width: 0;
 	}
 
 	form {

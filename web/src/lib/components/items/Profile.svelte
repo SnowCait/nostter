@@ -88,10 +88,13 @@
 
 	.display_name,
 	.name {
+		min-width: 0;
+	}
+
+	.name {
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
-		display: flex;
 	}
 
 	.follow {
