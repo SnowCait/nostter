@@ -19,8 +19,7 @@
 	</span>
 	{#if !displayNameOnly && metadata !== undefined && metadata.displayName !== metadata.name}
 		<span class="name">
-			<span>@</span>
-			<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
+			<EmojifiedContent content={'@' + metadata.name} tags={metadata.event.tags} />
 		</span>
 	{/if}
 </span>
@@ -39,7 +38,7 @@
 	}
 
 	.name {
-		flex-shrink: 2;
+		flex: 1 1 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

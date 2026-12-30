@@ -21,7 +21,7 @@
 		gap: 0.25rem;
 		min-width: 0;
 		max-width: 100%;
-		vertical-align: middle;
+		vertical-align: text-bottom;
 	}
 
 	.profile > :global(img),

@@ -177,11 +177,10 @@
 		{/if}
 		<div class="user-name-wrapper">
 			<div class="user-name">
-				<span>@</span>
 				{#if metadata !== undefined}
-					<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
+					<EmojifiedContent content={'@' + metadata.name} tags={metadata.event.tags} />
 				{:else}
-					<span>{alternativeName(pubkey)}</span>
+					<span>@{alternativeName(pubkey)}</span>
 				{/if}
 			</div>
 			{#if user?.bot === true}

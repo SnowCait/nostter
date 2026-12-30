@@ -15,13 +15,14 @@ test('wraps the full profile name in details and truncates the first nonempty li
 }) => {
 	const key = generateSecretKey();
 	const firstLine = 'Public name' + '　'.repeat(48) + 'End of name';
+	const userName = 'public_username'.repeat(3);
 	const displayName = `\n${firstLine}\nSecond line`;
 	const metadata = finalizeEvent(
 		{
 			kind: kinds.Metadata,
 			created_at: Math.floor(Date.now() / 1000),
 			tags: [],
-			content: JSON.stringify({ display_name: displayName, name: 'public_username' })
+			content: JSON.stringify({ display_name: displayName, name: userName })
 		},
 		key
 	);
@@ -142,6 +143,16 @@ test('wraps the full profile name in details and truncates the first nonempty li
 	await expect(header).toHaveText('Private name');
 	await expect.poll(() => details.locator('span').first().textContent()).toBe(nickname);
 	await expect(article.getByText('Private name', { exact: true })).toBeVisible();
+	await expect(page.locator('.user-name')).toHaveText('@' + userName);
+	await expect(article.locator('.user .name')).toHaveText('@' + userName);
+	await expect(repostHeader.locator('.profile-name .name')).toHaveText('@' + userName);
+	for (const name of [postName, repostName]) {
+		await expect
+			.poll(() => name.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
+			.toBe(true);
+	}
+	await expectCompactName(article.locator('.user .name'));
+	await expectCompactName(repostHeader.locator('.profile-name .name'));
 });
 
 async function expectCompactName(name: Locator) {

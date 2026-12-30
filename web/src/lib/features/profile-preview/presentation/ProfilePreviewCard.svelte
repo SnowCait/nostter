@@ -63,11 +63,10 @@
 	</div>
 	<div class="name-line">
 		<span class="name">
-			<span>@</span>
 			{#if metadata !== undefined}
-				<EmojifiedContent content={metadata.name} tags={metadata.event.tags} />
+				<EmojifiedContent content={'@' + metadata.name} tags={metadata.event.tags} />
 			{:else}
-				<span>{alternativeName(pubkey)}</span>
+				<span>@{alternativeName(pubkey)}</span>
 			{/if}
 		</span>
 		{#if metadata?.content?.bot === true}
