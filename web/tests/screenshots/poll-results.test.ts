@@ -124,16 +124,31 @@ test('poll results are fetched only on demand from the designated relays', async
 
 	await view.click();
 	await expect(article.locator('.vote-count')).toHaveText(['1 vote', '0 votes', '0 votes']);
-	await expect(article.getByText('Loading results…', { exact: true })).toBeVisible();
+	const loading = article.getByRole('status', { name: 'Loading results…' });
+	await expect(loading).toBeVisible();
 	await expect.poll(() => requests.length).toBe(2);
+
+	const screen = testInfo.project.name.slice('screenshots-'.length);
+	await page.mouse.move(0, 0);
+	await page.screenshot({
+		path: resolve(
+			testInfo.project.outputDir,
+			'ui-screenshots',
+			'thread',
+			`poll-results-loading.${screen}.png`
+		),
+		animations: 'disabled'
+	});
 
 	// Closing before EOSE must not cache the partial aggregate as complete.
 	await article.getByRole('button', { name: 'Hide result', exact: true }).click();
 	await expect(article.locator('.vote-count')).toHaveCount(0);
+	await expect(loading).toBeHidden();
 	delaySecondRelay = false;
 	await view.click();
 	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
 	await expect(article.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
+	await expect(loading).toBeHidden();
 	expect(requests).toHaveLength(4);
 	expect(
 		requests
@@ -149,7 +164,6 @@ test('poll results are fetched only on demand from the designated relays', async
 		});
 	}
 
-	const screen = testInfo.project.name.slice('screenshots-'.length);
 	await page.mouse.move(0, 0);
 	await page.screenshot({
 		path: resolve(

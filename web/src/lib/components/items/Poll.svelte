@@ -4,6 +4,7 @@
 	import { _ } from 'svelte-i18n';
 	import Content from '../Content.svelte';
 	import EventMetadata from '../EventMetadata.svelte';
+	import Loading from '../Loading.svelte';
 	import { finalize, type Subscription } from 'rxjs';
 	import { onDestroy } from 'svelte';
 	import { requestEvents } from '$lib/nostr/relay/event-operations';
@@ -181,7 +182,9 @@
 					{#if failed}
 						<p role="alert">{$_('poll.results.unavailable')}</p>
 					{:else if loading}
-						<p role="status">{$_('poll.results.loading')}</p>
+						<div role="status" aria-label={$_('poll.results.loading')}>
+							<Loading />
+						</div>
 					{/if}
 				{/if}
 			</form>
