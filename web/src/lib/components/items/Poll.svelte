@@ -201,7 +201,7 @@
 		border-radius: 0.25rem;
 		background: linear-gradient(
 			to right,
-			var(--accent-surface) var(--vote-share),
+			color-mix(in srgb, var(--foreground) 35%, var(--accent-surface-low)) var(--vote-share),
 			var(--accent-surface-low) var(--vote-share)
 		);
 	}
@@ -213,7 +213,6 @@
 
 	.vote-count {
 		flex-shrink: 0;
-		color: var(--accent-gray);
 		font-size: 0.875rem;
 	}
 
