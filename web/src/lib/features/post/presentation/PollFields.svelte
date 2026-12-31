@@ -131,6 +131,6 @@
 		padding-top: 0.5rem;
 		border-top: var(--default-border);
 		border-radius: 0;
-		color: var(--red);
+		color: var(--foreground);
 	}
 </style>
