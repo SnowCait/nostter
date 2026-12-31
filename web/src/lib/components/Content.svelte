@@ -6,7 +6,7 @@
 	import Hashtag from './content/Hashtag.svelte';
 	import Url from './content/Url.svelte';
 	import Text from './content/Text.svelte';
-	import CustomEmojiPopup from './content/CustomEmojiPopup.svelte';
+	import EmojiPopup from './content/EmojiPopup.svelte';
 	import Ogp from './content/Ogp.svelte';
 	import { enablePreview } from '$lib/stores/Preference';
 	import { SoundCloud } from '$lib/SoundCloud';
@@ -48,7 +48,7 @@
 		{:else if token.type === 'hashtag'}
 			<Hashtag text={token.text} />
 		{:else if token.type === 'emoji'}
-			<CustomEmojiPopup text={token.text} url={token.url} address={token.address} {event} />
+			<EmojiPopup text={token.text} url={token.url} address={token.address} {event} />
 		{:else if token.type === 'url'}
 			<Url text={token.text} {urls} />
 		{:else if token.type === 'relay'}
@@ -60,6 +60,14 @@
 				`https://github.com/nostr-protocol/nips/blob/master/${token.text.substring('NIP-'.length)}.md`
 			)}
 			<ExternalLink {link}>{token.text}</ExternalLink>
+		{:else if token.type === 'text' && event}
+			{#each token.text.split(/(\p{RGI_Emoji})/v) as text, index}
+				{#if index % 2 === 1}
+					<EmojiPopup {text} {event} />
+				{:else if text}
+					<Text {text} />
+				{/if}
+			{/each}
 		{:else}
 			<Text text={token.text} />
 		{/if}
