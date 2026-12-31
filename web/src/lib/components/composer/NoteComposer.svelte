@@ -757,6 +757,7 @@
 					pollDraft === undefined ? 'editor.content.placeholder' : 'poll.create.question'
 				)}
 				class:dropzone={onDrag}
+				class:poll-question={pollDraft !== undefined}
 				bind:value={content}
 				bind:this={textarea}
 				readonly={composerLocked || pendingPoll !== undefined}
@@ -939,6 +940,10 @@
 		min-height: calc(5em + 0.5rem);
 		max-height: calc(20em + 0.5rem);
 		resize: none;
+	}
+
+	textarea.poll-question {
+		min-height: calc(2em + 0.5rem);
 	}
 
 	div.warning {

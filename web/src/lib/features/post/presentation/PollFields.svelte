@@ -15,7 +15,7 @@
 
 <fieldset class="poll-fields" aria-label={$_('poll.create.title')} {disabled}>
 	{#each draft.options as option, index (index)}
-		<div class="option">
+		<div class="option" class:removable={draft.options.length > 2}>
 			<input
 				type="text"
 				aria-label={$_('poll.create.option', { values: { number: index + 1 } })}
@@ -85,7 +85,7 @@
 		min-width: 0;
 		margin: 0.5rem 1rem;
 		padding: 0.75rem;
-		border: var(--border);
+		border: var(--default-border);
 		border-radius: var(--radius);
 	}
 	label {
@@ -95,26 +95,34 @@
 		min-width: 0;
 	}
 	.option {
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 36px;
 		align-items: center;
 		gap: 0.5rem;
 	}
-	.option input {
-		flex: 1;
+	.option.removable {
+		grid-template-columns: minmax(0, 1fr) 36px 36px;
 	}
 	input,
 	select {
 		width: 100%;
 		min-width: 0;
 	}
+	select {
+		padding: 0.5rem 0.75rem;
+		border: var(--default-border);
+		border-radius: var(--radius);
+		background-color: var(--surface);
+		color: var(--foreground);
+	}
 	.option-button {
-		flex: none;
 		width: 36px;
 		height: 36px;
 		color: var(--accent);
 	}
 	.duration {
 		display: grid;
+		margin-top: 0.25rem;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
@@ -122,6 +130,7 @@
 		width: 100%;
 		padding-top: 0.5rem;
 		border-top: var(--default-border);
+		border-radius: 0;
 		color: var(--red);
 	}
 </style>
