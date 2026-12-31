@@ -609,6 +609,9 @@
 			"remove": "Remove poll",
 			"invalid": "Enter a question, at least two options and a positive duration.",
 			"no_response_relays": "No suitable public write relay is available to receive poll responses.",
+			"edit": "Return to editing",
+			"edit_unconfirmed": "The poll may already be published and will not be deleted. Posting again will create a new poll. Return to editing?",
+			"edit_published": "The poll has been published and will not be deleted. Posting again will create a new poll. Return to editing?",
 			"publish_failed": "Could not confirm publication of the poll. Try posting again to resend the same poll.",
 			"quote_failed": "The poll was published, but its quote could not be confirmed. Try posting again to send the quote without creating another poll."
 		}

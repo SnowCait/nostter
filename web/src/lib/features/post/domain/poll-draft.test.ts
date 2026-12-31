@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getValidPollDraft, type PollDraft } from './poll-draft';
 
-const now = 1800000000;
+const now = 1800000023;
 const draft: PollDraft = {
 	options: [' First ', 'Second', 'Second'],
 	type: 'multiplechoice',
@@ -11,7 +11,7 @@ const draft: PollDraft = {
 };
 
 describe('poll draft', () => {
-	it('calculates the end timestamp from the posting time and preserves distinct options', () => {
+	it('calculates the end timestamp in whole minutes and preserves distinct options', () => {
 		expect(getValidPollDraft(draft, now)).toEqual({
 			options: ['First', 'Second', 'Second'],
 			type: 'multiplechoice',

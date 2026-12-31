@@ -502,6 +502,21 @@
 		await replaceShortcodeComplement(emoji);
 	}
 
+	function returnToPollDraft(): void {
+		if (pendingPoll === undefined) {
+			return;
+		}
+		const message =
+			pendingPoll.relay === undefined
+				? 'poll.create.edit_unconfirmed'
+				: 'poll.create.edit_published';
+		if (!confirm($_(message))) {
+			return;
+		}
+		pendingPoll = undefined;
+		pollError = undefined;
+	}
+
 	async function sendPollAndQuote(): Promise<void> {
 		if (pendingPoll === undefined) {
 			return;
@@ -600,6 +615,8 @@
 			return;
 		}
 		if (poll !== undefined) {
+			mention = undefined;
+			shortcode = undefined;
 			pendingPoll = { event };
 			await sendPollAndQuote();
 			return;
@@ -829,7 +846,14 @@
 		/>
 	{/if}
 	{#if pollError !== undefined}
-		<div class="warning" role="alert">{$_(pollError)}</div>
+		<div class="poll-error">
+			<div class="warning" role="alert">{$_(pollError)}</div>
+			{#if pendingPoll !== undefined}
+				<button type="button" class="button-outlined" onclick={returnToPollDraft}>
+					{$_('poll.create.edit')}
+				</button>
+			{/if}
+		</div>
 	{/if}
 
 	<MediaAttachments
@@ -853,18 +877,17 @@
 				inComposer={true}
 				onPick={onEmojiPick}
 			/>
-			{#if canCreatePoll}
-				<button
-					type="button"
-					class="clear composer-option poll-toggle"
-					aria-label={$_('poll.create.title')}
-					title={$_('poll.create.title')}
-					aria-pressed={pollDraft !== undefined}
-					onclick={togglePoll}
-				>
-					<IconChartBar size="20" />
-				</button>
-			{/if}
+			<button
+				type="button"
+				class="clear composer-option poll-toggle"
+				aria-label={$_('poll.create.title')}
+				title={$_('poll.create.title')}
+				aria-pressed={pollDraft !== undefined}
+				disabled={!canCreatePoll}
+				onclick={togglePoll}
+			>
+				<IconChartBar size="20" />
+			</button>
 			<button class="clear composer-option advanced" {...collapsible.trigger}>
 				{$_('editor.options.advanced')}
 			</button>
@@ -950,6 +973,10 @@
 		font-size: 0.75rem;
 		color: var(--red);
 		margin: 0.25rem auto;
+	}
+
+	.poll-error {
+		margin: 0.5rem 1rem;
 	}
 
 	.dropzone {

@@ -2,6 +2,7 @@ import { kinds, nip19, type Event } from 'nostr-tools';
 import { rxNostr } from '$lib/relay-client';
 import type { Signer } from '$lib/nostr/signing/signer';
 import { compose } from '$lib/TextEventComposer';
+import { filterTags } from '$lib/EventHelper';
 
 // Preserve signed events across attempts: an unacknowledged event may already be stored.
 export interface PendingPoll {
@@ -36,7 +37,14 @@ export async function publishPoll(
 
 		if (pending.quote === undefined && signer !== undefined) {
 			const { id, pubkey, kind } = pending.event;
-			const content = `nostr:${nip19.neventEncode({ id, author: pubkey, kind, relays: [pending.relay] })}`;
+			const relays = [
+				...new Set(
+					[pending.relay, ...filterTags('relay', pending.event.tags)].map(
+						(url) => new URL(url).href
+					)
+				)
+			];
+			const content = `nostr:${nip19.neventEncode({ id, author: pubkey, kind, relays })}`;
 			pending.quote =
 				(await compose(
 					(template) => signer.signEvent(template),

@@ -14,7 +14,7 @@ export function getValidPollDraft(draft: PollDraft, now: number) {
 	const hours = draft.hours ?? 0;
 	const minutes = draft.minutes ?? 0;
 	const duration = days * 86400 + hours * 3600 + minutes * 60;
-	const endsAt = now + duration;
+	const endsAt = Math.floor((now + duration) / 60) * 60;
 	if (
 		options.length < 2 ||
 		options.some((option) => option === '') ||
