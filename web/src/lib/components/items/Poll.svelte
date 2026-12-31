@@ -243,6 +243,7 @@
 	}
 
 	.vote-count {
+		justify-self: end;
 		font-size: 0.875rem;
 	}
 
