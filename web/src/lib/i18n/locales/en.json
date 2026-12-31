@@ -348,8 +348,7 @@
 		"reaction": {
 			"button": "Like",
 			"again": "Again",
-			"undo": "Undo",
-			"same": "React with the same emoji"
+			"undo": "Undo"
 		},
 		"copy_id": {
 			"button": "Copy ID"

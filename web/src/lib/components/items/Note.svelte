@@ -156,6 +156,7 @@
 									? warningContent.content
 									: item.event.content}
 								tags={item.event.tags}
+								event={readonly ? undefined : item.event}
 							/>
 						{/if}
 					</div>

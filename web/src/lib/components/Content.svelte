@@ -6,7 +6,7 @@
 	import Hashtag from './content/Hashtag.svelte';
 	import Url from './content/Url.svelte';
 	import Text from './content/Text.svelte';
-	import CustomEmojiPopup from './content/CustomEmojiPopup.svelte';
+	import EmojiDialog from './content/EmojiDialog.svelte';
 	import Ogp from './content/Ogp.svelte';
 	import { enablePreview } from '$lib/stores/Preference';
 	import { SoundCloud } from '$lib/SoundCloud';
@@ -25,10 +25,11 @@
 		content: string;
 		tags: string[][];
 		event?: Nostr.Event;
+		isReaction?: boolean;
 		localMedia?: LocalMediaPreview[];
 	}
 
-	let { content, tags, event, localMedia = [] }: Props = $props();
+	let { content, tags, event, isReaction = false, localMedia = [] }: Props = $props();
 
 	let tokens = $derived(Content.parse(content, tags));
 	let urls = $derived(
@@ -48,7 +49,13 @@
 		{:else if token.type === 'hashtag'}
 			<Hashtag text={token.text} />
 		{:else if token.type === 'emoji'}
-			<CustomEmojiPopup text={token.text} url={token.url} address={token.address} {event} />
+			<EmojiDialog
+				text={token.text}
+				url={token.url}
+				address={token.address}
+				{event}
+				{isReaction}
+			/>
 		{:else if token.type === 'url'}
 			<Url text={token.text} {urls} />
 		{:else if token.type === 'relay'}
@@ -60,6 +67,15 @@
 				`https://github.com/nostr-protocol/nips/blob/master/${token.text.substring('NIP-'.length)}.md`
 			)}
 			<ExternalLink {link}>{token.text}</ExternalLink>
+		{:else if token.type === 'text'}
+			<!-- Capturing the separator puts emojis at odd indices. -->
+			{#each token.text.split(/(\p{RGI_Emoji})/v) as text, index}
+				{#if index % 2 === 1}
+					<EmojiDialog {text} {event} {isReaction} />
+				{:else if text}
+					<Text {text} />
+				{/if}
+			{/each}
 		{:else}
 			<Text text={token.text} />
 		{/if}
