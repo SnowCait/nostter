@@ -595,6 +595,7 @@
 		"result": "結果を見る",
 		"results": {
 			"hide": "結果を非表示",
+			"refresh": "更新",
 			"votes": "{count}票",
 			"loading": "投票結果を取得中…",
 			"unavailable": "投票結果を取得できませんでした。"

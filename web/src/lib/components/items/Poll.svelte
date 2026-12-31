@@ -4,7 +4,8 @@
 	import { _ } from 'svelte-i18n';
 	import Content from '../Content.svelte';
 	import EventMetadata from '../EventMetadata.svelte';
-	import { toArray } from 'rxjs';
+	import { finalize, toArray, type Subscription } from 'rxjs';
+	import { onDestroy } from 'svelte';
 	import { requestEvents } from '$lib/nostr/relay/event-operations';
 	import { countPollResults, pollResponseFilter } from '$lib/nostr/protocol/nip88';
 	import { vote } from '$lib/Poll';
@@ -47,27 +48,38 @@
 
 	let showResults = $state(false);
 	let results = $state<Map<string, number>>();
+	let loading = $state(false);
 	let failed = $state(false);
+	let subscription: Subscription | undefined;
 
-	$effect(() => {
-		if (!showResults) {
-			results = undefined;
-			return;
-		}
-		results = undefined;
+	onDestroy(() => subscription?.unsubscribe());
+
+	function loadResults(): void {
 		failed = relays.length === 0;
 		if (relays.length === 0) {
 			return;
 		}
+		loading = true;
 		const poll = item.event;
-		const subscription = requestEvents([pollResponseFilter(poll)], { relays })
-			.pipe(toArray())
+		subscription = requestEvents([pollResponseFilter(poll)], { relays })
+			.pipe(
+				toArray(),
+				finalize(() => (loading = false))
+			)
 			.subscribe({
 				next: (events) => (results = countPollResults(poll, events)),
 				error: () => (failed = true)
 			});
-		return () => subscription.unsubscribe();
-	});
+	}
+
+	function toggleResults(): void {
+		showResults = !showResults;
+		if (!showResults) {
+			subscription?.unsubscribe();
+		} else if (results === undefined) {
+			loadResults();
+		}
+	}
 
 	function onSubmit(e: SubmitEvent): void {
 		e.preventDefault();
@@ -125,14 +137,20 @@
 						type="button"
 						class="clear result-link"
 						aria-expanded={showResults}
-						onclick={() => (showResults = !showResults)}
+						onclick={toggleResults}
 					>
 						{$_(showResults ? 'poll.results.hide' : 'poll.result')}
 					</button>
 					{#if showResults}
+						<button
+							type="button"
+							class="clear result-link refresh-result"
+							onclick={loadResults}
+							disabled={loading}>{$_('poll.results.refresh')}</button
+						>
 						{#if failed}
 							<p role="alert">{$_('poll.results.unavailable')}</p>
-						{:else if results === undefined}
+						{:else if loading}
 							<p role="status">{$_('poll.results.loading')}</p>
 						{/if}
 					{/if}
@@ -181,6 +199,15 @@
 
 	.result-link:hover {
 		color: var(--accent);
+	}
+
+	.refresh-result {
+		margin-inline-start: 1rem;
+	}
+
+	.refresh-result:disabled {
+		opacity: 50%;
+		cursor: default;
 	}
 
 	input[type='submit']:disabled {

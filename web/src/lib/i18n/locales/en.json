@@ -596,6 +596,7 @@
 		"result": "View result",
 		"results": {
 			"hide": "Hide result",
+			"refresh": "Refresh",
 			"votes": "{count, plural, one {# vote} other {# votes}}",
 			"loading": "Loading results…",
 			"unavailable": "Could not load poll results."

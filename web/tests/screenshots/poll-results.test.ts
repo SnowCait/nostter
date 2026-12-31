@@ -57,6 +57,7 @@ test('poll results are fetched only on demand from the designated relays', async
 	context
 }, testInfo) => {
 	const requests: { relay: string; filter: Filter }[] = [];
+	const secondRelayEvents = [latest, second, response(75, 1801, ['3'])];
 	await context.route('https://**/*', (route) =>
 		route.request().url() === picture
 			? route.fulfill({
@@ -69,7 +70,7 @@ test('poll results are fetched only on demand from the designated relays', async
 	for (const [relay, events] of [
 		[e2eRelayUrl, [poll, metadata]],
 		[relays[0], [first, latest]],
-		[relays[1], [latest, second, response(75, 1801, ['3'])]]
+		[relays[1], secondRelayEvents]
 	] as const) {
 		await context.routeWebSocket(relay, (socket) => {
 			socket.onMessage((message) => {
@@ -139,13 +140,24 @@ test('poll results are fetched only on demand from the designated relays', async
 	});
 	await article.getByRole('button', { name: 'Hide result', exact: true }).click();
 	await expect(article.locator('.vote-count')).toHaveCount(0);
+	secondRelayEvents.push(response(76, 40, ['3']));
+	await view.click();
+	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
+	expect(requests).toHaveLength(2);
+	await article.getByRole('button', { name: 'Refresh', exact: true }).click();
+	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '1 vote']);
+	expect(requests).toHaveLength(4);
+	await article.getByRole('button', { name: 'Hide result', exact: true }).click();
+
 	const vote = article.getByRole('button', { name: 'Vote', exact: true });
 	await article.getByRole('checkbox', { name: 'Pizza', exact: true }).check();
 	await expect(vote).toBeEnabled();
 	await vote.click();
 	await expect(vote).toBeDisabled();
 	await view.click();
-	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
+	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '1 vote']);
+
+	expect(requests).toHaveLength(4);
 
 	await page.clock.setFixedTime(new Date((endsAt + 1) * 1000));
 	await page.reload();
@@ -153,5 +165,5 @@ test('poll results are fetched only on demand from the designated relays', async
 	await article.getByRole('checkbox', { name: 'Pizza', exact: true }).check();
 	await expect(vote).toBeDisabled();
 	await view.click();
-	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
+	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '1 vote']);
 });
