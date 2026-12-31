@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finalizeEvent } from 'nostr-tools';
 import { Poll, PollResponse, ShortTextNote } from 'nostr-tools/kinds';
-import { countPollResults, pollResponseFilter, pollTags } from './nip88';
+import { createPollResultCounter, pollResponseFilter, pollTags } from './nip88';
 
 const secret = (value: number) => new Uint8Array(32).fill(value);
 const poll = (omitTags: string[] = [], type: 'singlechoice' | 'multiplechoice' = 'singlechoice') =>
@@ -46,7 +46,7 @@ describe('pollResponseFilter', () => {
 	});
 });
 
-describe('countPollResults', () => {
+describe('createPollResultCounter', () => {
 	it('counts only the latest in-deadline response per pubkey and only the first choice by default', () => {
 		const event = poll(['polltype']);
 		const old = response(event.id, 2, 120, ['1']);
@@ -67,18 +67,35 @@ describe('countPollResults', () => {
 			secret(5)
 		);
 		const invalidFirstChoice = response(event.id, 6, 150, ['unknown', '3']);
-		expect(
-			countPollResults(event, [
-				late,
-				old,
-				duplicate,
-				latest,
-				duplicate,
-				otherPoll,
-				otherKind,
-				invalidFirstChoice
+		const counter = createPollResultCounter(event);
+		counter.add(old);
+		expect(counter.counts).toEqual(
+			new Map([
+				['1', 1],
+				['2', 0],
+				['3', 0]
 			])
-		).toEqual(
+		);
+		counter.add(latest);
+		expect(counter.counts).toEqual(
+			new Map([
+				['1', 0],
+				['2', 1],
+				['3', 0]
+			])
+		);
+		for (const response of [
+			late,
+			old,
+			duplicate,
+			duplicate,
+			otherPoll,
+			otherKind,
+			invalidFirstChoice
+		]) {
+			counter.add(response);
+		}
+		expect(counter.counts).toEqual(
 			new Map([
 				['1', 1],
 				['2', 1],
@@ -89,13 +106,12 @@ describe('countPollResults', () => {
 
 	it('counts each selected option at most once per latest multiple-choice response', () => {
 		const event = poll([], 'multiplechoice');
-		expect(
-			countPollResults(event, [
-				response(event.id, 2, 160, ['1', '3', '3', 'unknown']),
-				response(event.id, 2, 120, ['2']),
-				response(event.id, 3, 150, ['3', '2'])
-			])
-		).toEqual(
+		const counter = createPollResultCounter(event);
+		counter.add(response(event.id, 2, 120, ['2']));
+		counter.add(response(event.id, 2, 160, ['1', '3', '3', 'unknown']));
+		counter.add(response(event.id, 2, 120, ['2']));
+		counter.add(response(event.id, 3, 150, ['3', '2']));
+		expect(counter.counts).toEqual(
 			new Map([
 				['1', 1],
 				['2', 1],
@@ -105,7 +121,7 @@ describe('countPollResults', () => {
 	});
 
 	it('returns zero for every option when no responses exist', () => {
-		expect(countPollResults(poll(), [])).toEqual(
+		expect(createPollResultCounter(poll()).counts).toEqual(
 			new Map([
 				['1', 0],
 				['2', 0],

@@ -1,5 +1,5 @@
 import { matchFilter, type Event, type Filter } from 'nostr-tools';
-import { sortEvents } from 'nostr-tools/core';
+import { compareEvents } from 'nostr-tools/core';
 import { PollResponse } from 'nostr-tools/kinds';
 
 export type PollType = 'singlechoice' | 'multiplechoice';
@@ -27,25 +27,41 @@ export function pollResponseFilter(poll: Event): Filter {
 	};
 }
 
-export function countPollResults(poll: Event, responses: Event[]): Map<string, number> {
+export function createPollResultCounter(poll: Event) {
 	const multiple = poll.tags.find(([name]) => name === 'polltype')?.[1] === 'multiplechoice';
 	const counts = new Map(
 		poll.tags.filter(([name]) => name === 'option').map(([, id]) => [id, 0])
 	);
 	const filter = pollResponseFilter(poll);
-	const seenPubkeys = new Set<string>();
-	for (const event of sortEvents(responses.filter((event) => matchFilter(filter, event)))) {
-		if (seenPubkeys.has(event.pubkey)) {
-			continue;
-		}
-		seenPubkeys.add(event.pubkey);
+	const latest = new Map<string, Event>();
+
+	function adjust(event: Event, delta: 1 | -1): void {
 		const choices = event.tags.filter(([name]) => name === 'response').map(([, id]) => id);
 		for (const id of new Set(multiple ? choices : choices.slice(0, 1))) {
 			const count = counts.get(id);
 			if (count !== undefined) {
-				counts.set(id, count + 1);
+				counts.set(id, count + delta);
 			}
 		}
 	}
-	return counts;
+
+	return {
+		add(event: Event): void {
+			if (!matchFilter(filter, event)) {
+				return;
+			}
+			const previous = latest.get(event.pubkey);
+			if (previous) {
+				if (compareEvents(previous, event) <= 0) {
+					return;
+				}
+				adjust(previous, -1);
+			}
+			adjust(event, 1);
+			latest.set(event.pubkey, event);
+		},
+		get counts(): Map<string, number> {
+			return new Map(counts);
+		}
+	};
 }

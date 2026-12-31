@@ -58,6 +58,7 @@ test('poll results are fetched only on demand from the designated relays', async
 }, testInfo) => {
 	const requests: { relay: string; filter: Filter }[] = [];
 	const secondRelayEvents = [latest, second, response(75, 1801, ['3'])];
+	let delaySecondRelay = true;
 	await context.route('https://**/*', (route) =>
 		route.request().url() === picture
 			? route.fulfill({
@@ -78,13 +79,18 @@ test('poll results are fetched only on demand from the designated relays', async
 					['REQ', string, ...Filter[]] | ['EVENT', Event] | ['CLOSE', string];
 				if (parsed[0] === 'REQ') {
 					const [, id, ...filters] = parsed;
+					let isPollResponseRequest = false;
 					for (const filter of filters) {
 						if (
 							filter.kinds?.includes(kinds.PollResponse) &&
 							filter['#e']?.includes(poll.id)
 						) {
 							requests.push({ relay, filter });
+							isPollResponseRequest = true;
 						}
+					}
+					if (relay === relays[1] && isPollResponseRequest && delaySecondRelay) {
+						return;
 					}
 					for (const event of events) {
 						if (matchFilters(filters, event)) {
@@ -116,9 +122,24 @@ test('poll results are fetched only on demand from the designated relays', async
 	expect(requests).toEqual([]);
 
 	await view.click();
+	await expect(article.locator('.vote-count')).toHaveText(['1 vote', '0 votes', '0 votes']);
+	await expect(article.getByText('Loading results…', { exact: true })).toBeVisible();
+	await expect.poll(() => requests.length).toBe(2);
+
+	// Closing before EOSE must not cache the partial aggregate as complete.
+	await article.getByRole('button', { name: 'Hide result', exact: true }).click();
+	await expect(article.locator('.vote-count')).toHaveCount(0);
+	delaySecondRelay = false;
+	await view.click();
 	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
-	expect(requests).toHaveLength(2);
-	expect(requests.map(({ relay }) => relay).sort()).toEqual([...relays].sort());
+	await expect(article.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
+	expect(requests).toHaveLength(4);
+	expect(
+		requests
+			.slice(0, 2)
+			.map(({ relay }) => relay)
+			.sort()
+	).toEqual([...relays].sort());
 	for (const { filter } of requests) {
 		expect(filter).toMatchObject({
 			kinds: [kinds.PollResponse],
@@ -143,10 +164,11 @@ test('poll results are fetched only on demand from the designated relays', async
 	secondRelayEvents.push(response(76, 40, ['3']));
 	await view.click();
 	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '0 votes']);
-	expect(requests).toHaveLength(2);
+	expect(requests).toHaveLength(4);
 	await article.getByRole('button', { name: 'Refresh', exact: true }).click();
 	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '1 vote']);
-	expect(requests).toHaveLength(4);
+	await expect(article.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
+	expect(requests).toHaveLength(6);
 	await article.getByRole('button', { name: 'Hide result', exact: true }).click();
 
 	const vote = article.getByRole('button', { name: 'Vote', exact: true });
@@ -157,7 +179,7 @@ test('poll results are fetched only on demand from the designated relays', async
 	await view.click();
 	await expect(article.locator('.vote-count')).toHaveText(['2 votes', '1 vote', '1 vote']);
 
-	expect(requests).toHaveLength(4);
+	expect(requests).toHaveLength(6);
 
 	await page.clock.setFixedTime(new Date((endsAt + 1) * 1000));
 	await page.reload();

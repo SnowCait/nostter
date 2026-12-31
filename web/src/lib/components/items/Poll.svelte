@@ -4,10 +4,10 @@
 	import { _ } from 'svelte-i18n';
 	import Content from '../Content.svelte';
 	import EventMetadata from '../EventMetadata.svelte';
-	import { finalize, toArray, type Subscription } from 'rxjs';
+	import { finalize, type Subscription } from 'rxjs';
 	import { onDestroy } from 'svelte';
 	import { requestEvents } from '$lib/nostr/relay/event-operations';
-	import { countPollResults, pollResponseFilter } from '$lib/nostr/protocol/nip88';
+	import { createPollResultCounter, pollResponseFilter } from '$lib/nostr/protocol/nip88';
 	import { vote } from '$lib/Poll';
 
 	interface Props {
@@ -48,6 +48,11 @@
 
 	let showResults = $state(false);
 	let results = $state<Map<string, number>>();
+	let pendingResults = $state<Map<string, number>>();
+	let displayedResults = $derived(pendingResults ?? results);
+	let totalVotes = $derived(
+		Array.from(displayedResults?.values() ?? []).reduce((total, count) => total + count, 0)
+	);
 	let loading = $state(false);
 	let failed = $state(false);
 	let subscription: Subscription | undefined;
@@ -61,13 +66,20 @@
 		}
 		loading = true;
 		const poll = item.event;
+		const counter = createPollResultCounter(poll);
 		subscription = requestEvents([pollResponseFilter(poll)], { relays })
 			.pipe(
-				toArray(),
-				finalize(() => (loading = false))
+				finalize(() => {
+					loading = false;
+					pendingResults = undefined;
+				})
 			)
 			.subscribe({
-				next: (events) => (results = countPollResults(poll, events)),
+				next: (event) => {
+					counter.add(event);
+					pendingResults = counter.counts;
+				},
+				complete: () => (results = counter.counts),
 				error: () => (failed = true)
 			});
 	}
@@ -102,7 +114,13 @@
 			<form onsubmit={onSubmit}>
 				<div>
 					{#each optionTags as [, id, label]}
-						<div class:with-results={showResults && results !== undefined}>
+						{@const count = displayedResults?.get(id) ?? 0}
+						<div
+							class:with-results={showResults && displayedResults !== undefined}
+							style:--vote-share={totalVotes > 0
+								? `${(count / totalVotes) * 100}%`
+								: '0%'}
+						>
 							<label>
 								{#if type === 'multiplechoice'}
 									<input type="checkbox" bind:group={selected} value={id} />
@@ -111,10 +129,10 @@
 								{/if}
 								<span>{label}</span>
 							</label>
-							{#if showResults && results !== undefined}
+							{#if showResults && displayedResults !== undefined}
 								<span class="vote-count"
 									>{$_('poll.results.votes', {
-										values: { count: results.get(id) ?? 0 }
+										values: { count }
 									})}</span
 								>
 							{/if}
@@ -177,8 +195,15 @@
 	.with-results {
 		display: flex;
 		align-items: baseline;
-		justify-content: space-between;
 		gap: 0.5rem;
+		padding: 0.25rem 0.5rem;
+		margin-block: 0.25rem;
+		border-radius: 0.25rem;
+		background: linear-gradient(
+			to right,
+			var(--accent-surface) var(--vote-share),
+			var(--accent-surface-low) var(--vote-share)
+		);
 	}
 
 	.with-results label {
