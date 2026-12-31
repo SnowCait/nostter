@@ -93,7 +93,7 @@ test('native emoji popups send the complete emoji to the original post', async (
 		[reaction, '👍🏽', 'notification']
 	] as const) {
 		if (event === reaction) {
-			await page.goto('/notifications');
+			await page.locator('nav a[href="/notifications"]:visible').click();
 			await expectSigningSession(page);
 		}
 		const article =
@@ -112,9 +112,12 @@ test('native emoji popups send the complete emoji to the original post', async (
 		const send = popup.getByRole('button', { name: 'React with the same emoji' });
 		await expect(send).toBeVisible();
 		if (event === reaction) {
-			await expect(
-				page.getByRole('article').filter({ hasText: note.content }).first()
-			).toBeVisible();
+			const originalPost = page
+				.getByRole('article')
+				.filter({ hasText: note.content })
+				.first();
+			await expect(originalPost).toBeVisible();
+			await expectImageReady(originalPost.locator('img').first());
 			await expect(page).toHaveURL('/notifications');
 		}
 		const screen = testInfo.project.name.slice('screenshots-'.length);

@@ -61,6 +61,7 @@
 			)}
 			<ExternalLink {link}>{token.text}</ExternalLink>
 		{:else if token.type === 'text' && event}
+			<!-- Capturing the separator puts emojis at odd indices. -->
 			{#each token.text.split(/(\p{RGI_Emoji})/v) as text, index}
 				{#if index % 2 === 1}
 					<EmojiPopup {text} {event} />

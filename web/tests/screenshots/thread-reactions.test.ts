@@ -726,9 +726,21 @@ for (const count of [0, 2, 30]) {
 		await replyEmoji.click();
 		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
 		if (count === 2) {
-			for (const image of await replyArticle.locator('.popover img').all()) {
+			const popup = replyArticle.locator('.popover');
+			for (const image of await popup.locator('img').all()) {
 				await expectImageReady(image);
 			}
+			await expect(
+				popup.getByRole('button', { name: 'React with the same emoji' })
+			).toBeVisible();
+			await expect
+				.poll(() =>
+					popup.evaluate((element) => {
+						const { top, bottom } = element.getBoundingClientRect();
+						return top >= 0 && bottom <= window.innerHeight;
+					})
+				)
+				.toBe(true);
 			await page.screenshot({
 				path: resolve(
 					testInfo.project.outputDir,

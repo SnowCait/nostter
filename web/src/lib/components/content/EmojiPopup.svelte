@@ -91,6 +91,8 @@
 		background-color: var(--surface);
 		border: var(--default-border);
 		border-radius: var(--radius);
+		max-height: var(--melt-popover-available-height);
+		overflow-y: auto;
 		padding: 1rem;
 		display: flex;
 		flex-direction: column;
