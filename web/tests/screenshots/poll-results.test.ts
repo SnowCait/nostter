@@ -115,6 +115,7 @@ test('poll results are fetched only on demand from the designated relays', async
 	await expectSigningSession(page);
 	const article = page.locator('.focused-post article.timeline-item');
 	await expect(article.getByText(poll.content, { exact: true })).toBeVisible();
+	await expect(article.getByText('until 1/1/2025, 12:30 AM', { exact: true })).toBeVisible();
 	await expectImageReady(article.locator('img').first());
 	const view = article.getByRole('button', { name: 'View result', exact: true });
 	await expect(view).toBeVisible();

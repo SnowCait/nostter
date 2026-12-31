@@ -148,7 +148,13 @@
 						<span>
 							{$_('poll.ends_at').replace(
 								'%s',
-								new Date(Number(endsAt) * 1000).toLocaleString()
+								new Date(Number(endsAt) * 1000).toLocaleString(undefined, {
+									year: 'numeric',
+									month: 'numeric',
+									day: 'numeric',
+									hour: 'numeric',
+									minute: '2-digit'
+								})
 							)}
 						</span>
 					{/if}
