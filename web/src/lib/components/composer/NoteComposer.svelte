@@ -4,6 +4,9 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { kinds as Kind, nip19 } from 'nostr-tools';
+	import { publishPoll, type PendingPoll } from '$lib/features/post/application/publish-poll';
+	import PollFields from '$lib/features/post/presentation/PollFields.svelte';
+	import { getPollTags, type PollDraft } from '$lib/features/post/domain/poll-draft';
 	import { complementPosition } from '$lib/styles/Complement';
 	import { adjustHeight } from '$lib/styles/Textarea';
 	import { rxNostr } from '$lib/timelines/MainTimeline';
@@ -64,8 +67,8 @@
 		textarea?.focus();
 	}
 
-	export function hasAttachments(): boolean {
-		return localAttachments.hasAttachments;
+	export function hasDraft(): boolean {
+		return localAttachments.hasAttachments || pollDraft !== undefined;
 	}
 
 	function clearComposer(closed = false): void {
@@ -73,6 +76,9 @@
 		mention = undefined;
 		emojiTags = [];
 		contentWarningReason = undefined;
+		pollDraft = undefined;
+		pendingPoll = undefined;
+		pollError = undefined;
 
 		if (!continuePosting) {
 			content = '';
@@ -113,6 +119,31 @@
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
 	let contentWarningReason: string | undefined = $state();
+	let pollDraft = $state<PollDraft>();
+	let pendingPoll = $state<PendingPoll>();
+	let pollError = $state<string>();
+	let canCreatePoll = $derived(replyTo === undefined && quotes.length === 0);
+	let validPoll = $derived(
+		pollDraft !== undefined &&
+			content.trim() !== '' &&
+			getPollTags(pollDraft, Math.floor(Date.now() / 1000)) !== undefined
+	);
+
+	function togglePoll(): void {
+		pollError = undefined;
+		pollDraft =
+			pollDraft === undefined
+				? {
+						options: ['', ''],
+						relays: Object.keys(rxNostr.getDefaultRelays({ filter: 'write-all' }))
+							.filter(isPublicRelayUrl)
+							.join('\n'),
+						type: 'singlechoice',
+						endsAt: ''
+					}
+				: undefined;
+	}
+
 	const preferences = $derived(
 		auth.pubkey === undefined ? undefined : getAccountLocalPreferences(auth.pubkey)
 	);
@@ -437,7 +468,7 @@
 	}
 
 	async function onEmojiPick(emoji: PickerEmoji): Promise<void> {
-		if (composerLocked || textarea === undefined) {
+		if (composerLocked || pendingPoll !== undefined || textarea === undefined) {
 			return;
 		}
 
@@ -469,8 +500,47 @@
 		await replaceShortcodeComplement(emoji);
 	}
 
+	async function sendPollAndQuote(): Promise<void> {
+		if (pendingPoll === undefined) {
+			return;
+		}
+		const signer = auth.signer;
+		try {
+			const result = await publishPoll(pendingPoll, signer);
+			if (result !== undefined) {
+				pollError =
+					result === 'poll' ? 'poll.create.publish_failed' : 'poll.create.quote_failed';
+				return;
+			}
+		} finally {
+			posting = false;
+		}
+		clearComposer();
+		onSent?.();
+		if (!continuePosting) {
+			await afterPost();
+		}
+	}
+
 	async function postNote() {
 		if (posting) {
+			return;
+		}
+		if (pendingPoll !== undefined) {
+			posting = true;
+			pollError = undefined;
+			await sendPollAndQuote();
+			return;
+		}
+		const poll =
+			pollDraft === undefined
+				? undefined
+				: getPollTags(pollDraft, Math.floor(Date.now() / 1000));
+		if (
+			pollDraft !== undefined &&
+			(!canCreatePoll || content.trim() === '' || poll === undefined)
+		) {
+			pollError = 'poll.create.invalid';
 			return;
 		}
 		if (
@@ -500,20 +570,28 @@
 				? null
 				: await compose(
 						(template) => signer.signEvent(template),
-						replyEvent?.kind === Kind.ChannelMessage
-							? Kind.ChannelMessage
-							: Kind.ShortTextNote,
+						poll !== undefined
+							? Kind.Poll
+							: replyEvent?.kind === Kind.ChannelMessage
+								? Kind.ChannelMessage
+								: Kind.ShortTextNote,
 						Content.replaceNip19(finalContent),
 						[
 							...replyTags(finalContent, replyEvent),
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, $state.snapshot(emojiTags))),
-							...contentWarningTags(contentWarningReason)
+							...contentWarningTags(contentWarningReason),
+							...(poll ?? [])
 						]
 					);
 
 		if (event === null) {
 			posting = false;
+			return;
+		}
+		if (poll !== undefined) {
+			pendingPoll = { event };
+			await sendPollAndQuote();
 			return;
 		}
 		console.log('[rx-nostr send to]', rxNostr.getAllRelayStatus());
@@ -574,7 +652,7 @@
 	async function paste(event: ClipboardEvent) {
 		console.log('[paste]', event.type, event.clipboardData);
 
-		if (composerLocked || event.clipboardData === null) {
+		if (composerLocked || pendingPoll !== undefined || event.clipboardData === null) {
 			return;
 		}
 
@@ -606,7 +684,7 @@
 	}
 
 	export function addAttachments(files: FileList | File[]): void {
-		if (composerLocked) {
+		if (composerLocked || pendingPoll !== undefined) {
 			return;
 		}
 		localAttachments.add(files);
@@ -665,11 +743,13 @@
 		</div>
 		<div class="input">
 			<textarea
-				placeholder={$_('editor.content.placeholder')}
+				placeholder={$_(
+					pollDraft === undefined ? 'editor.content.placeholder' : 'poll.create.question'
+				)}
 				class:dropzone={onDrag}
 				bind:value={content}
 				bind:this={textarea}
-				readonly={composerLocked}
+				readonly={composerLocked || pendingPoll !== undefined}
 				onkeydown={onKeydown}
 				oninput={onInput}
 				onpaste={paste}
@@ -730,17 +810,28 @@
 		</div>
 	</div>
 
+	{#if pollDraft !== undefined}
+		<PollFields bind:draft={pollDraft} disabled={pendingPoll !== undefined || composerLocked} />
+	{/if}
+	{#if pollError !== undefined}
+		<div class="warning" role="alert">{$_(pollError)}</div>
+	{/if}
+
 	<MediaAttachments
 		attachments={localAttachments.attachments}
-		disabled={composerLocked}
+		disabled={composerLocked || pendingPoll !== undefined}
 		onRetry={retryAttachment}
 		onRemove={removeAttachment}
 		onAddUrls={addAttachmentUrls}
 	/>
 
 	<div class="actions">
-		<div class="options">
-			<MediaPicker multiple={true} disabled={composerLocked} onPick={mediaPicked} />
+		<div class="options" inert={pendingPoll !== undefined}>
+			<MediaPicker
+				multiple={true}
+				disabled={composerLocked || pendingPoll !== undefined}
+				onPick={mediaPicked}
+			/>
 			<EmojiPicker
 				containsDefaultEmoji={false}
 				autoClose={false}
@@ -757,7 +848,10 @@
 				class="active"
 				onclick={postNote}
 				disabled={auth.signer === undefined ||
-					(content === '' && !localAttachments.hasAttachments) ||
+					(pendingPoll === undefined &&
+						(pollDraft === undefined
+							? content === '' && !localAttachments.hasAttachments
+							: !validPoll)) ||
 					posting ||
 					localAttachments.uploading}
 			>
@@ -766,9 +860,20 @@
 		</div>
 	</div>
 	{#if collapsible.open}
-		<div class="advanced-options" {...collapsible.content}>
+		<div class="advanced-options" {...collapsible.content} inert={pendingPoll !== undefined}>
 			<ContinuePosting bind:continuePosting />
 			<ContentWarning bind:reason={contentWarningReason} />
+			{#if canCreatePoll}
+				<label>
+					{$_('poll.create.title')}
+					<input
+						type="checkbox"
+						checked={pollDraft !== undefined}
+						disabled={pendingPoll !== undefined}
+						onchange={togglePoll}
+					/>
+				</label>
+			{/if}
 		</div>
 	{/if}
 	{#if quotes.length > 0}

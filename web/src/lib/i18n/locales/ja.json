@@ -593,7 +593,23 @@
 		"title": "投票",
 		"vote": "投票",
 		"ends_at": "%s まで",
-		"result": "結果を見る"
+		"result": "結果を見る",
+		"create": {
+			"question": "質問文",
+			"title": "投票を作成",
+			"option": "選択肢 {number}",
+			"add_option": "選択肢を追加",
+			"remove_option": "削除",
+			"type": "投票方式",
+			"singlechoice": "単一選択",
+			"multiplechoice": "複数選択",
+			"ends_at": "終了日時",
+			"relays": "回答先リレー",
+			"relays_hint": "公開 wss:// リレー URL を1行に1件入力してください。",
+			"invalid": "質問、2件以上の選択肢、未来の終了日時、有効な回答先リレーを入力してください。",
+			"publish_failed": "投票の公開を確認できませんでした。再度投稿すると同じ投票を送信します。",
+			"quote_failed": "投票は公開されましたが、引用投稿を確認できませんでした。再度投稿すると新しい投票を作成せず引用投稿を送信します。"
+		}
 	},
 	"zap": {
 		"paymentFailed": "ウォレットでの決済に失敗しました。",

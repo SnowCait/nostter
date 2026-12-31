@@ -594,7 +594,23 @@
 		"title": "Polls",
 		"vote": "Vote",
 		"ends_at": "until %s",
-		"result": "View result"
+		"result": "View result",
+		"create": {
+			"question": "Poll question",
+			"title": "Create poll",
+			"option": "Option {number}",
+			"add_option": "Add option",
+			"remove_option": "Remove",
+			"type": "Poll type",
+			"singlechoice": "Single choice",
+			"multiplechoice": "Multiple choice",
+			"ends_at": "End date and time",
+			"relays": "Response relays",
+			"relays_hint": "Enter one public wss:// relay URL per line.",
+			"invalid": "Enter a question, at least two options, a future end time and valid response relays.",
+			"publish_failed": "Could not confirm publication of the poll. Try posting again to resend the same poll.",
+			"quote_failed": "The poll was published, but its quote could not be confirmed. Try posting again to send the quote without creating another poll."
+		}
 	},
 	"zap": {
 		"paymentFailed": "The wallet payment failed.",

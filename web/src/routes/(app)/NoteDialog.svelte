@@ -72,8 +72,8 @@
 		if (composerBusy) {
 			return;
 		}
-		const composerHasAttachments = composer?.hasAttachments() ?? false;
-		if ((content === '' && !composerHasAttachments) || confirm($_('editor.close.confirm'))) {
+		const composerHasDraft = composer?.hasDraft() ?? false;
+		if ((content === '' && !composerHasDraft) || confirm($_('editor.close.confirm'))) {
 			dialog?.close();
 		}
 	}
@@ -119,6 +119,10 @@
 		z-index: 1;
 		width: 100%;
 		overflow: visible;
+	}
+
+	dialog:has(:global(.poll-fields)) {
+		overflow-y: auto;
 	}
 
 	button.close {
