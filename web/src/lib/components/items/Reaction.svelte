@@ -67,7 +67,12 @@
 		{:else if event.content === '-'}
 			<IconHeartBroken size={18} />
 		{:else}
-			<Content content={event.content} tags={event.tags} event={originalEvent?.event} />
+			<Content
+				content={event.content}
+				tags={event.tags}
+				event={originalEvent?.event}
+				isReaction={true}
+			/>
 		{/if}
 	</div>
 	<div>by</div>

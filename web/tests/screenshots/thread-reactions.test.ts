@@ -724,19 +724,21 @@ for (const count of [0, 2, 30]) {
 			.filter({ has: page.getByAltText('example') })
 			.first();
 		await replyEmoji.click();
-		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
+		const emojiDialog = page.getByRole('dialog', { name: 'Emoji', exact: true });
+		await expect(emojiDialog.getByText('Example set')).toBeVisible();
 		if (count === 2) {
-			const popup = replyArticle.locator('.popover');
-			await expect(popup.getByText(':example:', { exact: true })).toBeVisible();
-			for (const image of await popup.locator('img').all()) {
+			await expect(emojiDialog.getByText(':example:', { exact: true })).toBeVisible();
+			for (const image of await emojiDialog.locator('img').all()) {
 				await expectImageReady(image);
 			}
 			await expect(
-				popup.getByRole('button', { name: 'React with the same emoji' })
+				emojiDialog.getByRole('button', { name: 'Send :example:', exact: true })
 			).toBeVisible();
+			await expect(emojiDialog.locator('.reaction-people')).toHaveCount(0);
+			await expect(emojiDialog.locator('.activity-users')).toHaveCount(0);
 			await expect
 				.poll(() =>
-					popup.evaluate((element) => {
+					emojiDialog.evaluate((element) => {
 						const { top, bottom } = element.getBoundingClientRect();
 						return top >= 0 && bottom <= window.innerHeight;
 					})
@@ -758,18 +760,13 @@ for (const count of [0, 2, 30]) {
 			await expect
 				.poll(() => page.evaluate(() => Math.floor(Date.now() / 1000)))
 				.toBeGreaterThan(addedAt);
-			await replyArticle
-				.locator('.popover')
-				.getByRole('button', { name: 'Remove from my emoji list' })
-				.click();
+			await emojiDialog.getByRole('button', { name: 'Remove from my emoji list' }).click();
 			await expect(
-				replyArticle
-					.locator('.popover')
-					.getByRole('button', { name: 'Add to my emoji list' })
+				emojiDialog.getByRole('button', { name: 'Add to my emoji list' })
 			).toBeVisible();
 		}
-		await replyEmoji.click();
-		await expect(replyArticle.locator('.popover')).toHaveCount(0);
+		await emojiDialog.getByRole('button', { name: 'Close' }).click();
+		await expect(emojiDialog).toBeHidden();
 		if (count === 2) {
 			const customReaction = reactions.find((event) => event.content === ':example:')!;
 			await page.goto(`/${nip19.noteEncode(customReaction.id)}`);
@@ -779,12 +776,14 @@ for (const count of [0, 2, 30]) {
 				.filter({ has: page.getByAltText('example') })
 				.first()
 				.click();
-			const popup = reactionPost.locator('.popover');
-			await expect(popup.getByText('Example set')).toBeVisible();
+			const reactionDialog = page.getByRole('dialog', { name: 'Reactions', exact: true });
+			await expect(reactionDialog.getByText('Example set')).toBeVisible();
 			const sentBefore = sent.filter(
 				(event) => event.kind === 7 && event.content === ':example:'
 			).length;
-			await popup.getByRole('button', { name: 'React with the same emoji' }).click();
+			await reactionDialog
+				.getByRole('button', { name: 'Send :example:', exact: true })
+				.click();
 			await expect
 				.poll(
 					() =>

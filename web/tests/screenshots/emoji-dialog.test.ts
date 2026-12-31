@@ -47,7 +47,7 @@ const metadata = [author, reactor].map((key, index) =>
 
 test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
 
-test('native emoji popups send the complete emoji to the original post', async ({
+test('native emoji dialogs send the complete emoji to the original post', async ({
 	page,
 	context
 }, testInfo) => {
@@ -106,11 +106,6 @@ test('native emoji popups send the complete emoji to the original post', async (
 			await expect(paragraph.getByRole('button', { name: '👍🏽', exact: true })).toBeVisible();
 			await expectImageReady(article.locator('img').first());
 		}
-		await paragraph.getByRole('button', { name: emoji, exact: true }).click();
-		const popup = paragraph.locator('.popover');
-		await expect(popup.locator('.native-emoji-preview')).toHaveText(emoji);
-		const send = popup.getByRole('button', { name: 'React with the same emoji' });
-		await expect(send).toBeVisible();
 		if (event === reaction) {
 			const originalPost = page
 				.getByRole('article')
@@ -120,6 +115,17 @@ test('native emoji popups send the complete emoji to the original post', async (
 			await expectImageReady(originalPost.locator('img').first());
 			await expect(page).toHaveURL('/notifications');
 		}
+		await paragraph.getByRole('button', { name: emoji, exact: true }).click();
+		const dialog = page.getByRole('dialog', {
+			name: event === note ? 'Emoji' : 'Reactions',
+			exact: true
+		});
+		await expect(dialog.locator('.reaction-native')).toHaveText(emoji);
+		await expect(dialog.locator('.reaction-people')).toHaveCount(0);
+		await expect(dialog.locator('.activity-users')).toHaveCount(0);
+		const send = dialog.getByRole('button', { name: `Send ${emoji}`, exact: true });
+		await expect(send).toBeVisible();
+
 		const screen = testInfo.project.name.slice('screenshots-'.length);
 		await page.mouse.move(0, 0);
 		await page.screenshot({
@@ -132,7 +138,7 @@ test('native emoji popups send the complete emoji to the original post', async (
 			animations: 'disabled'
 		});
 		await send.click();
-		await expect(popup).toHaveCount(0);
+		await expect(dialog).toBeHidden();
 		await expect
 			.poll(() =>
 				sent.find((entry) => entry.kind === kinds.Reaction && entry.content === emoji)
