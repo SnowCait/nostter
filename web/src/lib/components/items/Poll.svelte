@@ -112,10 +112,11 @@
 				<Content content={item.event.content} tags={item.event.tags} />
 			</div>
 			<form onsubmit={onSubmit}>
-				<div>
+				<div class="poll-options">
 					{#each optionTags as [, id, label]}
 						{@const count = displayedResults?.get(id) ?? 0}
 						<div
+							class="poll-option"
 							class:with-results={showResults && displayedResults !== undefined}
 							style:--vote-share={totalVotes > 0
 								? `${(count / totalVotes) * 100}%`
@@ -141,6 +142,8 @@
 				</div>
 				<div>
 					<input type="submit" value={$_('poll.vote')} disabled={!votable} />
+				</div>
+				<div class="poll-footer">
 					{#if endsAt}
 						<span>
 							{$_('poll.ends_at').replace(
@@ -149,30 +152,32 @@
 							)}
 						</span>
 					{/if}
-				</div>
-				<div>
-					<button
-						type="button"
-						class="clear result-link"
-						aria-expanded={showResults}
-						onclick={toggleResults}
-					>
-						{$_(showResults ? 'poll.results.hide' : 'poll.result')}
-					</button>
-					{#if showResults}
+					<div class="result-actions">
 						<button
 							type="button"
-							class="clear result-link refresh-result"
-							onclick={loadResults}
-							disabled={loading}>{$_('poll.results.refresh')}</button
+							class="clear result-link"
+							aria-expanded={showResults}
+							onclick={toggleResults}
 						>
-						{#if failed}
-							<p role="alert">{$_('poll.results.unavailable')}</p>
-						{:else if loading}
-							<p role="status">{$_('poll.results.loading')}</p>
+							{$_(showResults ? 'poll.results.hide' : 'poll.result')}
+						</button>
+						{#if showResults}
+							<button
+								type="button"
+								class="clear result-link"
+								onclick={loadResults}
+								disabled={loading}>{$_('poll.results.refresh')}</button
+							>
 						{/if}
-					{/if}
+					</div>
 				</div>
+				{#if showResults}
+					{#if failed}
+						<p role="alert">{$_('poll.results.unavailable')}</p>
+					{:else if loading}
+						<p role="status">{$_('poll.results.loading')}</p>
+					{/if}
+				{/if}
 			</form>
 		</section>
 	{/snippet}
@@ -188,16 +193,25 @@
 		--applied-content-font-scale: var(--content-font-scale);
 	}
 
-	form > div {
+	form {
+		display: grid;
+		gap: 0.75rem;
 		margin: 0.5rem;
 	}
 
-	.with-results {
+	.poll-options {
+		display: grid;
+		gap: 0.25rem;
+	}
+
+	.poll-option {
 		display: flex;
 		align-items: baseline;
 		gap: 0.5rem;
 		padding: 0.25rem 0.5rem;
-		margin-block: 0.25rem;
+	}
+
+	.with-results {
 		border-radius: 0.25rem;
 		background: linear-gradient(
 			to right,
@@ -206,7 +220,7 @@
 		);
 	}
 
-	.with-results label {
+	.poll-option label {
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
@@ -214,6 +228,29 @@
 	.vote-count {
 		flex-shrink: 0;
 		font-size: 0.875rem;
+	}
+
+	.poll-footer {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		align-items: baseline;
+		gap: 0.5rem 1rem;
+		padding-block-start: 0.75rem;
+		border-top: var(--default-border);
+		font-size: 0.875rem;
+		color: var(--accent-gray);
+	}
+
+	.result-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.75rem;
+		justify-content: flex-end;
+		justify-self: end;
+	}
+
+	form > p {
+		margin: 0;
 	}
 
 	.result-link {
@@ -225,11 +262,7 @@
 		color: var(--accent);
 	}
 
-	.refresh-result {
-		margin-inline-start: 1rem;
-	}
-
-	.refresh-result:disabled {
+	.result-link:disabled {
 		opacity: 50%;
 		cursor: default;
 	}
