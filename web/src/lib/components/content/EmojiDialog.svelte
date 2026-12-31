@@ -28,8 +28,7 @@
 		class={url === undefined ? 'clear inline-emoji native-emoji' : 'clear inline-emoji'}
 	>
 		{#if url !== undefined}<CustomEmoji {text} {url} />{:else}{text}{/if}
-	</Dialog.Trigger>
-	<ReactionDialog
+	</Dialog.Trigger><!-- Keep adjacent emojis from gaining whitespace. --><ReactionDialog
 		title={$_(isReaction ? 'thread.activity.reactions' : 'emoji.title')}
 		{reaction}
 		{event}
