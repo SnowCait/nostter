@@ -93,7 +93,9 @@ test('creates a poll and publishes a kind 1 quote, retrying only the quote after
 	await expect(composer.getByLabel('Option 3', { exact: true })).toBeHidden();
 	await composer.getByRole('button', { name: 'Add option' }).click();
 	await composer.getByLabel('Option 3', { exact: true }).fill('Undecided');
-	await composer.getByLabel('Poll type').selectOption('multiplechoice');
+	const allowMultiple = composer.getByRole('checkbox', { name: 'Allow multiple answers' });
+	await expect(allowMultiple).not.toBeChecked();
+	await allowMultiple.check();
 	await composer.getByLabel('Days', { exact: true }).fill('0');
 	await composer.getByLabel('Hours', { exact: true }).fill('2');
 	await composer.getByLabel('Minutes', { exact: true }).fill('30');

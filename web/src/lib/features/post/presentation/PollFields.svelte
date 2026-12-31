@@ -48,12 +48,14 @@
 			{/if}
 		</div>
 	{/each}
-	<label>
-		<span>{$_('poll.create.type')}</span>
-		<select bind:value={draft.type}>
-			<option value="singlechoice">{$_('poll.create.singlechoice')}</option>
-			<option value="multiplechoice">{$_('poll.create.multiplechoice')}</option>
-		</select>
+	<label class="multiple-choice">
+		<input
+			type="checkbox"
+			checked={draft.type === 'multiplechoice'}
+			onchange={(event) =>
+				(draft.type = event.currentTarget.checked ? 'multiplechoice' : 'singlechoice')}
+		/>
+		<span>{$_('poll.create.allow_multiple')}</span>
 	</label>
 	<div>
 		<span>{$_('poll.create.duration')}</span>
@@ -103,17 +105,15 @@
 	.option.removable {
 		grid-template-columns: minmax(0, 1fr) 36px 36px;
 	}
-	input,
-	select {
+	input[type='text'],
+	input[type='number'] {
 		width: 100%;
 		min-width: 0;
 	}
-	select {
-		padding: 0.5rem 0.75rem;
-		border: var(--default-border);
-		border-radius: var(--radius);
-		background-color: var(--surface);
-		color: var(--foreground);
+	.multiple-choice {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.option-button {
 		width: 36px;

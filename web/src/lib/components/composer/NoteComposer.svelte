@@ -972,8 +972,11 @@
 	}
 
 	button {
-		padding: 0.4rem 1rem;
 		user-select: none;
+	}
+
+	button:not(.composer-option) {
+		padding: 0.4rem 1rem;
 	}
 
 	button:disabled {
