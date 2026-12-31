@@ -193,9 +193,9 @@ for (const failure of ['poll', 'quote'] as const) {
 			const poll = events.find((event) => event.kind === kinds.Poll)!;
 			await composer.getByRole('button', { name: 'Post', exact: true }).click();
 			await expect(composer.getByRole('alert')).toContainText(message);
-			expect(
-				events.filter((event) => event.kind === kinds.Poll).map(({ id }) => id)
-			).toEqual([poll.id, poll.id, poll.id, poll.id]);
+			expect(events.filter((event) => event.kind === kinds.Poll).map(({ id }) => id)).toEqual(
+				[poll.id, poll.id, poll.id, poll.id]
+			);
 			expect(events.some((event) => event.kind === kinds.ShortTextNote)).toBe(false);
 		}
 
