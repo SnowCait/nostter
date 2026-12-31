@@ -1,26 +1,28 @@
-import { isPublicRelayUrl } from '@nostter/nostr-kit';
-import { pollTags, type PollType } from '$lib/nostr/protocol/nip88';
+import type { PollType } from '$lib/nostr/protocol/nip88';
 
 export interface PollDraft {
 	options: string[];
-	relays: string;
 	type: PollType;
-	endsAt: string;
+	days: number | undefined;
+	hours: number | undefined;
+	minutes: number | undefined;
 }
 
-export function getPollTags(draft: PollDraft, now: number): string[][] | undefined {
+export function getValidPollDraft(draft: PollDraft, now: number) {
 	const options = draft.options.map((option) => option.trim());
-	const relays = [...new Set(draft.relays.split(/\s+/).filter(Boolean))];
-	const endsAt = Math.floor(new Date(draft.endsAt).getTime() / 1000);
+	const days = draft.days ?? 0;
+	const hours = draft.hours ?? 0;
+	const minutes = draft.minutes ?? 0;
+	const duration = days * 86400 + hours * 3600 + minutes * 60;
+	const endsAt = now + duration;
 	if (
 		options.length < 2 ||
 		options.some((option) => option === '') ||
-		relays.length === 0 ||
-		!relays.every(isPublicRelayUrl) ||
-		!Number.isFinite(endsAt) ||
-		endsAt <= now
+		![days, hours, minutes].every((part) => Number.isInteger(part) && part >= 0) ||
+		duration === 0 ||
+		!Number.isFinite(new Date(endsAt * 1000).getTime())
 	) {
 		return undefined;
 	}
-	return pollTags(options, relays, draft.type, endsAt);
+	return { options, type: draft.type, endsAt };
 }

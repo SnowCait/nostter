@@ -4,9 +4,12 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { kinds as Kind, nip19 } from 'nostr-tools';
+	import IconChartBar from '@tabler/icons-svelte-runes/icons/chart-bar';
 	import { publishPoll, type PendingPoll } from '$lib/features/post/application/publish-poll';
 	import PollFields from '$lib/features/post/presentation/PollFields.svelte';
-	import { getPollTags, type PollDraft } from '$lib/features/post/domain/poll-draft';
+	import { getValidPollDraft, type PollDraft } from '$lib/features/post/domain/poll-draft';
+	import { pollTags } from '$lib/nostr/protocol/nip88';
+	import { getPublicWriteRelaysWithoutKnownRestrictions } from '$lib/nostr/relay/public-write-relays';
 	import { complementPosition } from '$lib/styles/Complement';
 	import { adjustHeight } from '$lib/styles/Textarea';
 	import { rxNostr } from '$lib/timelines/MainTimeline';
@@ -126,7 +129,7 @@
 	let validPoll = $derived(
 		pollDraft !== undefined &&
 			content.trim() !== '' &&
-			getPollTags(pollDraft, Math.floor(Date.now() / 1000)) !== undefined
+			getValidPollDraft(pollDraft, Math.floor(Date.now() / 1000)) !== undefined
 	);
 
 	function togglePoll(): void {
@@ -135,11 +138,10 @@
 			pollDraft === undefined
 				? {
 						options: ['', ''],
-						relays: Object.keys(rxNostr.getDefaultRelays({ filter: 'write-all' }))
-							.filter(isPublicRelayUrl)
-							.join('\n'),
 						type: 'singlechoice',
-						endsAt: ''
+						days: 1,
+						hours: 0,
+						minutes: 0
 					}
 				: undefined;
 	}
@@ -535,12 +537,18 @@
 		const poll =
 			pollDraft === undefined
 				? undefined
-				: getPollTags(pollDraft, Math.floor(Date.now() / 1000));
+				: getValidPollDraft(pollDraft, Math.floor(Date.now() / 1000));
 		if (
 			pollDraft !== undefined &&
 			(!canCreatePoll || content.trim() === '' || poll === undefined)
 		) {
 			pollError = 'poll.create.invalid';
+			return;
+		}
+		const responseRelays =
+			poll === undefined ? [] : getPublicWriteRelaysWithoutKnownRestrictions();
+		if (poll !== undefined && responseRelays.length === 0) {
+			pollError = 'poll.create.no_response_relays';
 			return;
 		}
 		if (
@@ -581,7 +589,9 @@
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, $state.snapshot(emojiTags))),
 							...contentWarningTags(contentWarningReason),
-							...(poll ?? [])
+							...(poll === undefined
+								? []
+								: pollTags(poll.options, responseRelays, poll.type, poll.endsAt))
 						]
 					);
 
@@ -811,7 +821,11 @@
 	</div>
 
 	{#if pollDraft !== undefined}
-		<PollFields bind:draft={pollDraft} disabled={pendingPoll !== undefined || composerLocked} />
+		<PollFields
+			bind:draft={pollDraft}
+			disabled={pendingPoll !== undefined || composerLocked}
+			onRemove={togglePoll}
+		/>
 	{/if}
 	{#if pollError !== undefined}
 		<div class="warning" role="alert">{$_(pollError)}</div>
@@ -838,6 +852,18 @@
 				inComposer={true}
 				onPick={onEmojiPick}
 			/>
+			{#if canCreatePoll}
+				<button
+					type="button"
+					class="clear composer-option poll-toggle"
+					aria-label={$_('poll.create.title')}
+					title={$_('poll.create.title')}
+					aria-pressed={pollDraft !== undefined}
+					onclick={togglePoll}
+				>
+					<IconChartBar size="20" />
+				</button>
+			{/if}
 			<button class="clear composer-option advanced" {...collapsible.trigger}>
 				{$_('editor.options.advanced')}
 			</button>
@@ -863,17 +889,6 @@
 		<div class="advanced-options" {...collapsible.content} inert={pendingPoll !== undefined}>
 			<ContinuePosting bind:continuePosting />
 			<ContentWarning bind:reason={contentWarningReason} />
-			{#if canCreatePoll}
-				<label>
-					{$_('poll.create.title')}
-					<input
-						type="checkbox"
-						checked={pollDraft !== undefined}
-						disabled={pendingPoll !== undefined}
-						onchange={togglePoll}
-					/>
-				</label>
-			{/if}
 		</div>
 	{/if}
 	{#if quotes.length > 0}
@@ -986,6 +1001,10 @@
 		display: flex;
 		height: 30px;
 		align-items: center;
+	}
+
+	.poll-toggle[aria-pressed='true'] {
+		background-color: var(--accent-surface-low);
 	}
 
 	.options .advanced {

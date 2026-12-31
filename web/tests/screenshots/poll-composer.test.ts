@@ -27,13 +27,10 @@ test('poll composer', async ({ page, context }, testInfo) => {
 	await expectSigningSession(page);
 	await page.getByRole('banner').getByRole('button', { name: 'Post', exact: true }).click();
 	const composer = page.locator('.note-composer');
-	await composer.getByRole('button', { name: 'Options' }).click();
-	await composer.getByRole('checkbox', { name: 'Create poll' }).check();
+	await composer.getByRole('button', { name: 'Create poll', exact: true }).click();
 	await composer.getByPlaceholder('Poll question').fill('What should we have for lunch?');
 	await composer.getByLabel('Option 1', { exact: true }).fill('Pizza');
 	await composer.getByLabel('Option 2', { exact: true }).fill('Pasta');
-	await composer.getByLabel('End date and time').fill('2099-01-01T12:00');
-	await composer.getByLabel('Response relays', { exact: true }).fill('wss://relay.example.org/');
 	await expect(composer.getByRole('button', { name: 'Post', exact: true })).toBeEnabled();
 	await expectRobohashReady(composer.locator('canvas').first());
 	await composer.locator('xpath=ancestor::dialog').evaluate((dialog) => dialog.scrollTo(0, 0));

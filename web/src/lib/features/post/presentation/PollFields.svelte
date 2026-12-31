@@ -1,58 +1,80 @@
 <script lang="ts">
-	import { _ as translate } from 'svelte-i18n';
+	import IconPlus from '@tabler/icons-svelte-runes/icons/plus';
+	import IconX from '@tabler/icons-svelte-runes/icons/x';
+	import { _ } from 'svelte-i18n';
 	import type { PollDraft } from '../domain/poll-draft';
 
 	interface Props {
 		draft: PollDraft;
 		disabled: boolean;
+		onRemove: () => void;
 	}
 
-	let { draft = $bindable(), disabled }: Props = $props();
+	let { draft = $bindable(), disabled, onRemove }: Props = $props();
 </script>
 
-<fieldset class="poll-fields" {disabled}>
-	<legend>{$translate('poll.create.title')}</legend>
+<fieldset class="poll-fields" aria-label={$_('poll.create.title')} {disabled}>
 	{#each draft.options as option, index (index)}
 		<div class="option">
-			<label>
-				<span>{$translate('poll.create.option', { values: { number: index + 1 } })}</span>
-				<input
-					type="text"
-					value={option}
-					oninput={(e) => (draft.options[index] = e.currentTarget.value)}
-					required
-				/>
-			</label>
+			<input
+				type="text"
+				aria-label={$_('poll.create.option', { values: { number: index + 1 } })}
+				placeholder={$_('poll.create.option', { values: { number: index + 1 } })}
+				value={option}
+				oninput={(e) => (draft.options[index] = e.currentTarget.value)}
+				required
+			/>
 			{#if draft.options.length > 2}
 				<button
 					type="button"
-					title={$translate('poll.create.remove_option')}
+					class="clear option-button"
+					aria-label={$_('poll.create.remove_option', { values: { number: index + 1 } })}
+					title={$_('poll.create.remove_option', { values: { number: index + 1 } })}
 					onclick={() => draft.options.splice(index, 1)}
 				>
-					{$translate('poll.create.remove_option')}
+					<IconX size="20" />
+				</button>
+			{/if}
+			{#if index === draft.options.length - 1}
+				<button
+					type="button"
+					class="clear option-button"
+					aria-label={$_('poll.create.add_option')}
+					title={$_('poll.create.add_option')}
+					onclick={() => draft.options.push('')}
+				>
+					<IconPlus size="20" />
 				</button>
 			{/if}
 		</div>
 	{/each}
-	<button type="button" onclick={() => draft.options.push('')}
-		>{$translate('poll.create.add_option')}</button
-	>
 	<label>
-		<span>{$translate('poll.create.type')}</span>
+		<span>{$_('poll.create.type')}</span>
 		<select bind:value={draft.type}>
-			<option value="singlechoice">{$translate('poll.create.singlechoice')}</option>
-			<option value="multiplechoice">{$translate('poll.create.multiplechoice')}</option>
+			<option value="singlechoice">{$_('poll.create.singlechoice')}</option>
+			<option value="multiplechoice">{$_('poll.create.multiplechoice')}</option>
 		</select>
 	</label>
-	<label>
-		<span>{$translate('poll.create.ends_at')}</span>
-		<input type="datetime-local" bind:value={draft.endsAt} required />
-	</label>
-	<label>
-		<span>{$translate('poll.create.relays')}</span>
-		<textarea rows="3" bind:value={draft.relays} required></textarea>
-	</label>
-	<small>{$translate('poll.create.relays_hint')}</small>
+	<div>
+		<span>{$_('poll.create.duration')}</span>
+		<div class="duration">
+			<label>
+				<span>{$_('poll.create.days')}</span>
+				<input type="number" min="0" step="1" bind:value={draft.days} />
+			</label>
+			<label>
+				<span>{$_('poll.create.hours')}</span>
+				<input type="number" min="0" step="1" bind:value={draft.hours} />
+			</label>
+			<label>
+				<span>{$_('poll.create.minutes')}</span>
+				<input type="number" min="0" step="1" bind:value={draft.minutes} />
+			</label>
+		</div>
+	</div>
+	<button type="button" class="clear remove-poll" onclick={onRemove}>
+		{$_('poll.create.remove')}
+	</button>
 </fieldset>
 
 <style>
@@ -74,23 +96,32 @@
 	}
 	.option {
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		gap: 0.5rem;
 	}
-	.option label {
+	.option input {
 		flex: 1;
 	}
 	input,
-	textarea,
 	select {
 		width: 100%;
 		min-width: 0;
 	}
-	button {
-		align-self: flex-start;
-		padding: 0.25rem 0.5rem;
+	.option-button {
+		flex: none;
+		width: 36px;
+		height: 36px;
+		color: var(--accent);
 	}
-	.option button {
-		align-self: flex-end;
+	.duration {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+	.remove-poll {
+		width: 100%;
+		padding-top: 0.5rem;
+		border-top: var(--default-border);
+		color: var(--red);
 	}
 </style>
