@@ -234,6 +234,10 @@
 		overflow-wrap: anywhere;
 	}
 
+	.poll-option input {
+		margin-inline-end: 0.375rem;
+	}
+
 	.vote-count {
 		flex-shrink: 0;
 		font-size: 0.875rem;
