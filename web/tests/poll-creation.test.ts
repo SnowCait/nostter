@@ -67,7 +67,9 @@ test('creates a poll and publishes a kind 1 quote, retrying only the quote after
 		type: 'nevent',
 		data: { id: poll.id, kind: kinds.Poll, author: poll.pubkey }
 	});
-	expect(quote.tags).toContainEqual(['q', poll.id, e2eRelayUrl, poll.pubkey]);
+	const quoteTag = quote.tags.find(([name]) => name === 'q');
+	expect(quoteTag).toEqual(['q', poll.id, expect.any(String), poll.pubkey]);
+	expect(new URL(quoteTag![2]).href).toBe(e2eRelayUrl);
 	rejectQuote = false;
 	await composer.getByRole('button', { name: 'Post', exact: true }).click();
 	await expect(page).toHaveURL('/home');
