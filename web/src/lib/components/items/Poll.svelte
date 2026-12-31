@@ -4,8 +4,9 @@
 	import { _ } from 'svelte-i18n';
 	import Content from '../Content.svelte';
 	import EventMetadata from '../EventMetadata.svelte';
-	import ExternalLink from '../ExternalLink.svelte';
-	import { nip19 } from 'nostr-tools';
+	import { toArray } from 'rxjs';
+	import { requestEvents } from '$lib/nostr/relay/event-operations';
+	import { countPollResults, pollResponseFilter } from '$lib/nostr/protocol/nip88';
 	import { vote } from '$lib/Poll';
 
 	interface Props {
@@ -44,14 +45,29 @@
 	);
 	let votable = $derived(!ended && optionIds.length > 0 && !voted);
 
-	let nevent = $derived(
-		nip19.neventEncode({
-			id: item.event.id,
-			relays: relays.length > 0 ? relays : undefined,
-			author: item.event.pubkey,
-			kind: item.event.kind
-		})
-	);
+	let showResults = $state(false);
+	let results = $state<Map<string, number>>();
+	let failed = $state(false);
+
+	$effect(() => {
+		if (!showResults) {
+			results = undefined;
+			return;
+		}
+		results = undefined;
+		failed = relays.length === 0;
+		if (relays.length === 0) {
+			return;
+		}
+		const poll = item.event;
+		const subscription = requestEvents([pollResponseFilter(poll)], { relays })
+			.pipe(toArray())
+			.subscribe({
+				next: (events) => (results = countPollResults(poll, events)),
+				error: () => (failed = true)
+			});
+		return () => subscription.unsubscribe();
+	});
 
 	function onSubmit(e: SubmitEvent): void {
 		e.preventDefault();
@@ -74,7 +90,7 @@
 			<form onsubmit={onSubmit}>
 				<div>
 					{#each optionTags as [, id, label]}
-						<div>
+						<div class:with-results={showResults && results !== undefined}>
 							<label>
 								{#if type === 'multiplechoice'}
 									<input type="checkbox" bind:group={selected} value={id} />
@@ -83,6 +99,13 @@
 								{/if}
 								<span>{label}</span>
 							</label>
+							{#if showResults && results !== undefined}
+								<span class="vote-count"
+									>{$_('poll.results.votes', {
+										values: { count: results.get(id) ?? 0 }
+									})}</span
+								>
+							{/if}
 						</div>
 					{/each}
 				</div>
@@ -98,9 +121,21 @@
 					{/if}
 				</div>
 				<div>
-					<ExternalLink link={new URL(`https://nos-haiku.vercel.app/entry/${nevent}`)}>
-						{$_('poll.result')}
-					</ExternalLink>
+					<button
+						type="button"
+						class="clear result-link"
+						aria-expanded={showResults}
+						onclick={() => (showResults = !showResults)}
+					>
+						{$_(showResults ? 'poll.results.hide' : 'poll.result')}
+					</button>
+					{#if showResults}
+						{#if failed}
+							<p role="alert">{$_('poll.results.unavailable')}</p>
+						{:else if results === undefined}
+							<p role="status">{$_('poll.results.loading')}</p>
+						{/if}
+					{/if}
 				</div>
 			</form>
 		</section>
@@ -119,6 +154,33 @@
 
 	form > div {
 		margin: 0.5rem;
+	}
+
+	.with-results {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.with-results label {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.vote-count {
+		flex-shrink: 0;
+		color: var(--accent-gray);
+		font-size: 0.875rem;
+	}
+
+	.result-link {
+		color: var(--accent-gray);
+		text-decoration: underline;
+	}
+
+	.result-link:hover {
+		color: var(--accent);
 	}
 
 	input[type='submit']:disabled {
