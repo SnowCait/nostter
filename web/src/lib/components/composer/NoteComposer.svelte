@@ -4,6 +4,12 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { kinds as Kind, nip19 } from 'nostr-tools';
+	import IconChartBar from '@tabler/icons-svelte-runes/icons/chart-bar';
+	import { publishPoll, type PendingPoll } from '$lib/features/post/application/publish-poll';
+	import PollFields from '$lib/features/post/presentation/PollFields.svelte';
+	import { getValidPollDraft, type PollDraft } from '$lib/features/post/domain/poll-draft';
+	import { pollTags } from '$lib/nostr/protocol/nip88';
+	import { getPublicWriteRelaysWithoutKnownRestrictions } from '$lib/nostr/relay/public-write-relays';
 	import { complementPosition } from '$lib/styles/Complement';
 	import { adjustHeight } from '$lib/styles/Textarea';
 	import { rxNostr } from '$lib/timelines/MainTimeline';
@@ -64,8 +70,8 @@
 		textarea?.focus();
 	}
 
-	export function hasAttachments(): boolean {
-		return localAttachments.hasAttachments;
+	export function hasDraft(): boolean {
+		return localAttachments.hasAttachments || pollDraft !== undefined;
 	}
 
 	function clearComposer(closed = false): void {
@@ -73,6 +79,9 @@
 		mention = undefined;
 		emojiTags = [];
 		contentWarningReason = undefined;
+		pollDraft = undefined;
+		pendingPoll = undefined;
+		pollError = undefined;
 
 		if (!continuePosting) {
 			content = '';
@@ -113,6 +122,30 @@
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
 	let contentWarningReason: string | undefined = $state();
+	let pollDraft = $state<PollDraft>();
+	let pendingPoll = $state<PendingPoll>();
+	let pollError = $state<string>();
+	let canCreatePoll = $derived(replyTo === undefined && quotes.length === 0);
+	let validPoll = $derived(
+		pollDraft !== undefined &&
+			content.trim() !== '' &&
+			getValidPollDraft(pollDraft, Math.floor(Date.now() / 1000)) !== undefined
+	);
+
+	function togglePoll(): void {
+		pollError = undefined;
+		pollDraft =
+			pollDraft === undefined
+				? {
+						options: ['', ''],
+						type: 'singlechoice',
+						days: 1,
+						hours: 0,
+						minutes: 0
+					}
+				: undefined;
+	}
+
 	const preferences = $derived(
 		auth.pubkey === undefined ? undefined : getAccountLocalPreferences(auth.pubkey)
 	);
@@ -437,7 +470,7 @@
 	}
 
 	async function onEmojiPick(emoji: PickerEmoji): Promise<void> {
-		if (composerLocked || textarea === undefined) {
+		if (composerLocked || pendingPoll !== undefined || textarea === undefined) {
 			return;
 		}
 
@@ -469,8 +502,68 @@
 		await replaceShortcodeComplement(emoji);
 	}
 
+	function returnToPollDraft(): void {
+		if (pendingPoll === undefined) {
+			return;
+		}
+		const message =
+			pendingPoll.relay === undefined
+				? 'poll.create.edit_unconfirmed'
+				: 'poll.create.edit_published';
+		if (!confirm($_(message))) {
+			return;
+		}
+		pendingPoll = undefined;
+		pollError = undefined;
+	}
+
+	async function sendPollAndQuote(): Promise<void> {
+		if (pendingPoll === undefined) {
+			return;
+		}
+		const signer = auth.signer;
+		try {
+			const result = await publishPoll(pendingPoll, signer);
+			if (result !== undefined) {
+				pollError =
+					result === 'poll' ? 'poll.create.publish_failed' : 'poll.create.quote_failed';
+				return;
+			}
+		} finally {
+			posting = false;
+		}
+		clearComposer();
+		onSent?.();
+		if (!continuePosting) {
+			await afterPost();
+		}
+	}
+
 	async function postNote() {
 		if (posting) {
+			return;
+		}
+		if (pendingPoll !== undefined) {
+			posting = true;
+			pollError = undefined;
+			await sendPollAndQuote();
+			return;
+		}
+		const poll =
+			pollDraft === undefined
+				? undefined
+				: getValidPollDraft(pollDraft, Math.floor(Date.now() / 1000));
+		if (
+			pollDraft !== undefined &&
+			(!canCreatePoll || content.trim() === '' || poll === undefined)
+		) {
+			pollError = 'poll.create.invalid';
+			return;
+		}
+		const responseRelays =
+			poll === undefined ? [] : getPublicWriteRelaysWithoutKnownRestrictions();
+		if (poll !== undefined && responseRelays.length === 0) {
+			pollError = 'poll.create.no_response_relays';
 			return;
 		}
 		if (
@@ -500,20 +593,32 @@
 				? null
 				: await compose(
 						(template) => signer.signEvent(template),
-						replyEvent?.kind === Kind.ChannelMessage
-							? Kind.ChannelMessage
-							: Kind.ShortTextNote,
+						poll !== undefined
+							? Kind.Poll
+							: replyEvent?.kind === Kind.ChannelMessage
+								? Kind.ChannelMessage
+								: Kind.ShortTextNote,
 						Content.replaceNip19(finalContent),
 						[
 							...replyTags(finalContent, replyEvent),
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, $state.snapshot(emojiTags))),
-							...contentWarningTags(contentWarningReason)
+							...contentWarningTags(contentWarningReason),
+							...(poll === undefined
+								? []
+								: pollTags(poll.options, responseRelays, poll.type, poll.endsAt))
 						]
 					);
 
 		if (event === null) {
 			posting = false;
+			return;
+		}
+		if (poll !== undefined) {
+			mention = undefined;
+			shortcode = undefined;
+			pendingPoll = { event };
+			await sendPollAndQuote();
 			return;
 		}
 		console.log('[rx-nostr send to]', rxNostr.getAllRelayStatus());
@@ -574,7 +679,7 @@
 	async function paste(event: ClipboardEvent) {
 		console.log('[paste]', event.type, event.clipboardData);
 
-		if (composerLocked || event.clipboardData === null) {
+		if (composerLocked || pendingPoll !== undefined || event.clipboardData === null) {
 			return;
 		}
 
@@ -606,7 +711,7 @@
 	}
 
 	export function addAttachments(files: FileList | File[]): void {
-		if (composerLocked) {
+		if (composerLocked || pendingPoll !== undefined) {
 			return;
 		}
 		localAttachments.add(files);
@@ -665,11 +770,14 @@
 		</div>
 		<div class="input">
 			<textarea
-				placeholder={$_('editor.content.placeholder')}
+				placeholder={$_(
+					pollDraft === undefined ? 'editor.content.placeholder' : 'poll.create.question'
+				)}
 				class:dropzone={onDrag}
+				class:poll-question={pollDraft !== undefined}
 				bind:value={content}
 				bind:this={textarea}
-				readonly={composerLocked}
+				readonly={composerLocked || pendingPoll !== undefined}
 				onkeydown={onKeydown}
 				oninput={onInput}
 				onpaste={paste}
@@ -730,23 +838,56 @@
 		</div>
 	</div>
 
+	{#if pollDraft !== undefined}
+		<PollFields
+			bind:draft={pollDraft}
+			disabled={pendingPoll !== undefined || composerLocked}
+			onRemove={togglePoll}
+		/>
+	{/if}
+	{#if pollError !== undefined}
+		<div class="poll-error">
+			<div class="warning" role="alert">{$_(pollError)}</div>
+			{#if pendingPoll !== undefined}
+				<button type="button" class="button-outlined" onclick={returnToPollDraft}>
+					{$_('poll.create.edit')}
+				</button>
+			{/if}
+		</div>
+	{/if}
+
 	<MediaAttachments
 		attachments={localAttachments.attachments}
-		disabled={composerLocked}
+		disabled={composerLocked || pendingPoll !== undefined}
 		onRetry={retryAttachment}
 		onRemove={removeAttachment}
 		onAddUrls={addAttachmentUrls}
 	/>
 
 	<div class="actions">
-		<div class="options">
-			<MediaPicker multiple={true} disabled={composerLocked} onPick={mediaPicked} />
+		<div class="options" inert={pendingPoll !== undefined}>
+			<MediaPicker
+				multiple={true}
+				disabled={composerLocked || pendingPoll !== undefined}
+				onPick={mediaPicked}
+			/>
 			<EmojiPicker
 				containsDefaultEmoji={false}
 				autoClose={false}
 				inComposer={true}
 				onPick={onEmojiPick}
 			/>
+			<button
+				type="button"
+				class="clear composer-option poll-toggle"
+				aria-label={$_('poll.create.title')}
+				title={$_('poll.create.title')}
+				aria-pressed={pollDraft !== undefined}
+				disabled={!canCreatePoll}
+				onclick={togglePoll}
+			>
+				<IconChartBar size="20" />
+			</button>
 			<button class="clear composer-option advanced" {...collapsible.trigger}>
 				{$_('editor.options.advanced')}
 			</button>
@@ -757,7 +898,10 @@
 				class="active"
 				onclick={postNote}
 				disabled={auth.signer === undefined ||
-					(content === '' && !localAttachments.hasAttachments) ||
+					(pendingPoll === undefined &&
+						(pollDraft === undefined
+							? content === '' && !localAttachments.hasAttachments
+							: !validPoll)) ||
 					posting ||
 					localAttachments.uploading}
 			>
@@ -766,7 +910,7 @@
 		</div>
 	</div>
 	{#if collapsible.open}
-		<div class="advanced-options" {...collapsible.content}>
+		<div class="advanced-options" {...collapsible.content} inert={pendingPoll !== undefined}>
 			<ContinuePosting bind:continuePosting />
 			<ContentWarning bind:reason={contentWarningReason} />
 		</div>
@@ -821,10 +965,18 @@
 		resize: none;
 	}
 
+	textarea.poll-question {
+		min-height: calc(2em + 0.5rem);
+	}
+
 	div.warning {
 		font-size: 0.75rem;
 		color: var(--red);
 		margin: 0.25rem auto;
+	}
+
+	.poll-error {
+		margin: 0.5rem 1rem;
 	}
 
 	.dropzone {
@@ -847,8 +999,11 @@
 	}
 
 	button {
-		padding: 0.4rem 1rem;
 		user-select: none;
+	}
+
+	button:not(.composer-option) {
+		padding: 0.4rem 1rem;
 	}
 
 	button:disabled {
@@ -881,6 +1036,10 @@
 		display: flex;
 		height: 30px;
 		align-items: center;
+	}
+
+	.poll-toggle[aria-pressed='true'] {
+		background-color: var(--accent-surface-low);
 	}
 
 	.options .advanced {
