@@ -9,6 +9,7 @@ const author = new Uint8Array(32).fill(62);
 const reactor = new Uint8Array(32).fill(63);
 const createdAt = 1735689600;
 const picture = 'https://profile-images.example/avatar.svg';
+const about = 'Hello 🌱';
 const note = finalizeEvent(
 	{
 		kind: kinds.ShortTextNote,
@@ -38,6 +39,7 @@ const metadata = [author, reactor].map((key, index) =>
 			tags: [],
 			content: JSON.stringify({
 				name: index === 0 ? 'Sample author' : 'Sample reactor',
+				about,
 				picture
 			})
 		},
@@ -47,7 +49,7 @@ const metadata = [author, reactor].map((key, index) =>
 
 test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
 
-test('native emoji dialogs send the complete emoji to the original post', async ({
+test('native emoji dialogs support reactions and preview without a target', async ({
 	page,
 	context
 }, testInfo) => {
@@ -155,4 +157,29 @@ test('native emoji dialogs send the complete emoji to the original post', async 
 				?.tags.some(([name]) => name === 'emoji')
 		).toBe(false);
 	}
+
+	await page.goto(`/${nip19.npubEncode(note.pubkey)}`);
+	await expectSigningSession(page);
+	await expect(page.getByRole('heading', { level: 2, name: 'Sample author' })).toBeVisible();
+	const biography = page.locator('.about p.content');
+	await expect(biography).toHaveText(about);
+	await biography.getByRole('button', { name: '🌱', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Emoji', exact: true });
+	await expect(dialog.locator('.reaction-native')).toHaveText('🌱');
+	await expect(dialog.getByRole('button', { name: 'Send 🌱', exact: true })).toHaveCount(0);
+	await expect(dialog.locator('.reaction-people')).toHaveCount(0);
+	await expectImageReady(page.locator('main .picture img').first());
+	const screen = testInfo.project.name.slice('screenshots-'.length);
+	await page.mouse.move(0, 0);
+	await page.screenshot({
+		path: resolve(
+			testInfo.project.outputDir,
+			'ui-screenshots',
+			'profile',
+			`native-emoji-about.${screen}.png`
+		),
+		animations: 'disabled'
+	});
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(dialog).toBeHidden();
 });

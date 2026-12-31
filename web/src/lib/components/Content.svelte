@@ -67,7 +67,7 @@
 				`https://github.com/nostr-protocol/nips/blob/master/${token.text.substring('NIP-'.length)}.md`
 			)}
 			<ExternalLink {link}>{token.text}</ExternalLink>
-		{:else if token.type === 'text' && event}
+		{:else if token.type === 'text'}
 			<!-- Capturing the separator puts emojis at odd indices. -->
 			{#each token.text.split(/(\p{RGI_Emoji})/v) as text, index}
 				{#if index % 2 === 1}
