@@ -116,13 +116,7 @@
 				<div class="poll-options">
 					{#each optionTags as [, id, label]}
 						{@const count = displayedResults?.get(id) ?? 0}
-						<div
-							class="poll-option"
-							class:with-results={showResults && displayedResults !== undefined}
-							style:--vote-share={totalVotes > 0
-								? `${(count / totalVotes) * 100}%`
-								: '0%'}
-						>
+						<div class="poll-option">
 							<label>
 								{#if type === 'multiplechoice'}
 									<input type="checkbox" bind:group={selected} value={id} />
@@ -137,6 +131,13 @@
 										values: { count }
 									})}</span
 								>
+								<div
+									class="vote-bar"
+									aria-hidden="true"
+									style:--vote-share={totalVotes > 0
+										? `${(count / totalVotes) * 100}%`
+										: '0%'}
+								></div>
 							{/if}
 						</div>
 					{/each}
@@ -214,13 +215,16 @@
 	}
 
 	.poll-option {
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, max-content) 1fr;
 		align-items: baseline;
-		gap: 0.5rem;
+		gap: 0.25rem 0.5rem;
 		padding: 0.25rem 0.5rem;
 	}
 
-	.with-results {
+	.vote-bar {
+		grid-column: 1 / -1;
+		height: 0.375rem;
 		border-radius: 0.25rem;
 		background: linear-gradient(
 			to right,
@@ -239,7 +243,6 @@
 	}
 
 	.vote-count {
-		flex-shrink: 0;
 		font-size: 0.875rem;
 	}
 
