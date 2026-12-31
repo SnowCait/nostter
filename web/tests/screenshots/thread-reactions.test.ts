@@ -727,6 +727,7 @@ for (const count of [0, 2, 30]) {
 		await expect(replyArticle.locator('.popover').getByText('Example set')).toBeVisible();
 		if (count === 2) {
 			const popup = replyArticle.locator('.popover');
+			await expect(popup.getByText(':example:', { exact: true })).toBeVisible();
 			for (const image of await popup.locator('img').all()) {
 				await expectImageReady(image);
 			}

@@ -5,7 +5,6 @@
 	import { Popover } from 'melt/builders';
 	import { sendReaction } from '$lib/author/Reaction';
 	import type * as Nostr from 'nostr-typedef';
-	import { developerMode } from '$lib/stores/Preference';
 	import { auth } from '$lib/auth.svelte';
 	import type { Signer } from '$lib/nostr/signing/signer';
 
@@ -56,7 +55,7 @@
 		<div {...popover.arrow}></div>
 		{#if url !== undefined}
 			<img src={url} alt={text} title={text} decoding="async" />
-			{#if $developerMode}<div>{content}</div>{/if}
+			<div>{content}</div>
 		{:else}
 			<span class="native-emoji-preview">{text}</span>
 		{/if}
