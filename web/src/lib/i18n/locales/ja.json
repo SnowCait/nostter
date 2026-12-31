@@ -239,7 +239,8 @@
 				"notes": "ノート",
 				"dms": "DM",
 				"reposts": "リポスト",
-				"reactions": "リアクション（いいね）",
+				"own_reactions": "自分が送ったリアクション",
+				"other_reactions": "自分以外が送ったリアクション",
 				"channels": "チャンネル",
 				"zaps": "Zap"
 			}
