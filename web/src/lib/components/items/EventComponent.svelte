@@ -63,7 +63,9 @@
 {:else if item.event.kind === Kind.ChannelCreation || item.event.kind === Kind.ChannelMetadata}
 	<Channel {item} />
 {:else if Number(item.event.kind) === pollKind}
-	<Poll {item} {createdAtFormat} {full} />
+	{#key item.event.id}
+		<Poll {item} {createdAtFormat} {full} />
+	{/key}
 {:else if item.event.kind === Kind.Highlights}
 	<Highlight {item} {createdAtFormat} {full} />
 {:else if item.event.kind === Kind.LongFormArticle}
