@@ -53,6 +53,7 @@ export function getTimelineFilter(): TimelineFilter {
 	const json = storage.get(storageKey);
 	const filter: TimelineFilter =
 		json !== null ? { ...defaultTimelineFilter, ...JSON.parse(json) } : defaultTimelineFilter;
+	// Migrate the legacy reaction exclusion to keep both new categories hidden.
 	if (filter.excludeCategories.includes('reactions')) {
 		filter.excludeCategories = filter.excludeCategories.flatMap((category) =>
 			category === 'reactions' ? ['own_reactions', 'other_reactions'] : [category]
