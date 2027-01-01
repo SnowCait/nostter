@@ -73,7 +73,7 @@
 		"svelte-persisted-store": "^0.12.0",
 		"swiper": "^14.4.0",
 		"twitter-text": "^3.1.0",
-		"virtua": "^0.55.0",
+		"virtua": "^0.56.1",
 		"websocket-metrics": "^1.0.0"
 	},
 	"engines": {
