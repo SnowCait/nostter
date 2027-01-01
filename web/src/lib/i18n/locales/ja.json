@@ -240,7 +240,7 @@
 				"dms": "DM",
 				"reposts": "リポスト",
 				"own_reactions": "自分が送ったリアクション",
-				"other_reactions": "自分以外が送ったリアクション",
+				"other_reactions": "自分が受け取ったリアクション",
 				"channels": "チャンネル",
 				"zaps": "Zap"
 			}
