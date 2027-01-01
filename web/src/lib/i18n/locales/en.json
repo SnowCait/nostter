@@ -240,8 +240,8 @@
 				"notes": "Notes",
 				"dms": "DMs",
 				"reposts": "Reposts",
-				"own_reactions": "Reactions I sent",
-				"other_reactions": "Reactions I received",
+				"own_reactions": "Sent reactions",
+				"other_reactions": "Received reactions",
 				"channels": "Channels",
 				"zaps": "Zaps"
 			}

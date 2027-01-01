@@ -225,8 +225,8 @@ test('home reaction filters migrate and toggle independently by sender', async (
 	const ownItem = page.locator(`[id="${ownReaction.id}"]`);
 	const otherItem = page.locator(`[id="${otherReaction.id}"]`);
 	const open = page.getByRole('button', { name: 'Filter', exact: true });
-	const own = page.getByRole('checkbox', { name: 'Reactions I sent' });
-	const others = page.getByRole('checkbox', { name: 'Reactions I received' });
+	const own = page.getByRole('checkbox', { name: 'Sent reactions' });
+	const others = page.getByRole('checkbox', { name: 'Received reactions' });
 	await open.click();
 	await expect(own).not.toBeChecked();
 	await expect(others).not.toBeChecked();
