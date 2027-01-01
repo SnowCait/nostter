@@ -53,7 +53,7 @@ import { saveLastNote } from '../stores/LastNotes';
 import { isPeopleList, storePeopleList } from '$lib/author/PeopleLists';
 import { markEventsDeleted } from '$lib/features/event-deletion/application/deletion-state';
 import { NewTimeline } from './Timeline.svelte';
-import { excludeKinds } from '$lib/TimelineFilter';
+import { excludedCategories, isHomeTimelineCategoryVisible } from '$lib/TimelineFilter';
 import { fetchMinutes } from '$lib/Helper';
 import { isVisibleNotification } from '$lib/preferences/NotificationVisibility.svelte';
 import { updateBlossomServerList } from '$lib/author/BlossomServerList.svelte';
@@ -70,7 +70,8 @@ const maxOlderInFlight = 2;
 
 export class HomeTimeline extends NewTimeline {
 	public filter = (event: Nostr.Event) =>
-		!get(excludeKinds).includes(event.kind) && isVisibleNotification(event.pubkey);
+		isHomeTimelineCategoryVisible(event, get(excludedCategories), auth.pubkey) &&
+		isVisibleNotification(event.pubkey);
 
 	//#endregion
 
@@ -250,7 +251,8 @@ export class HomeTimeline extends NewTimeline {
 						event,
 						get(deletedEventIdsByPubkey),
 						true,
-						get(excludeKinds)
+						get(excludedCategories),
+						auth.pubkey
 					)
 				) {
 					readAloud.speak(event);

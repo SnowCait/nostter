@@ -11,7 +11,7 @@
 	import IconChevronsUp from '@tabler/icons-svelte-runes/icons/chevrons-up';
 	import { sleep } from '$lib/Helper';
 	import { HomeTimeline } from '$lib/timelines/HomeTimeline';
-	import { excludeKinds } from '$lib/TimelineFilter';
+	import { excludedCategories } from '$lib/TimelineFilter';
 	import { scrollY } from 'svelte/reactivity/window';
 	import { isTimelineEventVisible } from '$lib/timelines/timeline-event-visibility';
 	import { onTimelineScrollToTop } from '$lib/timelines/ScrollToTop';
@@ -167,7 +167,8 @@
 				event,
 				$deletedEventIdsByPubkey,
 				timeline instanceof HomeTimeline,
-				$excludeKinds
+				$excludedCategories,
+				auth.pubkey
 			)
 		)
 	);

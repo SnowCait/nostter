@@ -77,16 +77,6 @@ export const authorFilterKinds = [5, Kind.Reaction];
 
 export const authorHashtagsFilterKinds = [Kind.ShortTextNote];
 
-export const categoriesKinds = {
-	notes: [1],
-	reposts: [6, 16],
-	reactions: [7],
-	channels: [40, 41, 42],
-	zaps: [9735]
-};
-
-export const categories = Object.keys(categoriesKinds);
-
 const defaultRelayUrls = import.meta.env.VITE_DEFAULT_RELAYS
 	? import.meta.env.VITE_DEFAULT_RELAYS.split(',')
 	: [
