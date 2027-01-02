@@ -10,6 +10,7 @@
 	import { developerMode } from '$lib/stores/Preference';
 	import IconCodeDots from '@tabler/icons-svelte-runes/icons/code-dots';
 	import IconAward from '@tabler/icons-svelte-runes/icons/award';
+	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
 	import BadgeDefinition from './BadgeDefinition.svelte';
 	import CreatedAt from '../CreatedAt.svelte';
 	import OnelineProfile from '../profile/OnelineProfile.svelte';
@@ -95,13 +96,16 @@
 			<BadgeDefinition {event}>
 				{#if !readonly && auth.signer !== undefined}
 					{@const own = myBadgeDefinitionsA.includes(getEventAddress(event))}
-					<button class="round" disabled={own} onclick={() => accept(event)}>
-						{#if own}
+					{#if own}
+						<span class="accepted">
+							<IconCheck size={16} aria-hidden="true" />
 							{$_('badge.accepted')}
-						{:else}
+						</span>
+					{:else}
+						<button class="round" onclick={() => accept(event)}>
 							{$_('badge.accept')}
-						{/if}
-					</button>
+						</button>
+					{/if}
 				{/if}
 			</BadgeDefinition>
 		{/each}
@@ -140,7 +144,23 @@
 	header {
 		display: flex;
 		flex-direction: row;
+		align-items: center;
 		gap: 0.2rem;
+	}
+
+	main {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.accepted {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: var(--accent-gray);
+		font-size: 0.875em;
 	}
 
 	.json-button {
