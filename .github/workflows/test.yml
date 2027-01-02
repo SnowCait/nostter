@@ -109,3 +109,13 @@ jobs:
         with:
           name: ui-screenshots
           path: web/test-results/ui-screenshots/
+
+      - name: Upload E2E failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-failure-diagnostics
+          path: |
+            web/test-results/**/error-context.md
+            web/test-results/**/test-failed-*.png
+            web/test-results/**/trace.zip

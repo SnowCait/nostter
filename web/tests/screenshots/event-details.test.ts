@@ -36,7 +36,7 @@ const metadata = finalizeEvent(
 	key
 );
 
-test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
+test.use({ timezoneId: 'UTC', serviceWorkers: 'block', trace: 'retain-on-failure' });
 
 test('developer details stay within the post on the thread and profile pages', async ({
 	page,
@@ -92,8 +92,62 @@ test('developer details stay within the post on the thread and profile pages', a
 		await expect(panel.getByText(nip19.noteEncode(note.id), { exact: true })).toBeVisible();
 		await expect(panel.getByRole('heading', { name: 'Event JSON' })).toBeVisible();
 		await expect(panel.getByRole('heading', { name: 'User JSON' })).toBeVisible();
-		await panel.getByText('Code Points', { exact: true }).click();
-		await expect(panel.locator('details')).toHaveAttribute('open', '');
+		// The trace alone does not record whether scrolling disabled pointer events or
+		// whether the native disclosure was toggled and subsequently replaced.
+		const stopDiagnostics = await panel.locator('details').evaluateHandle((details) => {
+			const summary = details.querySelector('summary')!;
+			const controller = new AbortController();
+			const startedAt = performance.now();
+			function record(type: string, event?: globalThis.Event, previousOpen?: boolean) {
+				console.debug(
+					'[Code Points diagnostics]',
+					JSON.stringify({
+						elapsedMs: performance.now() - startedAt,
+						type,
+						target: event?.target instanceof Element ? event.target.tagName : undefined,
+						onSummary: event?.target instanceof Node && summary.contains(event.target),
+						defaultPrevented: event?.defaultPrevented,
+						connected: details.isConnected,
+						open: details.hasAttribute('open'),
+						previousOpen,
+						scrollY: window.scrollY,
+						pointerEvents: getComputedStyle(summary).pointerEvents,
+						summaryRect: summary.getBoundingClientRect().toJSON()
+					})
+				);
+			}
+			const options = { capture: true, signal: controller.signal };
+			for (const type of ['scroll', 'pointerdown', 'pointerup', 'click', 'toggle']) {
+				window.addEventListener(type, (event) => record(type, event), options);
+			}
+			window.addEventListener('click', (event) => record('click bubble', event), {
+				signal: controller.signal
+			});
+			const observer = new MutationObserver((mutations) => {
+				for (const mutation of mutations) {
+					record('open mutation', undefined, mutation.oldValue !== null);
+				}
+			});
+			observer.observe(details, { attributeFilter: ['open'], attributeOldValue: true });
+			record('before click');
+			return () => {
+				record('after click');
+				observer.disconnect();
+				controller.abort();
+			};
+		});
+		try {
+			await panel.getByText('Code Points', { exact: true }).click();
+			await expect(panel.locator('details')).toHaveAttribute('open', '');
+		} finally {
+			// The page may have navigated or closed on failure. Do not mask the original error.
+			await stopDiagnostics
+				.evaluate((stop) => stop())
+				.catch((error) => {
+					console.warn('Could not collect final Code Points diagnostics', error);
+				});
+			await stopDiagnostics.dispose();
+		}
 
 		// Long IDs must wrap inside the panel instead of clipping or widening the page.
 		await expect

@@ -14,7 +14,8 @@ const config: PlaywrightTestConfig = {
 	},
 	use: {
 		baseURL: 'http://localhost:4173',
-		locale: 'en-US'
+		locale: 'en-US',
+		screenshot: 'only-on-failure'
 	},
 	projects: [
 		{ name: 'e2e', testIgnore: ['screenshots/**', 'screenshot-comparison/**'] },
