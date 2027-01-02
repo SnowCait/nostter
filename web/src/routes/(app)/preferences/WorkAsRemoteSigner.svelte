@@ -70,9 +70,9 @@
 		<div>
 			{#if remoteSigner.status === 'error'}
 				<p role="alert">{$_('remote-signer-service.error')}</p>
-				<button onclick={() => remoteSigner.retry()}
-					>{$_('remote-signer-service.retry')}</button
-				>
+				<button onclick={() => remoteSigner.retry()}>
+					{$_('remote-signer-service.retry')}
+				</button>
 			{:else if remoteSigner.enabled}
 				<p role="status">
 					{#if remoteSigner.status === 'running'}<IconCheck
@@ -84,13 +84,13 @@
 			{/if}
 		</div>
 		{#if remoteSigner.enabled}
-			<button class="button-outlined" onclick={() => remoteSigner.disable()}
-				>{$_('remote-signer-service.disable')}</button
-			>
+			<button class="button-outlined" onclick={() => remoteSigner.disable()}>
+				{$_('remote-signer-service.disable')}
+			</button>
 		{:else}
-			<button onclick={() => remoteSigner.enable()}
-				>{$_('remote-signer-service.enable')}</button
-			>
+			<button onclick={() => remoteSigner.enable()}>
+				{$_('remote-signer-service.enable')}
+			</button>
 		{/if}
 	</div>
 	{#if remoteSigner.enabled && remoteSigner.status === 'running'}

@@ -76,8 +76,10 @@
 												<a
 													href={query.url}
 													target="_blank"
-													rel="noopener noreferrer">{query.url}</a
+													rel="noopener noreferrer"
 												>
+													{query.url}
+												</a>
 											{:else}
 												{$_('profile.nip05.diagnostics.invalidAddress')}
 											{/if}

@@ -171,9 +171,9 @@
 		</div>
 		{#if zapDebuggerUrl}
 			<div>
-				Open in <a href={zapDebuggerUrl} target="_blank" rel="noopener noreferrer"
-					>zap-debugger</a
-				>
+				Open in <a href={zapDebuggerUrl} target="_blank" rel="noopener noreferrer">
+					zap-debugger
+				</a>
 			</div>
 		{/if}
 	</div>

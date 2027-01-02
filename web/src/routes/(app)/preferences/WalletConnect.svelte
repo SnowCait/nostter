@@ -44,8 +44,10 @@
 
 <p>
 	Generate with <ExternalLink link={new URL('https://coinos.io/')}>Coinos</ExternalLink>, <ExternalLink
-		link={new URL('https://nwc.getalby.com/')}>Alby</ExternalLink
-	> or other wallet.
+		link={new URL('https://nwc.getalby.com/')}
+	>
+		Alby
+	</ExternalLink> or other wallet.
 </p>
 
 <input

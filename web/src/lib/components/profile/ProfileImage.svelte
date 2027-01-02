@@ -74,8 +74,10 @@
 			class={className}
 			style:width
 			style:height
-			{@attach loadCat}>{alt}</canvas
+			{@attach loadCat}
 		>
+			{alt}
+		</canvas>
 	{/if}
 {/key}
 

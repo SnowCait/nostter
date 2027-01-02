@@ -66,16 +66,16 @@
 						<span>{$_('thread.activity.unknown-user')}</span>
 					{/if}
 					{#if count > 1}
-						<span class="reaction-count"
-							>{$_('thread.activity.times', { values: { count } })}</span
-						>
+						<span class="reaction-count">
+							{$_('thread.activity.times', { values: { count } })}
+						</span>
 					{/if}
 					{#if entry instanceof ZapEventItem}
-						<span class="zap-amount"
-							>{entry.amount === undefined
+						<span class="zap-amount">
+							{entry.amount === undefined
 								? $_('thread.activity.unknown')
-								: `${entry.amount.toLocaleString()} sats`}</span
-						>
+								: `${entry.amount.toLocaleString()} sats`}
+						</span>
 					{/if}
 				</div>
 				{#if entry instanceof ZapEventItem && entry.comment}

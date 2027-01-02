@@ -126,11 +126,11 @@
 								<span>{label}</span>
 							</label>
 							{#if showResults && displayedResults !== undefined}
-								<span class="vote-count"
-									>{$_('poll.results.votes', {
+								<span class="vote-count">
+									{$_('poll.results.votes', {
 										values: { count }
-									})}</span
-								>
+									})}
+								</span>
 								<div
 									class="vote-bar"
 									aria-hidden="true"
@@ -174,8 +174,10 @@
 								type="button"
 								class="clear result-link"
 								onclick={loadResults}
-								disabled={loading}>{$_('poll.results.refresh')}</button
+								disabled={loading}
 							>
+								{$_('poll.results.refresh')}
+							</button>
 						{/if}
 					</div>
 				</div>
