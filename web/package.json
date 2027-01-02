@@ -45,7 +45,7 @@
 	"type": "module",
 	"dependencies": {
 		"@emoji-mart/data": "^1.2.1",
-		"@floating-ui/dom": "^1.8.0",
+		"@floating-ui/dom": "^1.8.1",
 		"@nostter/nostr-kit": "^0.1.0",
 		"@nostter/nostr-protocol": "^0.1.0",
 		"@nostter/nostr-verify": "^1.0.0",
