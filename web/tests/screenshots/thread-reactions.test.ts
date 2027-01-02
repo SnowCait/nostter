@@ -44,10 +44,15 @@ const emojiSet = finalizeEvent(
 	keys[0]
 );
 
-test.use({ timezoneId: 'UTC', serviceWorkers: 'block', trace: 'retain-on-failure' });
+test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
+
+// Only the reported failing scenario needs a trace of the reply's delivery.
+const diagnosticTest = test.extend({ trace: 'retain-on-failure' });
 
 for (const count of [0, 2, 30]) {
-	test(`thread activity with ${count} reactors`, async ({ page, context }, testInfo) => {
+	const captureDiagnostics = count === 30;
+	const threadTest = captureDiagnostics ? diagnosticTest : test;
+	threadTest(`thread activity with ${count} reactors`, async ({ page, context }, testInfo) => {
 		const reactors = keys.slice(0, count);
 		const metadata = keys
 			.filter((_, index) => count !== 2 || index !== 29)
@@ -204,7 +209,13 @@ for (const count of [0, 2, 30]) {
 		const startedAt = performance.now();
 		const relayDiagnostics: Record<string, string | number>[] = [];
 		function record(event: string, details: Record<string, string | number> = {}) {
-			relayDiagnostics.push({ elapsedMs: performance.now() - startedAt, event, ...details });
+			if (captureDiagnostics) {
+				relayDiagnostics.push({
+					elapsedMs: performance.now() - startedAt,
+					event,
+					...details
+				});
+			}
 		}
 		let nextSocketId = 0;
 
@@ -242,7 +253,9 @@ for (const count of [0, 2, 30]) {
 						(filter) => filter.kinds?.includes(9735) && filter['#e']?.includes(note.id)
 					);
 					if (related) {
-						relatedRequests.add(id);
+						if (captureDiagnostics) {
+							relatedRequests.add(id);
+						}
 						record('related REQ', { socketId, id });
 						// Related events request the signed-in user's reactions when received.
 						await accountReady.promise;
@@ -286,22 +299,27 @@ for (const count of [0, 2, 30]) {
 			(login) => localStorage.setItem('nostter:login', login),
 			nip19.nsecEncode(keys[0])
 		);
-		page.on('console', (message) => {
-			if (message.text().startsWith('[thread kind 1]')) {
-				record('reply reached thread subscriber');
-			}
-		});
-		page.on('pageerror', (error) => record('page error', { message: error.message }));
+		if (captureDiagnostics) {
+			page.on('console', (message) => {
+				if (message.text().startsWith('[thread kind 1]')) {
+					record('reply reached thread subscriber');
+				}
+			});
+			page.on('pageerror', (error) => record('page error', { message: error.message }));
+		}
 		try {
 			await page.goto(`/${nip19.noteEncode(note.id)}`);
 			await page.getByRole('button', { name: 'OK', exact: true }).click();
 			record('waiting for reply');
 			await expect(page.getByText('A reply in the thread.').first()).toBeVisible();
 		} catch (error) {
-			await testInfo.attach('thread relay diagnostics', {
-				body: JSON.stringify(relayDiagnostics, null, 2),
-				contentType: 'application/json'
-			});
+			if (captureDiagnostics) {
+				// The retained trace includes the body of this attachment.
+				await testInfo.attach('thread relay diagnostics', {
+					body: JSON.stringify(relayDiagnostics, null, 2),
+					contentType: 'application/json'
+				});
+			}
 			throw error;
 		}
 		await expect(
