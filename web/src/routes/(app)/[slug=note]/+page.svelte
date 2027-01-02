@@ -417,8 +417,10 @@
 		{#if item !== undefined}
 			<DateLink
 				slug={nip19.npubEncode(item.event.pubkey)}
-				date={new Date(item.event.created_at * 1000)}>{$_('thread.date')}</DateLink
+				date={new Date(item.event.created_at * 1000)}
 			>
+				{$_('thread.date')}
+			</DateLink>
 		{/if}
 		{#if repostEventItems.length > 0}
 			<a href="/{page.params.slug}/reposts/after">{$_('thread.reposts.after.title')}</a>

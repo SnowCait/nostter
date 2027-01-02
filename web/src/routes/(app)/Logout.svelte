@@ -21,9 +21,9 @@
 	</div>
 {/if}
 
-<button onclick={logout} disabled={auth.loginMethod === 'nsec' && !saved}
-	>{$_('logout.logout')}</button
->
+<button onclick={logout} disabled={auth.loginMethod === 'nsec' && !saved}>
+	{$_('logout.logout')}
+</button>
 {#if auth.loginMethod === 'nsec'}
 	<label>
 		<input type="checkbox" bind:checked={saved} />

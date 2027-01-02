@@ -54,9 +54,9 @@
 				}
 			}}
 		>
-			<DropdownMenu.Item onSelect={edit}
-				>{$_('remote-signer-service.edit-label')}</DropdownMenu.Item
-			>
+			<DropdownMenu.Item onSelect={edit}>
+				{$_('remote-signer-service.edit-label')}
+			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => remoteSigner.revoke(pubkey)}>
 				{$_('remote-signer-service.revoke')}
 			</DropdownMenu.Item>
@@ -88,9 +88,9 @@
 					<Dialog.Close type="button" class="button-outlined" disabled={saving}>
 						{$_('cancel')}
 					</Dialog.Close>
-					<button type="submit" disabled={saving}
-						>{$_('remote-signer-service.save-label')}</button
-					>
+					<button type="submit" disabled={saving}>
+						{$_('remote-signer-service.save-label')}
+					</button>
 				</div>
 			</form>
 		</Dialog.Content>

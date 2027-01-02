@@ -53,16 +53,20 @@
 			{#if reaction.type === 'like'}<span
 					class="reaction-heart"
 					role="img"
-					aria-label={$_('thread.activity.like')}><IconHeart size={48} /></span
+					aria-label={$_('thread.activity.like')}
 				>
+					<IconHeart size={48} />
+				</span>
 			{:else if reaction.type === 'dislike'}<span
 					class="reaction-heart"
 					role="img"
-					aria-label={$_('thread.activity.dislike')}><IconHeartBroken size={48} /></span
+					aria-label={$_('thread.activity.dislike')}
 				>
-			{:else if reaction.type === 'emoji'}<span class="reaction-image"
-					><CustomEmoji url={reaction.url} text={reaction.shortcode} /></span
-				>
+					<IconHeartBroken size={48} />
+				</span>
+			{:else if reaction.type === 'emoji'}<span class="reaction-image">
+					<CustomEmoji url={reaction.url} text={reaction.shortcode} />
+				</span>
 			{:else if nativeEmoji}<span class="reaction-native">{reaction.content}</span>
 			{:else}{reaction.content}{/if}
 		</div>
@@ -72,11 +76,11 @@
 					<div class="reaction-shortcode">:{reaction.shortcode}:</div>
 				{/if}
 				{#if userCount !== undefined}
-					<span class="reaction-people"
-						>{$_('thread.activity.people', {
+					<span class="reaction-people">
+						{$_('thread.activity.people', {
 							values: { count: userCount }
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</div>
 		{/if}

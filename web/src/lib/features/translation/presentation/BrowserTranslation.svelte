@@ -204,9 +204,9 @@
 		<Dialog.Overlay class="translation-overlay" />
 		<Dialog.Content class="translation-dialog card">
 			<Dialog.Title class="translation-dialog-title">{$_('translation.title')}</Dialog.Title>
-			<Dialog.Description class="translation-description"
-				>{$_('translation.description')}</Dialog.Description
-			>
+			<Dialog.Description class="translation-description">
+				{$_('translation.description')}
+			</Dialog.Description>
 			<p class="translation-caution">{$_('translation.caution')}</p>
 			{#if downloading}<p>{$_('translation.downloading')}</p>{/if}
 			<div class="translation-dialog-actions">
