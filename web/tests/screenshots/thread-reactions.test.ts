@@ -44,7 +44,7 @@ const emojiSet = finalizeEvent(
 	keys[0]
 );
 
-test.use({ timezoneId: 'UTC', serviceWorkers: 'block' });
+test.use({ timezoneId: 'UTC', serviceWorkers: 'block', trace: 'retain-on-failure' });
 
 for (const count of [0, 2, 30]) {
 	test(`thread activity with ${count} reactors`, async ({ page, context }, testInfo) => {
@@ -201,6 +201,13 @@ for (const count of [0, 2, 30]) {
 		let deliverReaction: ((event: Event) => void) | undefined;
 		let missingSetRequested = false;
 		let accountReady = Promise.withResolvers<void>();
+		const startedAt = performance.now();
+		const relayDiagnostics: Record<string, string | number>[] = [];
+		function record(event: string, details: Record<string, string | number> = {}) {
+			relayDiagnostics.push({ elapsedMs: performance.now() - startedAt, event, ...details });
+		}
+		let nextSocketId = 0;
+
 		await context.route('https://**/*', (route) =>
 			[picture, emojiUrl, missingEmojiUrl].includes(route.request().url())
 				? route.fulfill({
@@ -211,6 +218,8 @@ for (const count of [0, 2, 30]) {
 		);
 		await context.routeWebSocket('wss://**', (socket) => socket.close());
 		await context.routeWebSocket(e2eRelayUrl, (socket) => {
+			const socketId = ++nextSocketId;
+			const relatedRequests = new Set<string>();
 			socket.onMessage(async (message) => {
 				const parsed = JSON.parse(message.toString()) as RelayMessage;
 				if (parsed[0] === 'REQ') {
@@ -223,6 +232,7 @@ for (const count of [0, 2, 30]) {
 								filter.since !== undefined
 						)
 					) {
+						record('accountReady REQ', { socketId, id });
 						accountReady.resolve();
 					}
 					if (filters.some((filter) => filter['#d']?.includes('missing'))) {
@@ -232,8 +242,11 @@ for (const count of [0, 2, 30]) {
 						(filter) => filter.kinds?.includes(9735) && filter['#e']?.includes(note.id)
 					);
 					if (related) {
+						relatedRequests.add(id);
+						record('related REQ', { socketId, id });
 						// Related events request the signed-in user's reactions when received.
 						await accountReady.promise;
+						record('accountReady released related REQ', { socketId, id });
 						deliverReaction = (event) =>
 							socket.send(JSON.stringify(['EVENT', id, event]));
 					}
@@ -249,11 +262,19 @@ for (const count of [0, 2, 30]) {
 					]) {
 						if (matchFilters(filters, event)) {
 							socket.send(JSON.stringify(['EVENT', id, event]));
+							if (event.id === reply.id) {
+								record('sent reply EVENT', { socketId, id });
+							}
 						}
 					}
 					if (!related || count !== 2) {
 						socket.send(JSON.stringify(['EOSE', id]));
+						if (related) {
+							record('sent related EOSE', { socketId, id });
+						}
 					}
+				} else if (parsed[0] === 'CLOSE' && relatedRequests.has(parsed[1])) {
+					record('related CLOSE', { socketId, id: parsed[1] });
 				} else if (parsed[0] === 'EVENT') {
 					const event = parsed[1];
 					sent.push(event);
@@ -265,9 +286,24 @@ for (const count of [0, 2, 30]) {
 			(login) => localStorage.setItem('nostter:login', login),
 			nip19.nsecEncode(keys[0])
 		);
-		await page.goto(`/${nip19.noteEncode(note.id)}`);
-		await page.getByRole('button', { name: 'OK', exact: true }).click();
-		await expect(page.getByText('A reply in the thread.').first()).toBeVisible();
+		page.on('console', (message) => {
+			if (message.text().startsWith('[thread kind 1]')) {
+				record('reply reached thread subscriber');
+			}
+		});
+		page.on('pageerror', (error) => record('page error', { message: error.message }));
+		try {
+			await page.goto(`/${nip19.noteEncode(note.id)}`);
+			await page.getByRole('button', { name: 'OK', exact: true }).click();
+			record('waiting for reply');
+			await expect(page.getByText('A reply in the thread.').first()).toBeVisible();
+		} catch (error) {
+			await testInfo.attach('thread relay diagnostics', {
+				body: JSON.stringify(relayDiagnostics, null, 2),
+				contentType: 'application/json'
+			});
+			throw error;
+		}
 		await expect(
 			page.locator('.focused-post').getByText('reactor-0', { exact: true }).first()
 		).toBeVisible();
