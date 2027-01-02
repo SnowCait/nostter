@@ -140,7 +140,7 @@ test('badge details share a responsive layout and awards show their acceptance s
 
 	await page.locator('nav a[href="/notifications"]:visible').click();
 	await expectSigningSession(page);
-	const notification = page.locator('article.timeline-item').filter({ hasText: title });
+	const notification = page.locator('article.timeline-item:visible').filter({ hasText: title });
 	await expect(notification.getByText('Badge issuer', { exact: true })).toBeVisible();
 	await expectImageReady(notification.locator(`img[src="${picture}"]`));
 	await expectImageReady(notification.locator(`img[src="${badgeImage}"]`), 200);
