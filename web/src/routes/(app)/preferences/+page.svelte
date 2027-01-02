@@ -29,6 +29,7 @@
 	import WebSocketTraffic from './WebSocketTraffic.svelte';
 	import SeenOnRelayIcon from './SeenOnRelayIcon.svelte';
 	import ShowVia from './ShowVia.svelte';
+	import NotifyQuoteAuthors from './NotifyQuoteAuthors.svelte';
 	import ShareAppInformation from './ShareAppInformation.svelte';
 	import WalletConnect from './WalletConnect.svelte';
 	import Reload from './Reload.svelte';
@@ -154,6 +155,7 @@
 	<div><ImageOptimization /></div>
 	{#if auth.signer !== undefined && auth.pubkey !== undefined}
 		<div><ShareAppInformation pubkey={auth.pubkey} /></div>
+		<div><NotifyQuoteAuthors pubkey={auth.pubkey} /></div>
 	{/if}
 	<div><Notification /></div>
 	<div><UriScheme /></div>

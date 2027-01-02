@@ -134,6 +134,12 @@ function getReferencedEventIds(event: Nostr.Event, content: string): string[] {
 	]);
 }
 
+export function requestReferencedEvents(ids: string[]): void {
+	if (ids.length > 0) {
+		referencesReq.emit({ ids });
+	}
+}
+
 function requestEventReferences(event: Nostr.Event, content: string): void {
 	const $eventItemStore = get(eventItemStore);
 	const ids = getReferencedEventIds(event, content).filter((id) => !$eventItemStore.has(id));
@@ -146,7 +152,7 @@ function requestEventReferences(event: Nostr.Event, content: string): void {
 		relayKey
 	);
 	const requestedRelays = new Map(ids.map((id) => [id, new Set(defaultReadRelays)]));
-	referencesReq.emit({ ids });
+	requestReferencedEvents(ids);
 
 	const requestReference = (id: string, candidateRelays: string[]): void => {
 		if ($eventItemStore.has(id)) {

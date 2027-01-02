@@ -130,6 +130,11 @@
 		"options": {
 			"advanced": "オプション"
 		},
+		"notification_recipients": {
+			"title": "通知先",
+			"count": "{selected} / {total}人",
+			"reply_author": "返信先の作者には常に通知します。"
+		},
 		"continue-posting": "連続投稿"
 	},
 	"gdpr": {
@@ -206,6 +211,7 @@
 		"developer_mode": "開発者モード",
 		"developer_mode_description": "（追加の機能を提供しますが Nostr の知識が必要です）",
 		"seen_on_relay_icon": "タイムラインに seen on リレーを表示",
+		"notify_quote_authors": "引用元の投稿者にデフォルトで通知する",
 		"share_app_information": {
 			"help": "アプリ情報の公開について",
 			"title": "使用したアプリを公開する（via）",

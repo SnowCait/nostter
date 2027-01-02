@@ -12,6 +12,10 @@
 		hashtags,
 		replyTags
 	} from '$lib/TextEventComposer';
+	import { createNotificationRecipients } from '$lib/features/post/application/notification-recipients.svelte';
+	import { applyNotificationRecipients } from '$lib/features/post/domain/notification-recipients';
+	import NotificationRecipients from '$lib/features/post/presentation/NotificationRecipients.svelte';
+	import { getAccountLocalPreferences } from '$lib/preferences/AccountLocalPreferences';
 	import { Content } from '$lib/Content';
 	import { rxNostr } from '$lib/timelines/MainTimeline';
 	import { findCustomEmojiSetAddress } from '$lib/author/CustomEmojis';
@@ -42,6 +46,17 @@
 	let emojiTags = $state<string[][]>([]);
 	const localAttachments = new LocalAttachments();
 
+	const preferences = $derived(
+		auth.pubkey === undefined ? undefined : getAccountLocalPreferences(auth.pubkey)
+	);
+	let baseTags = $derived(replyTags(content, replyTo, channelId));
+	const notifications = createNotificationRecipients(
+		() => baseTags,
+		() => replyTo?.pubkey,
+		() => [],
+		() => $preferences?.notifyQuoteAuthors ?? false
+	);
+
 	let composerLocked = $derived(posting || localAttachments.uploading);
 	let replyName = $derived(
 		replyTo !== undefined
@@ -64,6 +79,7 @@
 		}
 		posting = true;
 		const contentTarget = content;
+		const recipients = notifications.recipients;
 		const replyTarget = $state.snapshot(replyTo);
 		const emojiTagsTarget = $state.snapshot(emojiTags);
 		const uploadedUrls = await localAttachments.upload();
@@ -82,7 +98,10 @@
 						ChannelMessage,
 						Content.replaceNip19(finalContent),
 						[
-							...replyTags(finalContent, replyTarget, channelId),
+							...applyNotificationRecipients(
+								replyTags(finalContent, replyTarget, channelId),
+								recipients
+							),
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, emojiTagsTarget))
 						]
@@ -190,6 +209,7 @@
 	}
 
 	function clearComposer(): void {
+		notifications.reset();
 		content = '';
 		emojiTags = [];
 		replyTo = undefined;
@@ -240,6 +260,7 @@
 		onRemove={removeAttachment}
 		onAddUrls={addAttachmentUrls}
 	/>
+	<NotificationRecipients selection={notifications} disabled={composerLocked} />
 	<div class="input">
 		<MediaPicker multiple={true} disabled={composerLocked} onPick={mediaPicked} />
 		<EmojiPicker inComposer={true} onPick={onEmojiPick} />
