@@ -30,19 +30,39 @@
 <style>
 	article {
 		display: flex;
-		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
 	}
 
 	img {
+		flex: none;
 		width: 200px;
-		height: 200px;
+		max-width: 100%;
+		aspect-ratio: 1;
+		object-fit: contain;
 	}
 
 	main {
-		margin-left: 1rem;
+		flex: 1 1 15rem;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.75rem;
+		overflow-wrap: anywhere;
+	}
+
+	h2 {
+		font-size: 1.125rem;
+		line-height: 1.45;
+		margin: 0;
 	}
 
 	p {
-		margin: 1rem auto;
+		font-size: 0.9em;
+		line-height: 1.5;
+		margin: 0;
 	}
 </style>
