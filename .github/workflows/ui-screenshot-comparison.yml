@@ -107,7 +107,7 @@ jobs:
           fi
 
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
-      - uses: marocchino/sticky-pull-request-comment@v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@v4.0.2
         if: steps.current.outputs.pr != ''
         with:
           header: nostter-playwright-ui-comparison
