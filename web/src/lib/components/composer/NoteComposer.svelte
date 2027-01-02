@@ -6,6 +6,9 @@
 	import { kinds as Kind, nip19 } from 'nostr-tools';
 	import IconChartBar from '@tabler/icons-svelte-runes/icons/chart-bar';
 	import { publishPoll, type PendingPoll } from '$lib/features/post/application/publish-poll';
+	import { createNotificationRecipients } from '$lib/features/post/application/notification-recipients.svelte';
+	import { applyNotificationRecipients } from '$lib/features/post/domain/notification-recipients';
+	import NotificationRecipients from '$lib/features/post/presentation/NotificationRecipients.svelte';
 	import PollFields from '$lib/features/post/presentation/PollFields.svelte';
 	import { getValidPollDraft, type PollDraft } from '$lib/features/post/domain/poll-draft';
 	import { pollTags } from '$lib/nostr/protocol/nip88';
@@ -76,6 +79,7 @@
 
 	function clearComposer(closed = false): void {
 		clearAttachments();
+		notifications.reset();
 		mention = undefined;
 		emojiTags = [];
 		contentWarningReason = undefined;
@@ -117,7 +121,7 @@
 		busy = $bindable(false)
 	}: Props = $props();
 
-	let tags: string[][] = $state([]);
+	let previewEmojiTags = $state<string[][]>([]);
 	let posting = $state(false);
 	let emojiTags: string[][] = $state([]);
 	let continuePosting = $state(false);
@@ -323,15 +327,30 @@
 
 	let containsNsec = $derived(/nsec1\w{6,}/.test(content));
 
+	let baseTags = $derived(replyTags(content, replyTo?.event));
+	const notifications = createNotificationRecipients(
+		() => baseTags,
+		() => replyTo?.event.pubkey,
+		() => quotes,
+		() => $preferences?.notifyQuoteAuthors ?? false
+	);
+	let tags = $derived([
+		...applyNotificationRecipients(baseTags, notifications.recipients),
+		...hashtags(content),
+		...previewEmojiTags,
+		...contentWarningTags(contentWarningReason)
+	]);
+
 	$effect(() => {
-		createEmojiTags(content, emojiTags).then((emojiTags) => {
-			tags = [
-				...replyTags(content, $state.snapshot(replyTo?.event)),
-				...hashtags(content),
-				...emojiTags,
-				...contentWarningTags(contentWarningReason)
-			];
+		let active = true;
+		createEmojiTags(content, emojiTags).then((result) => {
+			if (active) {
+				previewEmojiTags = result;
+			}
 		});
+		return () => {
+			active = false;
+		};
 	});
 
 	const openNoteDialog = getOpenNoteDialog();
@@ -580,6 +599,7 @@
 		const replyEvent = $state.snapshot(replyTarget?.event);
 		posting = true;
 		const contentTarget = content;
+		const recipients = notifications.recipients;
 		const uploadedUrls = await localAttachments.upload();
 		if (uploadedUrls === undefined) {
 			posting = false;
@@ -600,7 +620,10 @@
 								: Kind.ShortTextNote,
 						Content.replaceNip19(finalContent),
 						[
-							...replyTags(finalContent, replyEvent),
+							...applyNotificationRecipients(
+								replyTags(finalContent, replyEvent),
+								recipients
+							),
 							...hashtags(finalContent),
 							...(await createEmojiTags(finalContent, $state.snapshot(emojiTags))),
 							...contentWarningTags(contentWarningReason),
@@ -864,6 +887,12 @@
 		onAddUrls={addAttachmentUrls}
 	/>
 
+	<div class="notification-options">
+		<NotificationRecipients
+			selection={notifications}
+			disabled={pendingPoll !== undefined || composerLocked}
+		/>
+	</div>
 	<div class="actions">
 		<div class="options" inert={pendingPoll !== undefined}>
 			<MediaPicker
@@ -1008,6 +1037,10 @@
 
 	button:disabled {
 		color: lightgray;
+	}
+
+	.notification-options {
+		margin: 0 1rem;
 	}
 
 	.actions {

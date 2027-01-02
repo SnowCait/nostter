@@ -130,6 +130,11 @@
 		"options": {
 			"advanced": "Options"
 		},
+		"notification_recipients": {
+			"title": "Notification recipients",
+			"count": "{selected} / {total}",
+			"reply_author": "The reply author always receives a notification."
+		},
 		"continue-posting": "Continue posting"
 	},
 	"gdpr": {
@@ -207,6 +212,7 @@
 		"developer_mode": "Developer mode",
 		"developer_mode_description": "(Provide additional features, but they require knowledge of Nostr)",
 		"seen_on_relay_icon": "Show seen-on relays on timeline",
+		"notify_quote_authors": "Notify quoted authors by default",
 		"share_app_information": {
 			"help": "About sharing app information",
 			"title": "Share app information (via)",

@@ -9,6 +9,7 @@ export type MediaUploaderPreference =
 export type AccountLocalPreferences = {
 	mediaUploader?: MediaUploaderPreference;
 	via: boolean;
+	notifyQuoteAuthors?: boolean;
 };
 
 const stores = new Map<string, Persisted<AccountLocalPreferences>>();
