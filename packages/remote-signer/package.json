@@ -27,7 +27,7 @@
 	},
 	"dependencies": {
 		"@nostter/nostr-protocol": "^0.1.0",
-		"nostr-tools": "^2.25.2",
+		"nostr-tools": "^2.26.1",
 		"rx-nostr": "4.0.0-beta.2",
 		"rxjs": "^7.8.2"
 	},

@@ -37,7 +37,7 @@
 		"lint": "prettier --ignore-path .gitignore --check . && eslint src"
 	},
 	"dependencies": {
-		"nostr-tools": "^2.25.2"
+		"nostr-tools": "^2.26.1"
 	},
 	"devDependencies": {
 		"typescript": "^6.0.3",
