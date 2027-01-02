@@ -75,7 +75,9 @@
 {:else if Number(item.event.kind) === 30000}
 	<List event={item.event} />
 {:else if Number(item.event.kind) === 30009}
-	<BadgeDefinition event={item.event} />
+	<article class="timeline-item">
+		<BadgeDefinition event={item.event} />
+	</article>
 {:else if Number(item.event.kind) === 30030}
 	<CustomEmojiList event={item.event} />
 {:else if Number(item.event.kind) === 30315}

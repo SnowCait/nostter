@@ -131,7 +131,7 @@ test('badge details share a responsive layout and awards show their acceptance s
 	await page.goto(`/${nip19.noteEncode(definition.id)}`);
 	await page.getByRole('button', { name: 'OK', exact: true }).click();
 	await expectSigningSession(page);
-	const details = page.locator('.focused-post article');
+	const details = page.locator('.focused-post article.timeline-item');
 	await expect(details.getByRole('heading', { name: title })).toBeVisible();
 	await expect(details.getByText(description, { exact: true })).toBeVisible();
 	await expectImageReady(details.locator('img'), 200);
